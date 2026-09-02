@@ -6,7 +6,19 @@
 
 import { useState } from "react";
 import { Link } from "wouter";
-import { CheckCircle2, Clock, ArrowLeft, Eye, GraduationCap, Layers, Calendar } from "lucide-react";
+import {
+  BarChart3,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  ArrowLeft,
+  Eye,
+  FileText,
+  GraduationCap,
+  Layers,
+  Calendar,
+  ShieldCheck,
+} from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -147,7 +159,7 @@ export default function ProjectApprovalsPage() {
           <div className="text-center">
             <h2 className="text-xl font-700 text-[#1F2937] mb-2">Acesso Restrito</h2>
             <p className="text-[#6B7280] text-sm mb-4">
-              Apenas professores e administradores podem revisar propostas.
+              Esta área é reservada para professores e administradores revisarem propostas.
             </p>
             <Link href="/projetos">
               <Button variant="outline" className="rounded-full">Voltar</Button>
@@ -176,9 +188,9 @@ export default function ProjectApprovalsPage() {
               <ArrowLeft className="w-4 h-4" /> Voltar ao Dashboard
             </Link>
             <div>
-              <h1 className="text-3xl font-800 text-white mb-2">Revisão de Propostas</h1>
+              <h1 className="text-3xl font-800 text-white mb-2">Painel do Professor</h1>
               <p className="text-white/80 text-sm">
-                Propostas de projetos enviadas por alunos aguardando sua aprovação.
+                Revise propostas de alunos, aprove projetos viáveis e organize a entrada no fluxo de pesquisa.
               </p>
             </div>
           </div>
@@ -190,6 +202,37 @@ export default function ProjectApprovalsPage() {
         </div>
 
         <div className="container -mt-6 pb-16 relative z-10">
+          <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 mb-6 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 text-xs font-800 mb-3">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Revisão administrativa
+                </div>
+                <h2 className="text-xl font-800 text-[#1F2937] mb-2">
+                  A proposta entra como ideia e sai como projeto estruturado
+                </h2>
+                <p className="text-sm text-[#6B7280] leading-relaxed max-w-3xl">
+                  A avaliação considera aderência à linha de pesquisa, viabilidade, equipe,
+                  cronograma e potencial de entrega antes de transformar a proposta em projeto oficial.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 lg:min-w-[420px]">
+                {[
+                  { icon: ClipboardList, label: "Plano" },
+                  { icon: GraduationCap, label: "Equipe" },
+                  { icon: FileText, label: "Entregas" },
+                  { icon: BarChart3, label: "Indicadores" },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-center">
+                    <item.icon className="w-4 h-4 text-purple-600 mx-auto mb-2" />
+                    <p className="text-xs font-800 text-[#1F2937]">{item.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
           {isLoading ? (
             <div className="grid grid-cols-1 gap-4">
               {[1, 2, 3].map((i) => (

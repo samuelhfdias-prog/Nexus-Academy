@@ -1,7 +1,7 @@
 import { Logo } from "@/components/Logo";
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { Link } from "wouter";
-import { Search, Filter, Plus,  SlidersHorizontal, X } from "lucide-react";
+import { Award, CalendarDays, Handshake, Plus, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { trpc } from "@/lib/trpc";
@@ -82,16 +82,16 @@ export default function Projects() {
           <div className="container relative z-10">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-3xl font-800 text-white mb-2">Projetos de PD&I</h1>
+                <h1 className="text-3xl font-800 text-white mb-2">Projetos e Oportunidades de PD&I</h1>
                 <p className="text-white/80 text-sm">
-                  {projectsCountText}
+                  Encontre equipes, linhas de pesquisa, bolsas vinculadas e eventos de apresentação. {projectsCountText}.
                 </p>
               </div>
               {canCreate && (
                 <Link href="/projetos/novo">
                   <Button className="bg-white text-[#24B68E] hover:bg-[#F9FAFB] font-700 rounded-full shadow-md">
                     <Plus className="w-4 h-4 mr-2" />
-                    Novo Projeto
+                    Cadastrar Projeto
                   </Button>
                 </Link>
               )}
@@ -105,6 +105,37 @@ export default function Projects() {
         </div>
 
         <div className="container -mt-6 pb-16 relative z-10">
+          <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 mb-6 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F3F9F6] text-[#24B68E] text-xs font-800 mb-3">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Vitrine para alunos
+                </div>
+                <h2 className="text-xl font-800 text-[#1F2937] mb-2">
+                  Participe de pesquisas que viram experiência real
+                </h2>
+                <p className="text-sm text-[#6B7280] leading-relaxed max-w-3xl">
+                  Esta área destaca projetos ativos e abre espaço para chamadas de bolsas,
+                  eventos, orientação e produção acadêmica, sem misturar a rotina administrativa do professor.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 lg:min-w-[420px]">
+                {[
+                  { icon: Award, label: "Bolsas" },
+                  { icon: CalendarDays, label: "Eventos" },
+                  { icon: Handshake, label: "Equipes" },
+                  { icon: Logo, label: "Pesquisa" },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-center">
+                    <item.icon className="w-4 h-4 text-[#24B68E] mx-auto mb-2" />
+                    <p className="text-xs font-800 text-[#1F2937]">{item.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
           {/* Search & Filter Bar */}
           <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 mb-6 shadow-sm">
             <div className="flex flex-col sm:flex-row gap-3">

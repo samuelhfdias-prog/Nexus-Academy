@@ -1,5 +1,17 @@
 import { Logo } from "@/components/Logo";
-import {  Target, Users, Lightbulb, Globe, Award, CheckCircle } from "lucide-react";
+import {
+  Award,
+  BarChart3,
+  CalendarDays,
+  CheckCircle,
+  ClipboardList,
+  FileText,
+  Globe,
+  Lightbulb,
+  ShieldCheck,
+  Target,
+  Users,
+} from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/const";
@@ -11,6 +23,15 @@ export default function About() {
     "Promover visibilidade para as iniciativas de pesquisa e inovação",
     "Criar um histórico acadêmico digital de participações e competências",
     "Apoiar a gestão institucional de projetos de forma transparente",
+  ];
+
+  const lmppFlow = [
+    { icon: ClipboardList, title: "Cadastro geral", desc: "Projeto, curso, área, linha, orientador, alunos e status." },
+    { icon: FileText, title: "Plano de pesquisa", desc: "Problema, justificativa, objetivos, metodologia e resultados esperados." },
+    { icon: Users, title: "Equipe vinculada", desc: "Professor, coorientador e alunos conectados ao mesmo projeto." },
+    { icon: CalendarDays, title: "Cronograma", desc: "Atividades, responsáveis, prazos, status e percentual de execução." },
+    { icon: Award, title: "Entregas", desc: "Relatórios, artigos, protótipos, apresentação e versão final." },
+    { icon: BarChart3, title: "Indicadores", desc: "Projetos ativos, atrasos, produção, participação e evolução." },
   ];
 
   const team = [
@@ -76,6 +97,35 @@ export default function About() {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* LMPP Flow */}
+        <section className="section-padding bg-white">
+          <div className="container max-w-5xl">
+            <div className="text-center mb-10">
+              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F3F9F6] text-[#24B68E] text-sm font-700 mb-4">
+                <ShieldCheck className="w-3.5 h-3.5" /> Estrutura LMPP
+              </span>
+              <h2 className="text-2xl font-800 text-[#1F2937] mb-3">
+                Um fluxo de pesquisa organizado do início ao encerramento
+              </h2>
+              <p className="text-[#6B7280] max-w-2xl mx-auto leading-relaxed">
+                A proposta do Nexus Academic acompanha o projeto desde o cadastro inicial até
+                as entregas finais, mantendo a gestão administrativa concentrada no professor.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {lmppFlow.map((item) => (
+                <div key={item.title} className="bg-[#F9FAFB] rounded-xl p-5 border border-[#E5E7EB]">
+                  <div className="w-10 h-10 rounded-xl bg-white border border-[#E5E7EB] flex items-center justify-center mb-3">
+                    <item.icon className="w-5 h-5 text-[#24B68E]" />
+                  </div>
+                  <h3 className="font-800 text-[#1F2937] text-sm mb-1">{item.title}</h3>
+                  <p className="text-xs text-[#6B7280] leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>

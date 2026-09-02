@@ -2,273 +2,254 @@ import { Logo } from "@/components/Logo";
 import { Link } from "wouter";
 import {
   ArrowRight,
-  
-  Users,
-  BarChart3,
-  Lightbulb,
-  Search,
   Award,
+  BarChart3,
+  BookOpenCheck,
+  CalendarDays,
   CheckCircle,
-  Zap,
-  Globe,
-  ChevronRight,
-  Star,
+  ClipboardList,
+  FileText,
+  GraduationCap,
+  Handshake,
+  Lightbulb,
+  Megaphone,
+  ShieldCheck,
+  Sparkles,
+  Users,
 } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 
-// ─── Hero Section ─────────────────────────────────────────────────────────────
 function HeroSection() {
   const { isAuthenticated } = useAuth();
 
   return (
     <section
       className="relative overflow-hidden"
-      style={{ backgroundColor: "#24B68E", paddingTop: "1.5rem", paddingBottom: "10rem" }}
+      style={{ backgroundColor: "#1E9A78", paddingTop: "1.5rem", paddingBottom: "8rem" }}
     >
-      {/* Background pattern */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div
-          className="absolute -top-32 -right-32 w-96 h-96 rounded-full opacity-10"
-          style={{ backgroundColor: "#38C69F" }}
-        />
-        <div
-          className="absolute top-1/2 -left-20 w-64 h-64 rounded-full opacity-10"
-          style={{ backgroundColor: "#1E9A78" }}
-        />
-        <div
-          className="absolute bottom-20 right-1/4 w-48 h-48 rounded-full opacity-5"
-          style={{ backgroundColor: "#ffffff" }}
-        />
+        <div className="absolute inset-0 bg-[linear-gradient(120deg,rgba(36,182,142,0.95),rgba(15,138,106,0.88))]" />
+        <div className="absolute right-0 top-0 h-full w-1/2 bg-white/5" />
+        <div className="absolute bottom-0 left-0 h-28 w-full bg-black/5" />
       </div>
 
       <div className="container relative z-10">
-        {/* Navbar space */}
         <div className="h-16" />
 
-        {/* Hero Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mt-8">
-          {/* Text */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-12 items-center mt-8">
           <div className="text-white fade-up stagger-1">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 text-white/90 text-sm font-600 mb-5">
-              <Star className="w-3.5 h-3.5 fill-current" />
-              FATEC Pompéia · Projeto Integrador 2026
+              <Sparkles className="w-3.5 h-3.5" />
+              LMPP · Gestão de projetos de pesquisa
             </div>
             <h1 className="text-4xl md:text-5xl lg:text-5xl font-900 leading-tight mb-5">
-              Conectando alunos
-              <br />
-              <span className="text-white/80">à</span> inovação
+              Nexus Academic aproxima alunos, professores e pesquisa real
             </h1>
-            <p className="text-white/80 text-lg leading-relaxed mb-8 max-w-lg">
-              Plataforma integrada para gestão e visibilidade de projetos de PD&I. Encontre projetos, registre competências e colabore com a comunidade acadêmica.
+            <p className="text-white/80 text-lg leading-relaxed mb-8 max-w-xl">
+              Uma plataforma para transformar ideias em projetos acompanháveis: proposta, orientação,
+              equipe, cronograma, diário de bordo, entregas e indicadores no mesmo ambiente.
             </p>
 
             <div className="flex flex-wrap gap-3 mb-10">
               <a
                 href={isAuthenticated ? "/projetos" : "/registro"}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-white text-[#24B68E] rounded-full font-700 text-sm shadow-lg hover:bg-[#F9FAFB] transition-all duration-200 active:scale-[0.97]"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-white text-[#1E9A78] rounded-full font-700 text-sm shadow-lg hover:bg-[#F9FAFB] transition-all duration-200 active:scale-[0.97]"
               >
-                {isAuthenticated ? "Explorar Projetos" : "Começar Agora"}
+                {isAuthenticated ? "Explorar projetos" : "Quero participar"}
                 <ArrowRight className="w-4 h-4" />
               </a>
               <Link
                 href="/sobre"
                 className="inline-flex items-center gap-2 px-6 py-3 border border-white/40 text-white rounded-full font-700 text-sm hover:bg-white/10 transition-all duration-200 active:scale-[0.97]"
               >
-                Saiba Mais
+                Apresentar ao professor
               </Link>
             </div>
 
-            {/* Stats */}
-            <div className="flex flex-wrap gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl">
               {[
-                { icon: Logo, value: "PD&I", label: "Projetos Ativos" },
-                { icon: Users, value: "Alunos", label: "Conectados" },
-                { icon: Lightbulb, value: "Inovação", label: "Aberta" },
-              ].map((stat) => (
-                <div key={stat.label} className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                    <stat.icon className="w-5 h-5 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-white font-700 text-sm leading-tight">{stat.value}</p>
-                    <p className="text-white/70 text-xs">{stat.label}</p>
-                  </div>
+                { icon: Award, title: "Bolsas", text: "Chamadas e oportunidades em destaque" },
+                { icon: CalendarDays, title: "Eventos", text: "Apresentações, oficinas e bancas" },
+                { icon: Handshake, title: "Vagas", text: "Equipes abertas para novos alunos" },
+              ].map((item) => (
+                <div key={item.title} className="bg-white/10 border border-white/20 rounded-xl p-4">
+                  <item.icon className="w-5 h-5 text-white mb-2" />
+                  <p className="font-800 text-sm">{item.title}</p>
+                  <p className="text-xs text-white/70 leading-relaxed">{item.text}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Illustration */}
-          <div className="hidden lg:flex justify-end items-center fade-up stagger-2">
-            <div className="relative w-[420px] h-[420px]">
-              {/* Main Image */}
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="relative w-[340px] h-[340px] rounded-full bg-white/10 flex items-center justify-center">
-                  <img
-                    src="/images/student.png"
-                    alt="Aluna Nexus Academic"
-                    className="w-full h-full object-cover rounded-full shadow-2xl"
-                  />
-                </div>
-              </div>
-              {/* Floating cards */}
-              <div className="absolute top-4 right-0 bg-white rounded-2xl p-3 shadow-xl w-36 fade-up stagger-3">
-                <div className="flex items-center gap-2 mb-1">
-                  <div className="w-6 h-6 rounded-lg bg-[#F3F9F6] flex items-center justify-center">
-                    <BarChart3 className="w-3.5 h-3.5 text-[#24B68E]" />
+          <div className="hidden lg:block fade-up stagger-2">
+            <div className="relative">
+              <img
+                src="/images/nexus-mockup.png"
+                alt="Painel do Nexus Academic"
+                className="w-full max-w-[520px] ml-auto rounded-2xl shadow-2xl border border-white/20"
+              />
+              <div className="absolute -left-6 top-12 bg-white rounded-xl p-4 shadow-xl w-48">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-8 h-8 rounded-lg bg-[#F3F9F6] flex items-center justify-center">
+                    <ClipboardList className="w-4 h-4 text-[#24B68E]" />
                   </div>
-                  <span className="text-xs font-700 text-[#1F2937]">Dashboard</span>
+                  <span className="text-sm font-800 text-[#1F2937]">Fluxo claro</span>
                 </div>
-                <p className="text-xs text-[#6B7280]">Indicadores em tempo real</p>
+                <p className="text-xs text-[#6B7280] leading-relaxed">
+                  Proposta, revisão, projeto ativo e relatório final.
+                </p>
               </div>
-              <div className="absolute bottom-8 left-0 bg-white rounded-2xl p-3 shadow-xl w-40 fade-up stagger-4">
-                <div className="flex items-center gap-2 mb-1">
-                  <div className="w-6 h-6 rounded-lg bg-[#F3F9F6] flex items-center justify-center">
-                    <Users className="w-3.5 h-3.5 text-[#24B68E]" />
+              <div className="absolute -right-2 bottom-8 bg-white rounded-xl p-4 shadow-xl w-44">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center">
+                    <BarChart3 className="w-4 h-4 text-amber-600" />
                   </div>
-                  <span className="text-xs font-700 text-[#1F2937]">Colaboração</span>
+                  <span className="text-sm font-800 text-[#1F2937]">Indicadores</span>
                 </div>
-                <p className="text-xs text-[#6B7280]">Conecte-se a projetos</p>
+                <p className="text-xs text-[#6B7280] leading-relaxed">
+                  Status, participação, entregas e evolução.
+                </p>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Curved bottom */}
       <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none">
-        <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="w-full h-24 lg:h-32">
-          <path
-            d="M0,60 C360,120 1080,0 1440,60 L1440,120 L0,120 Z"
-            fill="#F9FAFB"
-          />
+        <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="w-full h-24 lg:h-28">
+          <path d="M0,58 C330,112 1020,6 1440,62 L1440,120 L0,120 Z" fill="#F9FAFB" />
         </svg>
       </div>
     </section>
   );
 }
 
-// ─── Feature Cards ────────────────────────────────────────────────────────────
-function FeatureCards() {
-  const cards = [
-    {
-      icon: Search,
-      title: "Descubra Projetos",
-      description: "Explore projetos de PD&I ativos, filtre por área temática e encontre oportunidades alinhadas ao seu perfil.",
-      color: "bg-[#F3F9F6]",
-      iconBg: "bg-[#24B68E]",
-      href: "/projetos",
-    },
+function StudentAttractionSection() {
+  const opportunities = [
     {
       icon: Award,
-      title: "Registre Competências",
-      description: "Cadastre suas habilidades técnicas e acadêmicas para ser encontrado por projetos que precisam do seu perfil.",
-      color: "bg-purple-50",
-      iconBg: "bg-purple-500",
-      href: "/competencias",
+      title: "Bolsas e chamadas",
+      description: "Espaço para destacar editais, bolsas de iniciação científica e oportunidades abertas por área.",
+      border: "border-amber-200",
+      badge: "bg-amber-50 text-amber-700 border-amber-200",
     },
     {
-      icon: BarChart3,
-      title: "Acompanhe Indicadores",
-      description: "Visualize métricas de engajamento, distribuição por área e evolução dos projetos em tempo real.",
-      color: "bg-blue-50",
-      iconBg: "bg-blue-500",
-      href: "/dashboard",
+      icon: CalendarDays,
+      title: "Eventos do projeto",
+      description: "Agenda para apresentações, oficinas, visitas técnicas, bancas e encontros de pesquisa.",
+      border: "border-blue-200",
+      badge: "bg-blue-50 text-blue-700 border-blue-200",
+    },
+    {
+      icon: Megaphone,
+      title: "Projetos procurando alunos",
+      description: "Vitrine de equipes que precisam de perfis específicos, com competências e curso desejados.",
+      border: "border-rose-200",
+      badge: "bg-rose-50 text-rose-700 border-rose-200",
     },
   ];
 
   return (
-    <section className="relative z-10 -mt-16 pb-8">
+    <section className="section-padding bg-[#F9FAFB]">
       <div className="container">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {cards.map((card, i) => (
+        <div className="grid grid-cols-1 lg:grid-cols-[0.82fr_1.18fr] gap-10 items-start">
+          <div>
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#24B68E]/10 text-[#24B68E] text-sm font-700 mb-4">
+              <GraduationCap className="w-3.5 h-3.5" />
+              Para o aluno
+            </span>
+            <h2 className="text-3xl lg:text-4xl font-800 text-[#1F2937] mb-4">
+              Um motivo visível para entrar no projeto
+            </h2>
+            <p className="text-[#6B7280] text-base leading-relaxed mb-6">
+              A tela inicial apresenta oportunidades concretas antes da burocracia: bolsas, eventos,
+              equipes abertas e caminhos para publicar, testar protótipos e criar portfólio acadêmico.
+            </p>
             <Link
-              key={card.title}
-              href={card.href}
-              className={`group block rounded-2xl p-6 ${card.color} border border-transparent hover:border-[#24B68E]/20 transition-all duration-200 card-hover fade-up stagger-${i + 1}`}
+              href="/projetos"
+              className="inline-flex items-center gap-2 text-sm font-800 text-[#24B68E] hover:text-[#1E9A78]"
             >
-              <div className={`w-12 h-12 rounded-xl ${card.iconBg} flex items-center justify-center mb-4 transition-transform duration-200 group-hover:scale-110`}>
-                <card.icon className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="font-700 text-[#1F2937] text-base mb-2">{card.title}</h3>
-              <p className="text-sm text-[#6B7280] leading-relaxed mb-4">{card.description}</p>
-              <span className="inline-flex items-center gap-1 text-sm font-700 text-[#24B68E] group-hover:gap-2 transition-all duration-200">
-                Explorar <ChevronRight className="w-4 h-4" />
-              </span>
+              Ver projetos disponíveis <ArrowRight className="w-4 h-4" />
             </Link>
-          ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {opportunities.map((item) => (
+              <div key={item.title} className={`bg-white rounded-xl border ${item.border} p-5 shadow-sm`}>
+                <div className={`w-11 h-11 rounded-xl border ${item.badge} flex items-center justify-center mb-4`}>
+                  <item.icon className="w-5 h-5" />
+                </div>
+                <h3 className="font-800 text-[#1F2937] text-base mb-2">{item.title}</h3>
+                <p className="text-sm text-[#6B7280] leading-relaxed">{item.description}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-// ─── Features Section ─────────────────────────────────────────────────────────
-function FeaturesSection() {
-  const features = [
+function ResearchFlowSection() {
+  const flow = [
     {
-      icon: Logo,
-      title: "Gestão de Projetos PD&I",
-      description: "Crie, gerencie e acompanhe projetos de pesquisa com campos estruturados: área temática, status, responsável e linha do tempo.",
+      icon: ClipboardList,
+      title: "Cadastro geral",
+      description: "Código, título, curso, área, linha de pesquisa, orientador, coorientador, alunos e status.",
+    },
+    {
+      icon: BookOpenCheck,
+      title: "Plano de pesquisa",
+      description: "Problema, justificativa, hipótese, objetivos, metodologia, materiais e resultados esperados.",
     },
     {
       icon: Users,
-      title: "Colaboração em Equipe",
-      description: "Solicite participação em projetos, gerencie membros e construa equipes multidisciplinares de forma organizada.",
+      title: "Equipe vinculada",
+      description: "Alunos e professores conectados ao projeto, com papéis claros para colaboração.",
     },
     {
-      icon: Zap,
-      title: "Sistema de Competências",
-      description: "Alunos registram habilidades; projetos publicam demandas. A plataforma conecta perfis às oportunidades certas.",
+      icon: CalendarDays,
+      title: "Cronograma",
+      description: "Atividades, responsáveis, prazos, situação e percentual de execução.",
+    },
+    {
+      icon: FileText,
+      title: "Diário e entregas",
+      description: "Registro de andamento, dificuldades, soluções, relatórios, artigos, protótipos e apresentação final.",
     },
     {
       icon: BarChart3,
-      title: "Dashboard Analítico",
-      description: "Indicadores institucionais em tempo real: projetos ativos, membros engajados e distribuição por área temática.",
-    },
-    {
-      icon: Globe,
-      title: "Visibilidade Institucional",
-      description: "Toda a produção científica do campus centralizada e visível, promovendo transparência e ciência aberta.",
-    },
-    {
-      icon: Award,
-      title: "Perfil Acadêmico",
-      description: "Histórico completo de participações, competências e conquistas acadêmicas num perfil profissional único.",
+      title: "Indicadores",
+      description: "Visão gerencial com projetos ativos, atrasos, participação, produção científica e evolução.",
     },
   ];
 
   return (
-    <section className="section-padding" style={{ backgroundColor: "#F3F9F6" }}>
+    <section className="section-padding bg-white">
       <div className="container">
-        <div className="text-center mb-14 fade-up">
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#24B68E]/10 text-[#24B68E] text-sm font-700 mb-4">
-            <Zap className="w-3.5 h-3.5" />
-            Funcionalidades
+        <div className="text-center mb-12">
+          <span className="inline-flex max-w-full items-center justify-center gap-2 px-3 py-1.5 rounded-xl sm:rounded-full bg-[#24B68E]/10 text-[#24B68E] text-sm font-700 mb-4 whitespace-normal">
+            <Logo className="w-3.5 h-3.5" />
+            Fluxo LMPP
           </span>
-          <h2 className="text-3xl lg:text-4xl font-800 text-[#1F2937] mb-4">
-            Tudo que você precisa para
-            <br />
-            <span className="gradient-text">gerir projetos acadêmicos</span>
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-800 text-[#1F2937] mb-4 break-words">
+            Da proposta ao encerramento, tudo fica rastreável
           </h2>
           <p className="text-[#6B7280] text-lg max-w-2xl mx-auto leading-relaxed">
-            Uma plataforma completa que conecta alunos, professores e administradores num ecossistema de inovação organizado.
+            O site apresenta o fluxo de pesquisa com linguagem simples para alunos e profundidade suficiente
+            para o professor enxergar controle, histórico e indicadores.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {features.map((feature, i) => (
-            <div
-              key={feature.title}
-              className={`bg-white rounded-2xl p-6 border border-[#E5E7EB] hover:border-[#24B68E]/30 transition-all duration-200 card-hover fade-up stagger-${(i % 6) + 1}`}
-            >
-              <div className="w-11 h-11 rounded-xl bg-[#F3F9F6] flex items-center justify-center mb-4">
-                <feature.icon className="w-5.5 h-5.5 text-[#24B68E]" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {flow.map((item) => (
+            <div key={item.title} className="bg-[#F9FAFB] rounded-xl border border-[#E5E7EB] p-5">
+              <div className="w-11 h-11 rounded-xl bg-white border border-[#E5E7EB] flex items-center justify-center mb-4">
+                <item.icon className="w-5 h-5 text-[#24B68E]" />
               </div>
-              <h3 className="font-700 text-[#1F2937] text-base mb-2">{feature.title}</h3>
-              <p className="text-sm text-[#6B7280] leading-relaxed">{feature.description}</p>
+              <h3 className="font-800 text-[#1F2937] text-base mb-2">{item.title}</h3>
+              <p className="text-sm text-[#6B7280] leading-relaxed">{item.description}</p>
             </div>
           ))}
         </div>
@@ -277,42 +258,96 @@ function FeaturesSection() {
   );
 }
 
-// ─── How It Works ─────────────────────────────────────────────────────────────
-function HowItWorksSection() {
-  const steps = [
-    { number: "01", title: "Crie sua conta", description: "Autentique-se via Manus OAuth e configure seu perfil acadêmico com curso, semestre e bio." },
-    { number: "02", title: "Registre competências", description: "Adicione suas habilidades técnicas e acadêmicas ao seu perfil para ser encontrado por projetos." },
-    { number: "03", title: "Explore projetos", description: "Navegue pelos projetos de PD&I ativos, filtre por área temática e encontre oportunidades." },
-    { number: "04", title: "Colabore e cresça", description: "Solicite participação, contribua com projetos e construa seu histórico acadêmico." },
+function ProfessorSection() {
+  const items = [
+    "Aprovação de propostas enviadas por alunos",
+    "Acompanhamento de prazos, entregas e status",
+    "Base para diário de bordo, relatórios e evidências",
+    "Indicadores de produção, participação e encerramento",
   ];
 
   return (
-    <section className="section-padding bg-white">
+    <section className="section-padding bg-[#111827]">
       <div className="container">
-        <div className="text-center mb-14">
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#24B68E]/10 text-[#24B68E] text-sm font-700 mb-4">
-            <CheckCircle className="w-3.5 h-3.5" />
-            Como Funciona
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+          <div>
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-white text-sm font-700 mb-4">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Área do professor
+            </span>
+            <h2 className="text-3xl lg:text-4xl font-800 text-white mb-4">
+              A parte administrativa aparece onde ela faz sentido
+            </h2>
+            <p className="text-white/70 text-base leading-relaxed">
+              Para o aluno, o Nexus Academic mostra oportunidade e pertencimento. Para o professor,
+              organiza aprovação, orientação, acompanhamento e indicadores do projeto.
+            </p>
+          </div>
+
+          <div className="bg-white rounded-2xl p-6 border border-white/10">
+            <div className="space-y-4">
+              {items.map((item) => (
+                <div key={item} className="flex items-start gap-3">
+                  <div className="w-7 h-7 rounded-lg bg-[#F3F9F6] flex items-center justify-center shrink-0">
+                    <CheckCircle className="w-4 h-4 text-[#24B68E]" />
+                  </div>
+                  <p className="text-sm font-600 text-[#1F2937] leading-relaxed">{item}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/aprovacoes"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#24B68E] text-white rounded-full font-700 text-sm hover:bg-[#1E9A78] transition-colors"
+              >
+                Revisar propostas <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-2 px-5 py-2.5 border border-[#E5E7EB] text-[#1F2937] rounded-full font-700 text-sm hover:bg-[#F9FAFB] transition-colors"
+              >
+                Ver indicadores
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HowItWorksSection() {
+  const steps = [
+    { number: "01", title: "Aluno propõe ou encontra uma vaga", description: "Ideias podem nascer do aluno ou de projetos já abertos por professores." },
+    { number: "02", title: "Professor revisa", description: "A proposta passa por análise, ajustes e aprovação antes de virar projeto oficial." },
+    { number: "03", title: "Equipe executa", description: "O projeto ganha equipe, cronograma, tarefas, registros de andamento e entregas." },
+    { number: "04", title: "Resultados aparecem", description: "Relatórios, artigos, protótipos e indicadores fortalecem a apresentação institucional." },
+  ];
+
+  return (
+    <section className="section-padding bg-[#F3F9F6]">
+      <div className="container">
+        <div className="text-center mb-12">
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white text-[#24B68E] text-sm font-700 mb-4">
+            <Lightbulb className="w-3.5 h-3.5" />
+            Jornada simples
           </span>
           <h2 className="text-3xl lg:text-4xl font-800 text-[#1F2937] mb-4">
-            Simples, rápido e eficiente
+            Completo para a gestão, leve para participar
           </h2>
           <p className="text-[#6B7280] text-lg max-w-xl mx-auto">
-            Em poucos passos, você está conectado ao ecossistema de inovação da FATEC Pompéia.
+            A complexidade fica organizada no sistema; a experiência do aluno continua direta e convidativa.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           {steps.map((step, i) => (
             <div key={step.number} className={`relative fade-up stagger-${i + 1}`}>
-              {i < steps.length - 1 && (
-                <div className="hidden lg:block absolute top-8 left-full w-full h-px bg-[#E5E7EB] z-0" style={{ width: "calc(100% - 2rem)" }} />
-              )}
-              <div className="relative z-10 text-center">
-                <div className="w-16 h-16 rounded-2xl bg-[#24B68E] text-white font-900 text-xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+              <div className="bg-white rounded-xl border border-[#D8EFE7] p-5 h-full">
+                <div className="w-12 h-12 rounded-xl bg-[#24B68E] text-white font-900 text-lg flex items-center justify-center mb-4">
                   {step.number}
                 </div>
-                <h3 className="font-700 text-[#1F2937] text-base mb-2">{step.title}</h3>
+                <h3 className="font-800 text-[#1F2937] text-base mb-2">{step.title}</h3>
                 <p className="text-sm text-[#6B7280] leading-relaxed">{step.description}</p>
               </div>
             </div>
@@ -323,7 +358,6 @@ function HowItWorksSection() {
   );
 }
 
-// ─── CTA Section ──────────────────────────────────────────────────────────────
 function CTASection() {
   const { isAuthenticated } = useAuth();
 
@@ -332,24 +366,25 @@ function CTASection() {
       <div className="container text-center">
         <div className="max-w-2xl mx-auto">
           <h2 className="text-3xl lg:text-4xl font-800 text-white mb-4">
-            Pronto para fazer parte da inovação?
+            Uma ideia pronta para ser apresentada, testada e evoluída
           </h2>
           <p className="text-white/80 text-lg mb-8 leading-relaxed">
-            Junte-se à comunidade Nexus Academic e conecte-se a projetos de PD&I que transformam o campus da FATEC Pompéia.
+            O Nexus Academic já mostra valor para o aluno e estrutura para o professor:
+            atração, proposta, aprovação, acompanhamento e indicadores em um só caminho.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <a
               href={isAuthenticated ? "/projetos" : "/registro"}
               className="inline-flex items-center gap-2 px-8 py-3.5 bg-white text-[#24B68E] rounded-full font-700 text-sm shadow-lg hover:bg-[#F9FAFB] transition-all duration-200 active:scale-[0.97]"
             >
-              {isAuthenticated ? "Ver Projetos" : "Criar Conta Grátis"}
+              {isAuthenticated ? "Ver projetos" : "Criar conta"}
               <ArrowRight className="w-4 h-4" />
             </a>
             <Link
-              href="/sobre"
+              href="/dashboard"
               className="inline-flex items-center gap-2 px-8 py-3.5 border-2 border-white/40 text-white rounded-full font-700 text-sm hover:bg-white/10 transition-all duration-200 active:scale-[0.97]"
             >
-              Conhecer o Projeto
+              Ver painel
             </Link>
           </div>
         </div>
@@ -358,13 +393,13 @@ function CTASection() {
   );
 }
 
-// ─── Home Page ────────────────────────────────────────────────────────────────
 export default function Home() {
   return (
     <AppLayout transparentNav hideFooter={false}>
       <HeroSection />
-      <FeatureCards />
-      <FeaturesSection />
+      <StudentAttractionSection />
+      <ResearchFlowSection />
+      <ProfessorSection />
       <HowItWorksSection />
       <CTASection />
     </AppLayout>

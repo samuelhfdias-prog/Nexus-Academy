@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useLocation, Link } from "wouter";
-import { ArrowLeft, Plus, X, Save } from "lucide-react";
+import { ArrowLeft, CalendarDays, ClipboardList, FileText, Plus, Save, Users, X } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -132,6 +132,9 @@ export default function ProjectForm() {
             <h1 className="text-2xl font-800 text-white">
               {isEdit ? "Editar Projeto" : "Novo Projeto de PD&I"}
             </h1>
+            <p className="text-white/80 text-sm mt-2 max-w-2xl">
+              Cadastro administrativo para organizar título, área, período, equipe esperada e visibilidade do projeto.
+            </p>
           </div>
           <div className="absolute bottom-0 left-0 w-full">
             <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10">
@@ -141,6 +144,25 @@ export default function ProjectForm() {
         </div>
 
         <div className="container max-w-3xl -mt-6 pb-16">
+          <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm mb-5">
+            <p className="text-xs font-800 uppercase tracking-wide text-[#24B68E] mb-3">
+              Cadastro geral do projeto
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { icon: ClipboardList, label: "Identificação" },
+                { icon: Users, label: "Equipe" },
+                { icon: CalendarDays, label: "Cronograma" },
+                { icon: FileText, label: "Entregas" },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-center">
+                  <item.icon className="w-4 h-4 text-[#24B68E] mx-auto mb-2" />
+                  <p className="text-xs font-800 text-[#1F2937]">{item.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-[#E5E7EB] p-8 shadow-sm space-y-6">
             {/* Title */}
             <div className="space-y-2">

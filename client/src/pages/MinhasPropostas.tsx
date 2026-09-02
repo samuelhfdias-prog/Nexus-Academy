@@ -8,6 +8,7 @@ import { Link } from "wouter";
 import {
   ArrowLeft, Plus, Clock, CheckCircle2, XCircle,
   Send, FileEdit, Trash2, AlertTriangle,
+  Award, CalendarDays, Lightbulb,
 } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { trpc } from "@/lib/trpc";
@@ -228,6 +229,35 @@ export default function MinhasPropostasPage() {
         </div>
 
         <div className="container -mt-6 pb-16">
+          <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 mb-6 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+              <div>
+                <p className="text-xs font-800 uppercase tracking-wide text-[#24B68E] mb-2">
+                  Da ideia ao projeto
+                </p>
+                <h2 className="text-xl font-800 text-[#1F2937] mb-2">
+                  Sua proposta pode abrir portas dentro e fora da sala de aula
+                </h2>
+                <p className="text-sm text-[#6B7280] leading-relaxed max-w-3xl">
+                  Ao passar pela revisão do professor, a ideia pode virar projeto oficial,
+                  equipe de pesquisa, apresentação em evento, artigo, protótipo ou oportunidade de bolsa.
+                </p>
+              </div>
+              <div className="grid grid-cols-3 gap-2 lg:min-w-[330px]">
+                {[
+                  { icon: Award, label: "Bolsas" },
+                  { icon: CalendarDays, label: "Eventos" },
+                  { icon: Lightbulb, label: "Protótipos" },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-center">
+                    <item.icon className="w-4 h-4 text-[#24B68E] mx-auto mb-2" />
+                    <p className="text-xs font-800 text-[#1F2937]">{item.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
           {/* Status guide */}
           <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 mb-6 shadow-sm">
             <p className="text-xs font-700 text-[#6B7280] uppercase tracking-wide mb-3">Fluxo das Propostas</p>

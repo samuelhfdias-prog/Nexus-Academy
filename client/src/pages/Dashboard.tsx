@@ -1,8 +1,9 @@
 import { Logo } from "@/components/Logo";
 import { Link } from "wouter";
 import {
-   Users, Zap, TrendingUp, ArrowRight, BarChart2,
-  CheckCircle, PauseCircle, PlayCircle, Plus, Bell, FileEdit, GraduationCap
+  Award, Users, Zap, TrendingUp, ArrowRight, BarChart2,
+  CheckCircle, PlayCircle, Plus, Bell, FileEdit, GraduationCap,
+  CalendarDays, ClipboardList, FileText, Megaphone, ShieldCheck, Sparkles
 } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { trpc } from "@/lib/trpc";
@@ -15,6 +16,32 @@ import {
 } from "recharts";
 
 const COLORS = ["#24B68E", "#38C69F", "#1E9A78", "#6EE7C5", "#0F8A6A", "#A7F3D0"];
+
+const STUDENT_OPPORTUNITIES = [
+  {
+    icon: Award,
+    title: "Bolsas e editais",
+    description: "Acompanhe chamadas de iniciação científica, monitoria e apoio a projetos.",
+  },
+  {
+    icon: CalendarDays,
+    title: "Eventos e oficinas",
+    description: "Veja oportunidades de apresentação, capacitação e encontros do projeto.",
+  },
+  {
+    icon: Megaphone,
+    title: "Equipes abertas",
+    description: "Encontre projetos que procuram alunos com competências específicas.",
+  },
+];
+
+const PROFESSOR_FLOW = [
+  { icon: ClipboardList, label: "Cadastro e plano de pesquisa" },
+  { icon: Users, label: "Equipe vinculada" },
+  { icon: CalendarDays, label: "Cronograma e prazos" },
+  { icon: FileText, label: "Diário, entregas e relatórios" },
+  { icon: BarChart2, label: "Indicadores gerenciais" },
+];
 
 function StatCard({
   icon: Icon, label, value, sub, color = "#24B68E", bgColor = "#F3F9F6"
@@ -173,6 +200,60 @@ export default function Dashboard() {
             </div>
           )}
 
+          {isAluno && (
+            <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-5">
+              <div className="bg-[#111827] rounded-2xl border border-[#111827] p-6 text-white">
+                <div className="flex items-start justify-between gap-4 mb-5">
+                  <div>
+                    <p className="text-xs font-800 uppercase tracking-wide text-[#6EE7C5] mb-2">
+                      Chamariz do projeto
+                    </p>
+                    <h2 className="text-xl font-800 mb-2">Oportunidades para você entrar em pesquisa</h2>
+                    <p className="text-sm text-white/70 leading-relaxed">
+                      Bolsas, eventos e equipes abertas ficam visíveis para mostrar que o projeto
+                      não é só cadastro: é porta de entrada para experiência, portfólio e produção acadêmica.
+                    </p>
+                  </div>
+                  <div className="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-5 h-5 text-[#6EE7C5]" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {STUDENT_OPPORTUNITIES.map((item) => (
+                    <div key={item.title} className="bg-white/10 rounded-xl border border-white/10 p-4">
+                      <item.icon className="w-5 h-5 text-[#6EE7C5] mb-3" />
+                      <p className="font-800 text-sm mb-1">{item.title}</p>
+                      <p className="text-xs text-white/70 leading-relaxed">{item.description}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
+                <p className="text-xs font-800 uppercase tracking-wide text-[#24B68E] mb-2">
+                  Próximos passos
+                </p>
+                <h3 className="font-800 text-[#1F2937] text-lg mb-4">
+                  Prepare seu perfil para ser encontrado
+                </h3>
+                <div className="space-y-3">
+                  {[
+                    "Mantenha suas competências atualizadas.",
+                    "Procure projetos pela área que combina com seu curso.",
+                    "Transforme uma ideia em proposta para avaliação do professor.",
+                  ].map((item) => (
+                    <div key={item} className="flex items-start gap-3">
+                      <div className="w-6 h-6 rounded-lg bg-[#F3F9F6] flex items-center justify-center shrink-0">
+                        <CheckCircle className="w-3.5 h-3.5 text-[#24B68E]" />
+                      </div>
+                      <p className="text-sm text-[#4B5563] leading-relaxed">{item}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {isProfessorOrAdmin && pendingCount > 0 && (
             <Link href="/aprovacoes">
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex items-center gap-4 cursor-pointer hover:bg-amber-100 transition-all">
@@ -203,6 +284,39 @@ export default function Dashboard() {
                 <ArrowRight className="w-4 h-4 text-[#9CA3AF]" />
               </div>
             </Link>
+          )}
+
+          {isProfessorOrAdmin && (
+            <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+                <div className="max-w-2xl">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F3F9F6] text-[#24B68E] text-xs font-800 mb-3">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Painel do professor
+                  </div>
+                  <h2 className="text-xl font-800 text-[#1F2937] mb-2">
+                    Gestão administrativa separada da experiência do aluno
+                  </h2>
+                  <p className="text-sm text-[#6B7280] leading-relaxed">
+                    O fluxo do LMPP aparece aqui como apoio à orientação: cadastro, plano,
+                    equipe, cronograma, diário, entregas, relatórios e indicadores.
+                  </p>
+                </div>
+                <Link href="/aprovacoes">
+                  <button className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#24B68E] text-white rounded-full font-700 text-sm hover:bg-[#1E9A78] transition-colors">
+                    Revisar fila <ArrowRight className="w-4 h-4" />
+                  </button>
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-5">
+                {PROFESSOR_FLOW.map((item) => (
+                  <div key={item.label} className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4">
+                    <item.icon className="w-5 h-5 text-[#24B68E] mb-3" />
+                    <p className="text-sm font-700 text-[#1F2937] leading-snug">{item.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
           {/* Stats */}
           {isLoading ? (
