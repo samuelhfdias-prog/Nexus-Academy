@@ -3,8 +3,25 @@ import { z } from "zod";
 import { COOKIE_NAME, THEMATIC_AREAS, SKILL_CATEGORIES } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { loginUser, registerUser, validatePasswordStrength } from "./auth-local";
+import {
+  adminProcedure,
+  professorProcedure,
+  protectedProcedure,
+  publicProcedure,
+  router,
+} from "./_core/trpc";
+import {
+  assertCanEditProject,
+  canEditProject,
+  canReadProject,
+  canReviewProposal,
+  canSubmitStudentProject,
+} from "./_core/policy";
+import {
+  loginUser,
+  registerUser,
+  validatePasswordStrength,
+} from "./auth-local";
 import { sdk } from "./_core/sdk";
 import {
   addProjectMember,
@@ -49,15 +66,18 @@ import {
   getUserNotifications,
   markNotificationsRead,
   deleteParticipationRequest,
+  getParticipationRequestById,
   getProjectTasks,
+  getProjectTaskById,
   createProjectTask,
   updateProjectTask,
   deleteProjectTask,
+  withTransaction,
 } from "./db";
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 const authRouter = router({
-  me: publicProcedure.query((opts) => opts.ctx.user),
+  me: publicProcedure.query(opts => opts.ctx.user),
 
   logout: publicProcedure.mutation(({ ctx }) => {
     const cookieOptions = getSessionCookieOptions(ctx.req);
@@ -132,10 +152,19 @@ const authRouter = router({
     .input(
       z.object({
         email: z.string().email("Email inválido").max(320),
-        password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres").max(128),
-        name: z.string().min(2, "Nome deve ter pelo menos 2 caracteres").max(255),
+        password: z
+          .string()
+          .min(8, "Senha deve ter pelo menos 8 caracteres")
+          .max(128),
+        name: z
+          .string()
+          .min(2, "Nome deve ter pelo menos 2 caracteres")
+          .max(255),
         role: z.enum(["aluno", "professor"]).default("aluno"),
-        birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato inválido. Use AAAA-MM-DD").optional(),
+        birthDate: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/, "Formato inválido. Use AAAA-MM-DD")
+          .optional(),
       })
     )
     .mutation(async ({ input, ctx }) => {
@@ -193,13 +222,15 @@ const authRouter = router({
 const projectsRouter = router({
   list: publicProcedure
     .input(
-      z.object({
-        status: z.string().optional(),
-        thematicArea: z.string().optional(),
-        search: z.string().optional(),
-        page: z.number().min(1).default(1),
-        limit: z.number().min(1).max(50).default(12),
-      }).optional()
+      z
+        .object({
+          status: z.string().optional(),
+          thematicArea: z.string().optional(),
+          search: z.string().optional(),
+          page: z.number().min(1).default(1),
+          limit: z.number().min(1).max(50).default(12),
+        })
+        .optional()
     )
     .query(async ({ input }) => {
       return getProjects(input);
@@ -209,17 +240,25 @@ const projectsRouter = router({
     .input(z.object({ id: z.number() }))
     .query(async ({ input, ctx }) => {
       const project = await getProjectById(input.id);
-      if (!project) throw new TRPCError({ code: "NOT_FOUND", message: "Projeto não encontrado" });
-      
-      const members = await getProjectMembers(input.id);
-      
-      const isPublicAndActive = project.project.isPublic && project.project.status !== "em_pausa";
-      const isOwner = ctx.user?.id === project.project.ownerId;
-      const isAdmin = ctx.user?.role === "admin";
-      const isMember = members.some((m) => m.user.id === ctx.user?.id);
+      if (!project)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Projeto não encontrado",
+        });
 
-      if (!isPublicAndActive && !isOwner && !isAdmin && !isMember) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Este projeto é privado ou está em pausa." });
+      const members = await getProjectMembers(input.id);
+
+      if (
+        !canReadProject(
+          ctx.user,
+          project.project,
+          members.map(m => m.user.id)
+        )
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Este projeto é privado ou está em pausa.",
+        });
       }
 
       const [skills, timeline] = await Promise.all([
@@ -229,13 +268,15 @@ const projectsRouter = router({
       return { ...project, members, skills, timeline };
     }),
 
-  create: protectedProcedure
+  create: professorProcedure
     .input(
       z.object({
         title: z.string().min(3).max(255),
         description: z.string().min(10),
         // Whitelist: área temática deve ser uma das opções permitidas
-        thematicArea: z.enum(THEMATIC_AREAS as unknown as [string, ...string[]]),
+        thematicArea: z.enum(
+          THEMATIC_AREAS as unknown as [string, ...string[]]
+        ),
         status: z.enum(["ativo", "concluido", "em_pausa"]).default("ativo"),
         startDate: z.string(),
         endDate: z.string().optional(),
@@ -247,25 +288,38 @@ const projectsRouter = router({
     )
     .mutation(async ({ input, ctx }) => {
       const user = ctx.user;
-      if (user.role === "aluno") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Apenas professores e administradores podem criar projetos" });
-      }
-      const result = await createProject({
-        title: input.title,
-        description: input.description,
-        thematicArea: input.thematicArea,
-        // Projetos criados por professores já nascem aprovados
-        approvalStatus: "aprovado",
-        status: input.status,
-        ownerId: user.id,
-        startDate: new Date(input.startDate).toISOString(),
-        endDate: input.endDate ? new Date(input.endDate).toISOString() : undefined,
-        maxMembers: input.maxMembers,
-        isPublic: input.isPublic,
-        tags: input.tags,
+      const projectId = await withTransaction(async tx => {
+        const createdProjectId = await createProject(
+          {
+            title: input.title,
+            description: input.description,
+            thematicArea: input.thematicArea,
+            // Projetos criados por professores já nascem aprovados
+            approvalStatus: "aprovado",
+            status: input.status,
+            ownerId: user.id,
+            startDate: new Date(input.startDate).toISOString(),
+            endDate: input.endDate
+              ? new Date(input.endDate).toISOString()
+              : undefined,
+            maxMembers: input.maxMembers,
+            isPublic: input.isPublic,
+            tags: input.tags,
+          },
+          tx
+        );
+
+        for (const skillId of input.skillIds ?? []) {
+          await addProjectSkill(
+            { projectId: createdProjectId, skillId, required: true },
+            tx
+          );
+        }
+
+        return createdProjectId;
       });
-      // Retorna o ID do novo projeto para o redirect correto
-      return { success: true, projectId: (result as any)?.lastInsertRowid ?? null };
+
+      return { success: true, projectId };
     }),
 
   update: protectedProcedure
@@ -286,12 +340,14 @@ const projectsRouter = router({
       const { id, ...data } = input;
       const project = await getProjectById(id);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
-      if (project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN" });
-      }
+      assertCanEditProject(ctx.user, project.project);
       const updateData: Record<string, unknown> = { ...data };
-      if (data.endDate) updateData.endDate = new Date(data.endDate).toISOString();
-      await updateProject(id, updateData as Parameters<typeof updateProject>[1]);
+      if (data.endDate)
+        updateData.endDate = new Date(data.endDate).toISOString();
+      await updateProject(
+        id,
+        updateData as Parameters<typeof updateProject>[1]
+      );
       return { success: true };
     }),
 
@@ -300,9 +356,7 @@ const projectsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const project = await getProjectById(input.id);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
-      if (project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN" });
-      }
+      assertCanEditProject(ctx.user, project.project);
       await deleteProject(input.id);
       return { success: true };
     }),
@@ -313,46 +367,73 @@ const projectsRouter = router({
 
   // Members
   addMember: protectedProcedure
-    .input(z.object({ projectId: z.number(), userId: z.number(), memberRole: z.string().optional() }))
+    .input(
+      z.object({
+        projectId: z.number(),
+        userId: z.number(),
+        memberRole: z.string().optional(),
+      })
+    )
     .mutation(async ({ input, ctx }) => {
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
-      if (project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN" });
-      }
-      await addProjectMember({ projectId: input.projectId, userId: input.userId, memberRole: input.memberRole });
+      assertCanEditProject(ctx.user, project.project);
+      await addProjectMember({
+        projectId: input.projectId,
+        userId: input.userId,
+        memberRole: input.memberRole,
+      });
       return { success: true };
     }),
 
   removeMember: protectedProcedure
-    .input(z.object({ projectId: z.number(), userId: z.number(), reason: z.string().min(5).optional() }))
+    .input(
+      z.object({
+        projectId: z.number(),
+        userId: z.number(),
+        reason: z.string().min(5).optional(),
+      })
+    )
     .mutation(async ({ input, ctx }) => {
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
-      if (project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN" });
-      }
-      await removeProjectMember(input.projectId, input.userId);
-      
-      await createNotification({
-        userId: input.userId,
-        title: "Removido do Projeto",
-        message: `Você foi removido do projeto "${project.project.title}".` + (input.reason ? ` Motivo: ${input.reason}` : ""),
+      assertCanEditProject(ctx.user, project.project);
+      await withTransaction(async tx => {
+        await removeProjectMember(input.projectId, input.userId, tx);
+
+        await createNotification(
+          {
+            userId: input.userId,
+            title: "Removido do Projeto",
+            message:
+              `Você foi removido do projeto "${project.project.title}".` +
+              (input.reason ? ` Motivo: ${input.reason}` : ""),
+          },
+          tx
+        );
       });
-      
+
       return { success: true };
     }),
 
   // Skills
   addSkill: protectedProcedure
-    .input(z.object({ projectId: z.number(), skillId: z.number(), required: z.boolean().default(true) }))
+    .input(
+      z.object({
+        projectId: z.number(),
+        skillId: z.number(),
+        required: z.boolean().default(true),
+      })
+    )
     .mutation(async ({ input, ctx }) => {
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
-      if (project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN" });
-      }
-      await addProjectSkill({ projectId: input.projectId, skillId: input.skillId, required: input.required });
+      assertCanEditProject(ctx.user, project.project);
+      await addProjectSkill({
+        projectId: input.projectId,
+        skillId: input.skillId,
+        required: input.required,
+      });
       return { success: true };
     }),
 
@@ -361,9 +442,7 @@ const projectsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
-      if (project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN" });
-      }
+      assertCanEditProject(ctx.user, project.project);
       await removeProjectSkill(input.projectId, input.skillId);
       return { success: true };
     }),
@@ -376,15 +455,15 @@ const projectsRouter = router({
         title: z.string().min(1),
         description: z.string().optional(),
         eventDate: z.string(),
-        eventType: z.enum(["marco", "entrega", "reuniao", "publicacao", "outro"]).default("outro"),
+        eventType: z
+          .enum(["marco", "entrega", "reuniao", "publicacao", "outro"])
+          .default("outro"),
       })
     )
     .mutation(async ({ input, ctx }) => {
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
-      if (project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN" });
-      }
+      assertCanEditProject(ctx.user, project.project);
       await addTimelineEvent({
         projectId: input.projectId,
         title: input.title,
@@ -396,22 +475,32 @@ const projectsRouter = router({
       return { success: true };
     }),
 
-  becomeAdvisor: protectedProcedure
+  becomeAdvisor: professorProcedure
     .input(z.object({ projectId: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "professor" && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Apenas professores e admins podem se tornar orientadores" });
-      }
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
-      
+
       const previousOwnerId = project.project.ownerId;
       if (previousOwnerId !== ctx.user.id) {
-        const isMem = await isProjectMember(input.projectId, previousOwnerId);
-        if (!isMem) {
-           await addProjectMember({ projectId: input.projectId, userId: previousOwnerId, memberRole: "proponente" });
-        }
-        await updateProject(input.projectId, { ownerId: ctx.user.id });
+        await withTransaction(async tx => {
+          const isMem = await isProjectMember(
+            input.projectId,
+            previousOwnerId,
+            tx
+          );
+          if (!isMem) {
+            await addProjectMember(
+              {
+                projectId: input.projectId,
+                userId: previousOwnerId,
+                memberRole: "proponente",
+              },
+              tx
+            );
+          }
+          await updateProject(input.projectId, { ownerId: ctx.user.id }, tx);
+        });
       }
       return { success: true };
     }),
@@ -424,83 +513,96 @@ const projectApprovalRouter = router({
     .input(z.object({ projectId: z.number() }))
     .mutation(async ({ input, ctx }) => {
       const project = await getProjectById(input.projectId);
-      if (!project) throw new TRPCError({ code: "NOT_FOUND", message: "Projeto não encontrado" });
-      
-      if (project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode submeter este projeto" });
-      }
-      
+      if (!project)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Projeto não encontrado",
+        });
+
+      assertCanEditProject(ctx.user, project.project);
+
       if (project.project.approvalStatus !== "rascunho") {
         throw new TRPCError({
           code: "CONFLICT",
           message: `Projeto já foi ${project.project.approvalStatus}`,
         });
       }
-      
+
       await updateProject(input.projectId, {
         approvalStatus: "pendente_aprovacao",
         submittedAt: new Date().toISOString(),
       });
-      
+
       return { success: true, message: "Projeto submetido para aprovação" };
     }),
 
   // Approve a project
-  approve: protectedProcedure
+  approve: professorProcedure
     .input(z.object({ projectId: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin" && ctx.user.role !== "professor") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Apenas professores e admins podem aprovar projetos" });
-      }
-      
       const project = await getProjectById(input.projectId);
-      if (!project) throw new TRPCError({ code: "NOT_FOUND", message: "Projeto não encontrado" });
-      
+      if (!project)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Projeto não encontrado",
+        });
+
       if (project.project.approvalStatus !== "pendente_aprovacao") {
         throw new TRPCError({
           code: "CONFLICT",
           message: `Projeto não está em estado pendente. Estado: ${project.project.approvalStatus}`,
         });
       }
-      
-      await updateProject(input.projectId, {
-        approvalStatus: "aprovado",
-        reviewedBy: ctx.user.id,
-        reviewedAt: new Date().toISOString(),
-        rejectionReason: null,
+
+      await withTransaction(async tx => {
+        await updateProject(
+          input.projectId,
+          {
+            approvalStatus: "aprovado",
+            reviewedBy: ctx.user.id,
+            reviewedAt: new Date().toISOString(),
+            rejectionReason: null,
+          },
+          tx
+        );
       });
-      
+
       return { success: true, message: "Projeto aprovado com sucesso" };
     }),
 
   // Reject a project
-  reject: protectedProcedure
-    .input(z.object({
-      projectId: z.number(),
-      reason: z.string().min(5, "Motivo deve ter no mínimo 5 caracteres").max(500),
-    }))
+  reject: professorProcedure
+    .input(
+      z.object({
+        projectId: z.number(),
+        reason: z
+          .string()
+          .min(5, "Motivo deve ter no mínimo 5 caracteres")
+          .max(500),
+      })
+    )
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin" && ctx.user.role !== "professor") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Apenas professores e admins podem rejeitar projetos" });
-      }
-      
       const project = await getProjectById(input.projectId);
-      if (!project) throw new TRPCError({ code: "NOT_FOUND", message: "Projeto não encontrado" });
-      
+      if (!project)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Projeto não encontrado",
+        });
+
       if (project.project.approvalStatus !== "pendente_aprovacao") {
         throw new TRPCError({
           code: "CONFLICT",
           message: `Projeto não está em estado pendente. Estado: ${project.project.approvalStatus}`,
         });
       }
-      
+
       await updateProject(input.projectId, {
         approvalStatus: "rejeitado",
         reviewedBy: ctx.user.id,
         reviewedAt: new Date().toISOString(),
         rejectionReason: input.reason,
       });
-      
+
       return { success: true, message: "Projeto rejeitado" };
     }),
 
@@ -509,57 +611,79 @@ const projectApprovalRouter = router({
     .input(z.object({ projectId: z.number() }))
     .mutation(async ({ input, ctx }) => {
       const project = await getProjectById(input.projectId);
-      if (!project) throw new TRPCError({ code: "NOT_FOUND", message: "Projeto não encontrado" });
-      
-      if (project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode reenviar este projeto" });
-      }
-      
+      if (!project)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Projeto não encontrado",
+        });
+
+      assertCanEditProject(ctx.user, project.project);
+
       if (project.project.approvalStatus !== "rejeitado") {
         throw new TRPCError({
           code: "CONFLICT",
           message: `Apenas projetos rejeitados podem ser reenviados. Estado: ${project.project.approvalStatus}`,
         });
       }
-      
+
       await updateProject(input.projectId, {
         approvalStatus: "rascunho",
         rejectionReason: null,
         reviewedBy: null,
         reviewedAt: null,
       });
-      
+
       return { success: true, message: "Projeto retornado para edição" };
     }),
 
   // List pending projects for approval
-  listPending: protectedProcedure.query(async ({ ctx }) => {
-    if (ctx.user.role !== "admin" && ctx.user.role !== "professor") {
-      throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão" });
-    }
-    
-    const result = await getProjects({ status: undefined });
-    const pending = result.data.filter((p) => p.project.approvalStatus === "pendente_aprovacao");
-    
-    return pending;
+  listPending: professorProcedure.query(async () => {
+    const result = await getProjects({
+      approvalStatus: "pendente_aprovacao",
+      includePrivate: true,
+    });
+
+    return result.data;
   }),
 });
 
 // ─── Participation Requests ───────────────────────────────────────────────────
 const requestsRouter = router({
-  create: protectedProcedure
+  create: professorProcedure
     .input(z.object({ projectId: z.number(), message: z.string().optional() }))
     .mutation(async ({ input, ctx }) => {
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
       if (!project.project.isPublic || project.project.status === "em_pausa") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Este projeto não aceita novas solicitações no momento." });
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Este projeto não aceita novas solicitações no momento.",
+        });
+      }
+      if (project.project.approvalStatus !== "aprovado") {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "Este projeto ainda não está aprovado para receber solicitações.",
+        });
       }
       const alreadyMember = await isProjectMember(input.projectId, ctx.user.id);
-      if (alreadyMember) throw new TRPCError({ code: "CONFLICT", message: "Você já é membro deste projeto" });
+      if (alreadyMember)
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "Você já é membro deste projeto",
+        });
       const hasRequest = await hasExistingRequest(input.projectId, ctx.user.id);
-      if (hasRequest) throw new TRPCError({ code: "CONFLICT", message: "Você já tem uma solicitação pendente" });
-      await createParticipationRequest({ projectId: input.projectId, userId: ctx.user.id, message: input.message });
+      if (hasRequest)
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "Você já tem uma solicitação pendente",
+        });
+      await createParticipationRequest({
+        projectId: input.projectId,
+        userId: ctx.user.id,
+        message: input.message,
+      });
       return { success: true };
     }),
 
@@ -568,9 +692,7 @@ const requestsRouter = router({
     .query(async ({ input, ctx }) => {
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
-      if (project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN" });
-      }
+      assertCanEditProject(ctx.user, project.project);
       return getParticipationRequests(input.projectId);
     }),
 
@@ -578,61 +700,91 @@ const requestsRouter = router({
     return getUserParticipationRequests(ctx.user.id);
   }),
 
-  allPending: protectedProcedure.query(async ({ ctx }) => {
-    if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+  allPending: adminProcedure.query(async () => {
     return getAllPendingRequests();
   }),
 
   review: protectedProcedure
-    .input(z.object({ id: z.number(), status: z.enum(["aprovado", "rejeitado"]), projectId: z.number(), reason: z.string().optional() }))
+    .input(
+      z.object({
+        id: z.number(),
+        status: z.enum(["aprovado", "rejeitado"]),
+        projectId: z.number(),
+        reason: z.string().optional(),
+      })
+    )
     .mutation(async ({ input, ctx }) => {
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
-      if (project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN" });
+      assertCanEditProject(ctx.user, project.project);
+
+      const req = await getParticipationRequestById(input.id);
+      if (!req || req.request.projectId !== input.projectId) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Solicitação não encontrada",
+        });
       }
-      await updateParticipationRequest(input.id, input.status, ctx.user.id);
-      
-      const requests = await getParticipationRequests(input.projectId);
-      const req = requests.find((r) => r.request.id === input.id);
-      
-      if (req) {
+
+      await withTransaction(async tx => {
+        await updateParticipationRequest(
+          input.id,
+          input.status,
+          ctx.user.id,
+          tx
+        );
+
         if (input.status === "aprovado") {
-          await addProjectMember({ projectId: input.projectId, userId: req.request.userId });
-          await createNotification({
-            userId: req.request.userId,
-            title: "Solicitação Aprovada",
-            message: `Sua solicitação para participar do projeto "${project.project.title}" foi aprovada!`,
-          });
+          await addProjectMember(
+            { projectId: input.projectId, userId: req.request.userId },
+            tx
+          );
+          await createNotification(
+            {
+              userId: req.request.userId,
+              title: "Solicitação Aprovada",
+              message: `Sua solicitação para participar do projeto "${project.project.title}" foi aprovada!`,
+            },
+            tx
+          );
         } else if (input.status === "rejeitado") {
-          await createNotification({
-            userId: req.request.userId,
-            title: "Solicitação Rejeitada",
-            message: `Sua solicitação para participar do projeto "${project.project.title}" foi rejeitada.` + (input.reason ? ` Motivo: ${input.reason}` : ""),
-          });
+          await createNotification(
+            {
+              userId: req.request.userId,
+              title: "Solicitação Rejeitada",
+              message:
+                `Sua solicitação para participar do projeto "${project.project.title}" foi rejeitada.` +
+                (input.reason ? ` Motivo: ${input.reason}` : ""),
+            },
+            tx
+          );
         }
-      }
+      });
+
       return { success: true };
     }),
 
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      const requests = await getUserParticipationRequests(ctx.user.id);
-      const req = requests.find((r) => r.request.id === input.id);
-      
+      const req = await getParticipationRequestById(input.id);
       if (!req) {
-        // May be project owner trying to delete it
-        // Or it doesn't exist
-        const allPending = await getAllPendingRequests(); // Not perfectly robust but good enough
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Solicitação não encontrada",
+        });
       }
-      
-      // Let's implement robust permission check:
-      // A request can be deleted by its creator, or by the project owner/admin.
-      // We don't have getRequestById, so we fetch project requests.
-      // Actually, we can just delete it if we check ownership in db, or we can add delete method that ignores if not found.
-      // Let's write getParticipationRequests on DB or just use existing ones.
-      
+
+      if (
+        req.request.userId !== ctx.user.id &&
+        !canEditProject(ctx.user, req.project)
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Você não tem permissão para remover esta solicitação.",
+        });
+      }
+
       await deleteParticipationRequest(input.id);
       return { success: true };
     }),
@@ -642,36 +794,47 @@ const requestsRouter = router({
 const skillsRouter = router({
   list: publicProcedure.query(async () => getAllSkills()),
 
-  create: protectedProcedure
-    .input(z.object({
-      name: z.string().min(1).max(100),
-      // Whitelist: categoria deve ser uma das opções permitidas (ou vazia)
-      category: z.enum(SKILL_CATEGORIES as unknown as [string, ...string[]]).optional(),
-    }))
-    .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin" && ctx.user.role !== "professor") {
-        throw new TRPCError({ code: "FORBIDDEN" });
-      }
+  create: professorProcedure
+    .input(
+      z.object({
+        name: z.string().min(1).max(100),
+        // Whitelist: categoria deve ser uma das opções permitidas (ou vazia)
+        category: z
+          .enum(SKILL_CATEGORIES as unknown as [string, ...string[]])
+          .optional(),
+      })
+    )
+    .mutation(async ({ input }) => {
       await createSkill(input);
       return { success: true };
     }),
 
-  delete: protectedProcedure
+  delete: professorProcedure
     .input(z.object({ skillId: z.number() }))
-    .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin" && ctx.user.role !== "professor") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Apenas professores e administradores podem remover competências" });
-      }
+    .mutation(async ({ input }) => {
       await deleteSkill(input.skillId);
       return { success: true };
     }),
 
-  mySkills: protectedProcedure.query(async ({ ctx }) => getUserSkills(ctx.user.id)),
+  mySkills: protectedProcedure.query(async ({ ctx }) =>
+    getUserSkills(ctx.user.id)
+  ),
 
   addToProfile: protectedProcedure
-    .input(z.object({ skillId: z.number(), level: z.enum(["basico", "intermediario", "avancado"]).default("basico") }))
+    .input(
+      z.object({
+        skillId: z.number(),
+        level: z
+          .enum(["basico", "intermediario", "avancado"])
+          .default("basico"),
+      })
+    )
     .mutation(async ({ input, ctx }) => {
-      await addUserSkill({ userId: ctx.user.id, skillId: input.skillId, level: input.level });
+      await addUserSkill({
+        userId: ctx.user.id,
+        skillId: input.skillId,
+        level: input.level,
+      });
       return { success: true };
     }),
 
@@ -712,7 +875,11 @@ const profileRouter = router({
         course: z.string().max(255).optional(),
         semester: z.number().min(1).max(12).optional(),
         // Data de nascimento no formato ISO (YYYY-MM-DD)
-        birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato inválido. Use AAAA-MM-DD").optional().nullable(),
+        birthDate: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/, "Formato inválido. Use AAAA-MM-DD")
+          .optional()
+          .nullable(),
       })
     )
     .mutation(async ({ input, ctx }) => {
@@ -728,14 +895,24 @@ const studentProjectsRouter = router({
    * Whitelist: thematicArea é validada contra a lista oficial.
    */
   create: protectedProcedure
-    .input(z.object({
-      title: z.string().min(3, "Título deve ter no mínimo 3 caracteres").max(255),
-      description: z.string().min(10, "Descrição deve ter no mínimo 10 caracteres").max(5000),
-      // Whitelist via enum – rejeita qualquer valor fora da lista
-      thematicArea: z.enum(THEMATIC_AREAS as unknown as [string, ...string[]]),
-      tags: z.array(z.string().max(50)).max(8).optional(),
-      suggestedMaxMembers: z.number().min(1).max(50).default(5),
-    }))
+    .input(
+      z.object({
+        title: z
+          .string()
+          .min(3, "Título deve ter no mínimo 3 caracteres")
+          .max(255),
+        description: z
+          .string()
+          .min(10, "Descrição deve ter no mínimo 10 caracteres")
+          .max(5000),
+        // Whitelist via enum – rejeita qualquer valor fora da lista
+        thematicArea: z.enum(
+          THEMATIC_AREAS as unknown as [string, ...string[]]
+        ),
+        tags: z.array(z.string().max(50)).max(8).optional(),
+        suggestedMaxMembers: z.number().min(1).max(50).default(5),
+      })
+    )
     .mutation(async ({ input, ctx }) => {
       if (ctx.user.role !== "aluno") {
         throw new TRPCError({
@@ -744,7 +921,7 @@ const studentProjectsRouter = router({
         });
       }
 
-      const result = await createStudentProject({
+      const studentProjectId = await createStudentProject({
         title: input.title,
         description: input.description,
         thematicArea: input.thematicArea,
@@ -756,8 +933,9 @@ const studentProjectsRouter = router({
 
       return {
         success: true,
-        message: "Proposta criada como rascunho. Submeta para revisão quando estiver pronto.",
-        studentProjectId: (result as any)?.lastInsertRowid ?? null,
+        message:
+          "Proposta criada como rascunho. Submeta para revisão quando estiver pronto.",
+        studentProjectId,
       };
     }),
 
@@ -773,11 +951,18 @@ const studentProjectsRouter = router({
       }
 
       const proposal = await getStudentProjectById(input.studentProjectId);
-      if (!proposal) throw new TRPCError({ code: "NOT_FOUND", message: "Proposta não encontrada" });
+      if (!proposal)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Proposta não encontrada",
+        });
 
       // Segurança: apenas o dono pode submeter sua proposta
-      if (proposal.project.studentId !== ctx.user.id) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode submeter esta proposta" });
+      if (!canSubmitStudentProject(ctx.user, proposal.project)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Você não pode submeter esta proposta",
+        });
       }
 
       if (proposal.project.status !== "rascunho") {
@@ -792,7 +977,11 @@ const studentProjectsRouter = router({
         submittedAt: new Date().toISOString(),
       });
 
-      return { success: true, message: "Proposta enviada para revisão. Aguarde aprovação de um professor." };
+      return {
+        success: true,
+        message:
+          "Proposta enviada para revisão. Aguarde aprovação de um professor.",
+      };
     }),
 
   /** Aluno lista suas próprias propostas. */
@@ -804,10 +993,7 @@ const studentProjectsRouter = router({
   }),
 
   /** Professor/Admin lista propostas pendentes de revisão. */
-  listPending: protectedProcedure.query(async ({ ctx }) => {
-    if (ctx.user.role !== "professor" && ctx.user.role !== "admin") {
-      throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão" });
-    }
+  listPending: professorProcedure.query(async () => {
     return getPendingStudentProjects();
   }),
 
@@ -817,19 +1003,21 @@ const studentProjectsRouter = router({
    * e vincula o professor como orientador.
    * Segurança: aluno não pode chamar este endpoint (validado por role).
    */
-  review: protectedProcedure
-    .input(z.object({
-      studentProjectId: z.number(),
-      approved: z.boolean(),
-      rejectionReason: z.string().min(5, "Motivo deve ter no mínimo 5 caracteres").max(500).optional(),
-      becomeAdvisor: z.boolean().default(false),
-      maxMembers: z.number().min(1).max(100).default(10),
-    }))
+  review: professorProcedure
+    .input(
+      z.object({
+        studentProjectId: z.number(),
+        approved: z.boolean(),
+        rejectionReason: z
+          .string()
+          .min(5, "Motivo deve ter no mínimo 5 caracteres")
+          .max(500)
+          .optional(),
+        becomeAdvisor: z.boolean().default(false),
+        maxMembers: z.number().min(1).max(100).default(10),
+      })
+    )
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "professor" && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão" });
-      }
-
       if (!input.approved && !input.rejectionReason) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -838,7 +1026,15 @@ const studentProjectsRouter = router({
       }
 
       const proposal = await getStudentProjectById(input.studentProjectId);
-      if (!proposal) throw new TRPCError({ code: "NOT_FOUND", message: "Proposta não encontrada" });
+      if (!proposal)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Proposta não encontrada",
+        });
+
+      if (!canReviewProposal(ctx.user)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão" });
+      }
 
       if (proposal.project.status !== "pendente_aprovacao") {
         throw new TRPCError({
@@ -848,47 +1044,75 @@ const studentProjectsRouter = router({
       }
 
       if (!input.approved) {
-        // Rejeitar proposta
-        await updateStudentProject(input.studentProjectId, {
-          status: "rejeitado",
-          reviewedBy: ctx.user.id,
-          reviewedAt: new Date().toISOString(),
-          rejectionReason: input.rejectionReason,
+        await withTransaction(async tx => {
+          await updateStudentProject(
+            input.studentProjectId,
+            {
+              status: "rejeitado",
+              reviewedBy: ctx.user.id,
+              reviewedAt: new Date().toISOString(),
+              rejectionReason: input.rejectionReason,
+            },
+            tx
+          );
         });
+
         return { success: true, message: "Proposta rejeitada" };
       }
 
-      // Sempre criar o projeto oficial quando aprovado, para aparecer no dashboard
-      const newProject = await createProject({
-        title: proposal.project.title,
-        description: proposal.project.description,
-        thematicArea: proposal.project.thematicArea,
-        approvalStatus: "aprovado",
-        status: "ativo",
-        // Se o professor escolhe orientar, ele é o dono. Senão, o dono é o próprio aluno.
-        ownerId: input.becomeAdvisor ? ctx.user.id : proposal.project.studentId,
-        startDate: new Date().toISOString(),
-        maxMembers: input.maxMembers,
-        isPublic: true,
-        tags: proposal.project.tags ?? undefined,
-      });
+      const linkedProjectId = await withTransaction(async tx => {
+        const createdProjectId = await createProject(
+          {
+            title: proposal.project.title,
+            description: proposal.project.description,
+            thematicArea: proposal.project.thematicArea,
+            approvalStatus: "aprovado",
+            status: "ativo",
+            // Se o professor escolhe orientar, ele é o dono. Senão, o dono é o próprio aluno.
+            ownerId: input.becomeAdvisor
+              ? ctx.user.id
+              : proposal.project.studentId,
+            startDate: new Date().toISOString(),
+            maxMembers: input.maxMembers,
+            isPublic: true,
+            tags: proposal.project.tags ?? undefined,
+          },
+          tx
+        );
 
-      const linkedProjectId = Number((newProject as any)?.lastInsertRowid ?? 0) || null;
+        // Adiciona o aluno como membro se ele não for o dono (i.e. o professor é o dono/orientador)
+        if (input.becomeAdvisor) {
+          await addProjectMember(
+            {
+              projectId: createdProjectId,
+              userId: proposal.project.studentId,
+              memberRole: "proponente",
+            },
+            tx
+          );
+        }
 
-      // Adiciona o aluno como membro se ele não for o dono (i.e. o professor é o dono/orientador)
-      if (linkedProjectId && input.becomeAdvisor) {
-        await addProjectMember({
-          projectId: linkedProjectId,
-          userId: proposal.project.studentId,
-          memberRole: "proponente",
-        });
-      }
+        await updateStudentProject(
+          input.studentProjectId,
+          {
+            status: "aprovado",
+            reviewedBy: ctx.user.id,
+            reviewedAt: new Date().toISOString(),
+            linkedProjectId: createdProjectId,
+          },
+          tx
+        );
 
-      await updateStudentProject(input.studentProjectId, {
-        status: "aprovado",
-        reviewedBy: ctx.user.id,
-        reviewedAt: new Date().toISOString(),
-        linkedProjectId: linkedProjectId ?? undefined,
+        await createNotification(
+          {
+            userId: proposal.project.studentId,
+            title: "Proposta Aprovada",
+            message: `Sua proposta "${proposal.project.title}" foi aprovada e virou um projeto oficial.`,
+          },
+          tx
+        );
+
+        return createdProjectId;
       });
 
       return {
@@ -906,11 +1130,17 @@ const studentProjectsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const proposal = await getStudentProjectById(input.studentProjectId);
       if (!proposal) throw new TRPCError({ code: "NOT_FOUND" });
-      if (proposal.project.studentId !== ctx.user.id) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Você não pode excluir esta proposta" });
+      if (!canSubmitStudentProject(ctx.user, proposal.project)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Você não pode excluir esta proposta",
+        });
       }
       if (proposal.project.status !== "rascunho") {
-        throw new TRPCError({ code: "CONFLICT", message: "Apenas rascunhos podem ser excluídos" });
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "Apenas rascunhos podem ser excluídos",
+        });
       }
       await deleteStudentProject(input.studentProjectId);
       return { success: true };
@@ -919,26 +1149,42 @@ const studentProjectsRouter = router({
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
 const adminRouter = router({
-  users: protectedProcedure
-    .input(z.object({ page: z.number().min(1).default(1), limit: z.number().default(20) }))
-    .query(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+  users: adminProcedure
+    .input(
+      z.object({
+        page: z.number().min(1).default(1),
+        limit: z.number().default(20),
+      })
+    )
+    .query(async ({ input }) => {
       return getAllUsers(input.page, input.limit);
     }),
 
-  updateUserRole: protectedProcedure
-    .input(z.object({ userId: z.number(), role: z.enum(["aluno", "professor", "admin"]) }))
-    .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+  updateUserRole: adminProcedure
+    .input(
+      z.object({
+        userId: z.number(),
+        role: z.enum(["aluno", "professor", "admin"]),
+      })
+    )
+    .mutation(async ({ input }) => {
       await updateUserRole(input.userId, input.role);
       return { success: true };
     }),
 
-  allProjects: protectedProcedure
-    .input(z.object({ page: z.number().min(1).default(1), limit: z.number().default(20) }))
-    .query(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
-      return getProjects({ page: input.page, limit: input.limit, includePrivate: true });
+  allProjects: adminProcedure
+    .input(
+      z.object({
+        page: z.number().min(1).default(1),
+        limit: z.number().default(20),
+      })
+    )
+    .query(async ({ input }) => {
+      return getProjects({
+        page: input.page,
+        limit: input.limit,
+        includePrivate: true,
+      });
     }),
 });
 
@@ -947,7 +1193,7 @@ const notificationsRouter = router({
   listMine: protectedProcedure.query(async ({ ctx }) => {
     return getUserNotifications(ctx.user.id);
   }),
-  
+
   markAsRead: protectedProcedure.mutation(async ({ ctx }) => {
     await markNotificationsRead(ctx.user.id);
     return { success: true };
@@ -962,7 +1208,7 @@ const projectTasksRouter = router({
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
       const isMember = await isProjectMember(input.projectId, ctx.user.id);
-      if (!isMember && project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
+      if (!isMember && !canEditProject(ctx.user, project.project)) {
         throw new TRPCError({ code: "FORBIDDEN" });
       }
       return getProjectTasks(input.projectId);
@@ -982,38 +1228,79 @@ const projectTasksRouter = router({
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
       // Apenas dono do projeto ou admin (ou professor orientador) pode criar tarefas e atribuir
-      if (project.project.ownerId !== ctx.user.id && ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Apenas o dono do projeto pode criar tarefas" });
-      }
-      
-      await createProjectTask({
-        projectId: input.projectId,
-        title: input.title,
-        description: input.description,
-        assignedTo: input.assignedTo ?? undefined,
-        dueDate: input.dueDate ? new Date(input.dueDate).toISOString() : undefined,
-        createdBy: ctx.user.id,
-        status: "pendente",
-      });
-
-      if (input.assignedTo && input.assignedTo !== ctx.user.id) {
-        await createNotification({
-          userId: input.assignedTo,
-          title: "Nova Tarefa Atribuída",
-          message: `Você foi atribuído à tarefa "${input.title}" no projeto "${project.project.title}".`,
+      if (!canEditProject(ctx.user, project.project)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Apenas o dono do projeto pode criar tarefas",
         });
       }
+
+      await withTransaction(async tx => {
+        await createProjectTask(
+          {
+            projectId: input.projectId,
+            title: input.title,
+            description: input.description,
+            assignedTo: input.assignedTo ?? undefined,
+            dueDate: input.dueDate
+              ? new Date(input.dueDate).toISOString()
+              : undefined,
+            createdBy: ctx.user.id,
+            status: "pendente",
+          },
+          tx
+        );
+
+        if (input.assignedTo && input.assignedTo !== ctx.user.id) {
+          await createNotification(
+            {
+              userId: input.assignedTo,
+              title: "Nova Tarefa Atribuída",
+              message: `Você foi atribuído à tarefa "${input.title}" no projeto "${project.project.title}".`,
+            },
+            tx
+          );
+        }
+      });
 
       return { success: true };
     }),
 
   updateStatus: protectedProcedure
-    .input(z.object({ id: z.number(), status: z.enum(["pendente", "em_andamento", "concluido"]) }))
+    .input(
+      z.object({
+        id: z.number(),
+        status: z.enum(["pendente", "em_andamento", "concluido"]),
+      })
+    )
     .mutation(async ({ input, ctx }) => {
-      // Idealmente, a tarefa deveria ser consultada para saber o projectId
-      // e então verificar se o ctx.user é membro.
-      // Como não temos um getTaskById, podemos não checar estritamente aqui por brevidade
-      // mas vamos pelo menos atualizar.
+      const task = await getProjectTaskById(input.id);
+      if (!task)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Tarefa não encontrada",
+        });
+
+      const project = await getProjectById(task.projectId);
+      if (!project)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Projeto não encontrado",
+        });
+
+      const isMember = await isProjectMember(task.projectId, ctx.user.id);
+      const isAssignee = task.assignedTo === ctx.user.id;
+      if (
+        !isMember &&
+        !isAssignee &&
+        !canEditProject(ctx.user, project.project)
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Você não tem permissão para alterar esta tarefa.",
+        });
+      }
+
       await updateProjectTask(input.id, { status: input.status });
       return { success: true };
     }),
@@ -1021,6 +1308,30 @@ const projectTasksRouter = router({
   delete: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
+      const task = await getProjectTaskById(input.id);
+      if (!task)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Tarefa não encontrada",
+        });
+
+      const project = await getProjectById(task.projectId);
+      if (!project)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Projeto não encontrado",
+        });
+
+      if (
+        task.createdBy !== ctx.user.id &&
+        !canEditProject(ctx.user, project.project)
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Você não tem permissão para excluir esta tarefa.",
+        });
+      }
+
       await deleteProjectTask(input.id);
       return { success: true };
     }),

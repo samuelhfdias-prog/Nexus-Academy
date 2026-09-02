@@ -7,7 +7,7 @@ import type { TrpcContext } from "./_core/context";
 vi.mock("./db", () => ({
   getProjects: vi.fn().mockResolvedValue({ data: [], total: 0 }),
   getProjectById: vi.fn().mockResolvedValue(null),
-  createProject: vi.fn().mockResolvedValue({ insertId: 1 }),
+  createProject: vi.fn().mockResolvedValue(1),
   updateProject: vi.fn().mockResolvedValue(undefined),
   deleteProject: vi.fn().mockResolvedValue(undefined),
   getProjectMembers: vi.fn().mockResolvedValue([]),
@@ -21,6 +21,7 @@ vi.mock("./db", () => ({
   addTimelineEvent: vi.fn().mockResolvedValue(undefined),
   createParticipationRequest: vi.fn().mockResolvedValue(undefined),
   getParticipationRequests: vi.fn().mockResolvedValue([]),
+  getParticipationRequestById: vi.fn().mockResolvedValue(null),
   getUserParticipationRequests: vi.fn().mockResolvedValue([]),
   getAllPendingRequests: vi.fn().mockResolvedValue([]),
   updateParticipationRequest: vi.fn().mockResolvedValue(undefined),
@@ -31,6 +32,11 @@ vi.mock("./db", () => ({
   getUserSkills: vi.fn().mockResolvedValue([]),
   addUserSkill: vi.fn().mockResolvedValue(undefined),
   removeUserSkill: vi.fn().mockResolvedValue(undefined),
+  createStudentProject: vi.fn().mockResolvedValue(1),
+  deleteStudentProject: vi.fn().mockResolvedValue(undefined),
+  getPendingStudentProjects: vi.fn().mockResolvedValue([]),
+  getStudentProjectById: vi.fn().mockResolvedValue(null),
+  getStudentProjectsByStudent: vi.fn().mockResolvedValue([]),
   getDashboardStats: vi.fn().mockResolvedValue({
     totalProjects: 0,
     activeProjects: 0,
@@ -46,6 +52,16 @@ vi.mock("./db", () => ({
   updateUserRole: vi.fn().mockResolvedValue(undefined),
   upsertUser: vi.fn().mockResolvedValue(undefined),
   getUserByOpenId: vi.fn().mockResolvedValue(undefined),
+  createNotification: vi.fn().mockResolvedValue(1),
+  getUserNotifications: vi.fn().mockResolvedValue([]),
+  markNotificationsRead: vi.fn().mockResolvedValue(undefined),
+  deleteParticipationRequest: vi.fn().mockResolvedValue(undefined),
+  getProjectTasks: vi.fn().mockResolvedValue([]),
+  getProjectTaskById: vi.fn().mockResolvedValue(null),
+  createProjectTask: vi.fn().mockResolvedValue(1),
+  updateProjectTask: vi.fn().mockResolvedValue(undefined),
+  deleteProjectTask: vi.fn().mockResolvedValue(undefined),
+  withTransaction: vi.fn(work => work({})),
   getDb: vi.fn().mockResolvedValue(null),
 }));
 
@@ -62,7 +78,8 @@ function createUserContext(role: "aluno" | "professor" | "admin" = "aluno"): {
   ctx: TrpcContext;
   clearedCookies: { name: string; options: Record<string, unknown> }[];
 } {
-  const clearedCookies: { name: string; options: Record<string, unknown> }[] = [];
+  const clearedCookies: { name: string; options: Record<string, unknown> }[] =
+    [];
   const ctx: TrpcContext = {
     user: {
       id: 1,
@@ -119,7 +136,11 @@ describe("auth", () => {
     expect(result).toEqual({ success: true });
     expect(clearedCookies).toHaveLength(1);
     expect(clearedCookies[0]?.name).toBe(COOKIE_NAME);
-    expect(clearedCookies[0]?.options).toMatchObject({ maxAge: -1, httpOnly: true, path: "/" });
+    expect(clearedCookies[0]?.options).toMatchObject({
+      maxAge: -1,
+      httpOnly: true,
+      path: "/",
+    });
   });
 });
 
@@ -135,7 +156,9 @@ describe("projects", () => {
   it("byId → throws NOT_FOUND for non-existent project", async () => {
     const ctx = createPublicContext();
     const caller = appRouter.createCaller(ctx);
-    await expect(caller.projects.byId({ id: 9999 })).rejects.toThrow("Projeto não encontrado");
+    await expect(caller.projects.byId({ id: 9999 })).rejects.toThrow(
+      "Projeto não encontrado"
+    );
   });
 
   it("create → throws FORBIDDEN for aluno role", async () => {
@@ -188,15 +211,16 @@ describe("skills", () => {
   it("create → throws FORBIDDEN for aluno", async () => {
     const { ctx } = createUserContext("aluno");
     const caller = appRouter.createCaller(ctx);
-    await expect(
-      caller.skills.create({ name: "Python" })
-    ).rejects.toThrow();
+    await expect(caller.skills.create({ name: "Python" })).rejects.toThrow();
   });
 
   it("create → succeeds for professor", async () => {
     const { ctx } = createUserContext("professor");
     const caller = appRouter.createCaller(ctx);
-    const result = await caller.skills.create({ name: "Python", category: "Programação" });
+    const result = await caller.skills.create({
+      name: "Python",
+      category: "Programação",
+    });
     expect(result.success).toBe(true);
   });
 });
@@ -248,7 +272,10 @@ describe("admin", () => {
   it("updateUserRole → succeeds for admin", async () => {
     const { ctx } = createUserContext("admin");
     const caller = appRouter.createCaller(ctx);
-    const result = await caller.admin.updateUserRole({ userId: 2, role: "professor" });
+    const result = await caller.admin.updateUserRole({
+      userId: 2,
+      role: "professor",
+    });
     expect(result.success).toBe(true);
   });
 });

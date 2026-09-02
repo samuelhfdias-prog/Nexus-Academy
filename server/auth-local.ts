@@ -66,12 +66,36 @@ const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
  * ou substituída por verificação via API HaveIBeenPwned (k-anonymity model).
  */
 const COMMON_PASSWORDS = new Set([
-  "password", "12345678", "123456789", "1234567890", "qwerty123",
-  "abc12345", "password1", "iloveyou", "sunshine1", "princess1",
-  "admin123", "welcome1", "monkey123", "dragon12", "master12",
-  "qwerty12", "login123", "abc123456", "starwars1", "trustno1",
-  "letmein1", "baseball", "football", "superman1", "batman123",
-  "shadow12", "michael1", "jessica1", "charlie1", "donald123",
+  "password",
+  "12345678",
+  "123456789",
+  "1234567890",
+  "qwerty123",
+  "abc12345",
+  "password1",
+  "iloveyou",
+  "sunshine1",
+  "princess1",
+  "admin123",
+  "welcome1",
+  "monkey123",
+  "dragon12",
+  "master12",
+  "qwerty12",
+  "login123",
+  "abc123456",
+  "starwars1",
+  "trustno1",
+  "letmein1",
+  "baseball",
+  "football",
+  "superman1",
+  "batman123",
+  "shadow12",
+  "michael1",
+  "jessica1",
+  "charlie1",
+  "donald123",
 ]);
 
 // ─── Tipos Exportados ────────────────────────────────────────────────────────
@@ -164,14 +188,18 @@ export function validatePasswordStrength(password: string): PasswordValidation {
 
   // ── Critério 5: Caractere especial ──
   if (!/[!@#$%^&*()\-_=+\[\]{};':"\\|,.<>/?`~]/.test(password)) {
-    errors.push("A senha deve conter pelo menos um caractere especial (!@#$%^&*...)");
+    errors.push(
+      "A senha deve conter pelo menos um caractere especial (!@#$%^&*...)"
+    );
   } else {
     score += 1;
   }
 
   // ── Penalidade: Senha comum conhecida ──
   if (COMMON_PASSWORDS.has(password.toLowerCase())) {
-    errors.push("Esta senha é muito comum e facilmente adivinhável. Escolha uma senha mais segura");
+    errors.push(
+      "Esta senha é muito comum e facilmente adivinhável. Escolha uma senha mais segura"
+    );
     score = Math.max(0, score - 2);
   }
 
@@ -185,12 +213,12 @@ export function validatePasswordStrength(password: string): PasswordValidation {
   const finalScore = Math.min(5, Math.max(0, score));
 
   const scoreLabels: PasswordValidation["label"][] = [
-    "Muito fraca",  // 0
-    "Muito fraca",  // 1
-    "Fraca",        // 2
-    "Média",        // 3
-    "Forte",        // 4
-    "Muito forte",  // 5
+    "Muito fraca", // 0
+    "Muito fraca", // 1
+    "Fraca", // 2
+    "Média", // 3
+    "Forte", // 4
+    "Muito forte", // 5
   ];
 
   return {
@@ -237,7 +265,10 @@ export async function hashPassword(password: string): Promise<string> {
  * @param hash - Hash bcrypt armazenado no banco de dados
  * @returns true se a senha corresponde ao hash
  */
-export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+export async function verifyPassword(
+  password: string,
+  hash: string
+): Promise<boolean> {
   return bcrypt.compare(password, hash);
 }
 
@@ -265,19 +296,17 @@ export async function registerUser(
   role: "aluno" | "professor" = "aluno",
   birthDate?: string
 ): Promise<AuthResult> {
-  const db = await getDb();
-  if (!db) {
-    return { success: false, error: "Serviço temporariamente indisponível. Tente novamente em instantes." };
-  }
-
   // ── Passo 1: Validar força da senha ──
   const validation = validatePasswordStrength(password);
   if (!validation.isValid) {
     return {
       success: false,
-      error: validation.errors[0] ?? "Senha não atende aos requisitos de segurança",
+      error:
+        validation.errors[0] ?? "Senha não atende aos requisitos de segurança",
     };
   }
+
+  const db = await getDb();
 
   // ── Passo 2: Verificar duplicidade de email ──
   // SEGURANÇA: Mensagem genérica para prevenir enumeração de utilizadores.
@@ -292,12 +321,13 @@ export async function registerUser(
     if (existing.length > 0) {
       return {
         success: false,
-        error: "Não foi possível completar o registro. Verifique os dados informados e tente novamente.",
+        error:
+          "Não foi possível completar o registro. Verifique os dados informados e tente novamente.",
       };
     }
   } catch (dbError) {
     console.error("[Auth] Database error during registration check:", dbError);
-    return { success: false, error: "Erro interno. Tente novamente mais tarde." };
+    throw dbError;
   }
 
   // ── Passo 3: Gerar hash bcrypt ──
@@ -326,7 +356,7 @@ export async function registerUser(
     });
   } catch (insertError) {
     console.error("[Auth] User insert failed:", insertError);
-    return { success: false, error: "Erro ao criar conta. Tente novamente." };
+    throw insertError;
   }
 
   // ── Passo 5: Retornar dados do utilizador criado ──
@@ -337,7 +367,7 @@ export async function registerUser(
     .limit(1);
 
   if (!newUser) {
-    return { success: false, error: "Erro interno ao finalizar criação de conta." };
+    throw new Error("User was inserted but could not be loaded");
   }
 
   return {
@@ -372,11 +402,11 @@ export async function registerUser(
  * @param email - Email fornecido pelo utilizador
  * @param password - Senha fornecida pelo utilizador
  */
-export async function loginUser(email: string, password: string): Promise<AuthResult> {
+export async function loginUser(
+  email: string,
+  password: string
+): Promise<AuthResult> {
   const db = await getDb();
-  if (!db) {
-    return { success: false, error: "Serviço temporariamente indisponível. Tente novamente em instantes." };
-  }
 
   // ── Passo 1: Buscar utilizador por email ──
   let user;
@@ -389,7 +419,7 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
     user = result[0];
   } catch (dbError) {
     console.error("[Auth] Database error during login:", dbError);
-    return { success: false, error: "Erro interno. Tente novamente mais tarde." };
+    throw dbError;
   }
 
   // ── Passo 2: Timing constante quando utilizador não existe ──
@@ -398,7 +428,10 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
   // Sem isso, um atacante poderia medir o tempo de resposta para descobrir
   // quais emails estão cadastrados (user enumeration via timing attack).
   if (!user || !user.passwordHash) {
-    await bcrypt.hash("dummy_password_for_constant_timing_prevention", BCRYPT_ROUNDS);
+    await bcrypt.hash(
+      "dummy_password_for_constant_timing_prevention",
+      BCRYPT_ROUNDS
+    );
     return {
       success: false,
       error: "Credenciais inválidas. Verifique o email e a senha.",
@@ -438,13 +471,16 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
     // Bloquear conta se exceder o limite de tentativas
     if (newAttempts >= MAX_LOGIN_ATTEMPTS) {
       updateData.lockedUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
-      console.warn(`[Auth] Account locked for email hash: ${email.substring(0, 3)}***`);
+      console.warn(
+        `[Auth] Account locked for email hash: ${email.substring(0, 3)}***`
+      );
     }
 
     try {
       await db.update(users).set(updateData).where(eq(users.id, user.id));
     } catch (updateError) {
       console.error("[Auth] Failed to update failed attempts:", updateError);
+      throw updateError;
     }
 
     const remaining = Math.max(0, MAX_LOGIN_ATTEMPTS - newAttempts);
@@ -458,15 +494,18 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
 
   // ── Passo 5b: Login bem-sucedido — resetar contadores de segurança ──
   try {
-    await db.update(users).set({
-      failedLoginAttempts: 0,
-      lockedUntil: null,
-      lastFailedLogin: null,
-      lastSignedIn: new Date().toISOString(),
-    }).where(eq(users.id, user.id));
+    await db
+      .update(users)
+      .set({
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        lastFailedLogin: null,
+        lastSignedIn: new Date().toISOString(),
+      })
+      .where(eq(users.id, user.id));
   } catch (updateError) {
     console.error("[Auth] Failed to reset login counters:", updateError);
-    // Não falhar o login por erro no reset de contadores
+    throw updateError;
   }
 
   return {

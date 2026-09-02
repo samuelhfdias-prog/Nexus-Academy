@@ -8,14 +8,16 @@
 
 1. [Visão Geral](#visão-geral)
 2. [Objetivo do Projeto](#objetivo-do-projeto)
-3. [Como o Projeto Foi Desenvolvido](#como-o-projeto-foi-desenvolvido)
-4. [Tecnologias](#tecnologias)
-5. [Estrutura de Pastas](#estrutura-de-pastas)
-6. [Pasta a Pasta](#pasta-a-pasta)
-7. [Fluxo de Funcionamento](#fluxo-de-funcionamento)
-8. [Instalação e Execução](#instalação-e-execução)
-9. [Comandos Disponíveis](#comandos-disponíveis)
-10. [Considerações Finais](#considerações-finais)
+3. [Aprimoramentos para Apresentação](#aprimoramentos-para-apresentação)
+4. [Como o Projeto Foi Desenvolvido](#como-o-projeto-foi-desenvolvido)
+5. [Tecnologias](#tecnologias)
+6. [Estrutura de Pastas](#estrutura-de-pastas)
+7. [Pasta a Pasta](#pasta-a-pasta)
+8. [Fluxo de Funcionamento](#fluxo-de-funcionamento)
+9. [Instalação e Execução](#instalação-e-execução)
+10. [Comandos Disponíveis](#comandos-disponíveis)
+11. [Decisões para o Professor](#decisões-para-o-professor)
+12. [Considerações Finais](#considerações-finais)
 
 ---
 
@@ -24,6 +26,7 @@
 O **Nexus Academic** é uma aplicação full stack que permite o gerenciamento de projetos de pesquisa e desenvolvimento dentro de uma instituição acadêmica.
 
 Ela integra:
+
 - cadastro e autenticação de usuários;
 - gestão de projetos de professores;
 - submissão e revisão de propostas de alunos;
@@ -35,6 +38,7 @@ Ela integra:
 ## Objetivo do Projeto
 
 Este projeto foi desenvolvido para:
+
 - demonstrar uma solução full stack moderna;
 - conectar frontend React com backend Node.js/Express e tRPC;
 - aplicar um modelo de dados relacional com Drizzle ORM;
@@ -43,9 +47,31 @@ Este projeto foi desenvolvido para:
 
 ---
 
+## Aprimoramentos para Apresentação
+
+Esta versão prioriza a **Fase 0 — Fundação**, porque ela aumenta a confiança no produto antes de anexos, matching e feed personalizado.
+
+Melhorias entregues:
+
+- falhas de banco agora propagam erro real em vez de retornar listas vazias ou descartar escritas silenciosamente;
+- fluxos com múltiplas escritas usam transação, incluindo aprovação de proposta de aluno, revisão de solicitação, criação de projeto com competências e criação de tarefa com notificação;
+- criação de registros usa `returning({ id })`, removendo dependência frágil de `lastInsertRowid`;
+- listagens públicas só exibem projetos `aprovado`, públicos e ativos/concluídos;
+- regras de autorização foram centralizadas em `server/_core/policy.ts`;
+- rotas de professor/admin usam procedures próprias no tRPC;
+- exclusão e revisão de solicitações passaram a validar dono, projeto e permissão;
+- tarefas de projeto agora validam participação, atribuição, autoria ou propriedade antes de alteração;
+- migration `0001_integrity` remove duplicatas existentes e adiciona índices únicos para e-mail preenchido, competências, membros e solicitações pendentes;
+- testes cobrem falha de banco, filtro público de aprovação e rollback de aprovação de proposta.
+
+Resultado: o projeto fica mais defensável para apresentação porque deixa claro que a plataforma não é apenas uma tela bonita; ela protege consistência, permissões e histórico de dados desde a base.
+
+---
+
 ## Como o Projeto Foi Desenvolvido
 
 O desenvolvimento seguiu estas etapas principais:
+
 1. montar a estrutura de projeto com `pnpm`, `vite`, `React` e `TypeScript`;
 2. projetar o esquema de dados em `drizzle/schema.ts` para refletir usuários, projetos, demandas e aprovações;
 3. criar o backend em `server/_core/index.ts` e `server/routers.ts` usando Express e tRPC;
@@ -59,6 +85,7 @@ O desenvolvimento seguiu estas etapas principais:
 ## Tecnologias
 
 ### Frontend
+
 - React 19
 - TypeScript 5.9
 - Vite
@@ -70,6 +97,7 @@ O desenvolvimento seguiu estas etapas principais:
 - tRPC Client
 
 ### Backend
+
 - Node.js 22
 - Express
 - tRPC Server
@@ -86,12 +114,10 @@ O desenvolvimento seguiu estas etapas principais:
 ```
 nexus_academic/
 ├── client/                     # Frontend React com Vite
-├── drizzle/                    # Schema de banco de dados Drizzle
+├── drizzle/                    # Schema e migrations versionadas do banco
 ├── server/                     # Backend Express e tRPC
 ├── shared/                     # Constantes e tipos compartilhados
-├── check-db.js                 # Utilitário de verificação de banco de dados
-├── migrate.js                  # Script de migração customizado
-├── migrate-tasks.ts            # Tarefas de migração
+├── APRESENTACAO_PROFESSOR.md   # Roteiro curto para defesa do projeto
 ├── package.json                # Scripts e dependências
 ├── tsconfig.json               # Configuração TypeScript
 ├── vite.config.ts              # Configuração Vite
@@ -153,7 +179,13 @@ Define o modelo de dados do banco.
   - declara todas as tabelas e seus relacionamentos usando Drizzle ORM.
   - modela entidades como usuários, projetos, competências e solicitações.
 
+- `drizzle/0001_integrity.sql`
+  - adiciona constraints de integridade e faz limpeza prévia de duplicatas.
+  - impede cadastros repetidos de competências, membros e solicitações pendentes.
+  - garante unicidade de e-mails preenchidos.
+
 O esquema inclui tabelas para:
+
 - usuários (`users`);
 - competências (`skills`);
 - competências de usuário (`user_skills`);
@@ -179,9 +211,14 @@ Contém o backend e a API.
 
 - `server/_core/trpc.ts`
   - configura o tRPC com `superjson`.
-  - exporta `router`, `publicProcedure`, `protectedProcedure` e `adminProcedure`.
+  - exporta `router`, `publicProcedure`, `protectedProcedure`, `professorProcedure` e `adminProcedure`.
   - `protectedProcedure` exige que o usuário esteja autenticado.
+  - `professorProcedure` exige papel `professor` ou `admin`.
   - `adminProcedure` exige que o usuário tenha papel `admin`.
+
+- `server/_core/policy.ts`
+  - centraliza regras de autorização de projeto, leitura pública e revisão de proposta.
+  - reduz checagens manuais espalhadas nos routers.
 
 - `server/_core/context.ts`
   - constrói o contexto para cada requisição tRPC.
@@ -203,6 +240,8 @@ Contém o backend e a API.
 - `server/db.ts`
   - abstrai operações de banco de dados usando Drizzle.
   - implementa funções de CRUD e consultas específicas.
+  - lança erro quando o banco não está disponível.
+  - oferece helper de transação para fluxos multi-tabela.
 
 - `server/routers.ts`
   - agrupa as procedures tRPC da aplicação.
@@ -213,6 +252,10 @@ Contém o backend e a API.
 
 - `server/auth-local.test.ts` e `server/auth.logout.test.ts`
   - testes de autenticação e logout.
+
+- `server/db.test.ts`
+  - testes de fundação com SQLite temporário.
+  - valida falha explícita de banco, filtro público de aprovação e rollback transacional.
 
 ### `shared/`
 
@@ -299,6 +342,7 @@ pnpm start
 ## Considerações Finais
 
 Este projeto foi concebido como uma plataforma completa de PD&I para um ambiente acadêmico, combinando:
+
 - experiência de usuário responsiva;
 - autenticação e autorização segura;
 - arquitetura de dados bem definida;
@@ -308,15 +352,36 @@ Ele pode ser apresentado ao professor como uma solução robusta e extensível p
 
 ### Rotas da API (tRPC)
 
-| Namespace | Procedures |
-|---|---|
-| `auth` | `me`, `logout` |
-| `projects` | `list`, `byId`, `create`, `update`, `delete`, `myProjects`, `addMember`, `removeMember`, `addSkill`, `removeSkill`, `addTimelineEvent` |
-| `requests` | `create`, `listByProject`, `myRequests`, `allPending`, `review` |
-| `skills` | `list`, `create`, `mySkills`, `addToProfile`, `removeFromProfile` |
-| `dashboard` | `stats` |
-| `profile` | `get`, `update` |
-| `admin` | `users`, `updateUserRole`, `allProjects` |
+| Namespace         | Procedures                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth`            | `me`, `logout`, `login`, `register`, `checkPasswordStrength`                                                                                            |
+| `projects`        | `list`, `byId`, `create`, `update`, `delete`, `myProjects`, `addMember`, `removeMember`, `addSkill`, `removeSkill`, `addTimelineEvent`, `becomeAdvisor` |
+| `projectApproval` | `submit`, `approve`, `reject`, `resubmit`, `listPending`                                                                                                |
+| `studentProjects` | `create`, `submit`, `listMine`, `listPending`, `review`, `deleteDraft`                                                                                  |
+| `requests`        | `create`, `listByProject`, `myRequests`, `allPending`, `review`, `delete`                                                                               |
+| `projectTasks`    | `list`, `create`, `updateStatus`, `delete`                                                                                                              |
+| `skills`          | `list`, `create`, `delete`, `mySkills`, `addToProfile`, `removeFromProfile`                                                                             |
+| `dashboard`       | `stats`                                                                                                                                                 |
+| `profile`         | `get`, `update`                                                                                                                                         |
+| `admin`           | `users`, `updateUserRole`, `allProjects`                                                                                                                |
+| `notifications`   | `listMine`, `markAsRead`                                                                                                                                |
+
+---
+
+## Decisões para o Professor
+
+Antes das próximas fases, estas decisões precisam ser tomadas com o responsável pelo projeto:
+
+1. Onde a aplicação vai rodar: servidor da FATEC, VPS, Vercel/Railway ou outro ambiente?
+2. SQLite continuará suficiente ou haverá necessidade de Postgres/libSQL gerenciado?
+3. Anexos ficarão em disco local, MinIO/S3 institucional ou outro storage?
+4. Quantos professores usarão o sistema no primeiro semestre de uso?
+5. A instituição terá alunos menores de 18 anos no sistema?
+6. O login será local ou haverá integração com autenticação institucional?
+7. Existe SMTP institucional para recuperação de senha e notificações?
+8. O portfólio será público na internet ou restrito a usuários autenticados?
+9. Por quanto tempo projetos e anexos de ex-alunos serão mantidos?
+10. Qual é o prazo real da equipe para concluir as próximas fases?
 
 ---
 

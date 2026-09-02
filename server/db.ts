@@ -1,6 +1,7 @@
-import { and, desc, eq, like, or, sql, inArray } from "drizzle-orm";
+import { and, desc, eq, like, or, sql } from "drizzle-orm";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
+import * as schema from "../drizzle/schema";
 import {
   InsertUser,
   InsertProject,
@@ -27,19 +28,81 @@ import {
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
-let _db: ReturnType<typeof drizzle> | null = null;
+type AppDatabase = ReturnType<typeof drizzle<typeof schema>>;
+export type DbExecutor = Pick<
+  AppDatabase,
+  "delete" | "insert" | "select" | "update"
+>;
 
-export async function getDb() {
-  if (!_db) {
+export class DatabaseUnavailableError extends Error {
+  constructor(cause: unknown) {
+    super("Database connection failed", { cause });
+    this.name = "DatabaseUnavailableError";
+  }
+}
+
+let _db: AppDatabase | null = null;
+let _dbUrl: string | null = null;
+
+function closeCachedDb() {
+  try {
+    _db?.$client.close();
+  } catch (error) {
+    console.warn("[Database] Failed to close cached client", { error });
+  }
+}
+
+export async function getDb(): Promise<AppDatabase> {
+  const databaseUrl = process.env.DATABASE_URL || "file:./sqlite.db";
+
+  if (!_db || _dbUrl !== databaseUrl) {
+    if (_db && _dbUrl !== databaseUrl) {
+      closeCachedDb();
+    }
+
     try {
-      const client = createClient({ url: process.env.DATABASE_URL || "file:./sqlite.db" });
-      _db = drizzle(client);
+      const client = createClient({ url: databaseUrl });
+      _db = drizzle(client, { schema });
+      _dbUrl = databaseUrl;
     } catch (error) {
-      console.warn("[Database] Failed to connect:", error);
+      console.error("[Database] Failed to connect", {
+        databaseUrl,
+        error,
+      });
       _db = null;
+      _dbUrl = null;
+      throw new DatabaseUnavailableError(error);
     }
   }
+
   return _db;
+}
+
+export async function withTransaction<T>(
+  work: (tx: DbExecutor) => Promise<T>
+): Promise<T> {
+  const db = await getDb();
+  return db.transaction(async tx => work(tx as DbExecutor));
+}
+
+async function getExecutor(executor?: DbExecutor): Promise<DbExecutor> {
+  return executor ?? getDb();
+}
+
+function requireInsertedId(
+  row: { id: number } | undefined,
+  entityName: string
+): number {
+  if (!row?.id) {
+    throw new Error(`Failed to create ${entityName}`);
+  }
+  return row.id;
+}
+
+export function resetDbForTests() {
+  closeCachedDb();
+  _db = null;
+  _dbUrl = null;
 }
 
 // ─── Users ────────────────────────────────────────────────────────────────────
@@ -47,12 +110,20 @@ export async function getDb() {
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) throw new Error("User openId is required for upsert");
   const db = await getDb();
-  if (!db) return;
 
   const values: InsertUser = { openId: user.openId };
   const updateSet: Record<string, unknown> = {};
 
-  const fields = ["name", "email", "loginMethod", "bio", "avatarUrl", "institution", "course", "semester"] as const;
+  const fields = [
+    "name",
+    "email",
+    "loginMethod",
+    "bio",
+    "avatarUrl",
+    "institution",
+    "course",
+    "semester",
+  ] as const;
   for (const field of fields) {
     const value = user[field as keyof InsertUser];
     if (value !== undefined) {
@@ -75,70 +146,89 @@ export async function upsertUser(user: InsertUser): Promise<void> {
   }
 
   if (!values.lastSignedIn) values.lastSignedIn = new Date().toISOString();
-  if (Object.keys(updateSet).length === 0) updateSet.lastSignedIn = new Date().toISOString();
+  if (Object.keys(updateSet).length === 0)
+    updateSet.lastSignedIn = new Date().toISOString();
 
-  await db.insert(users).values(values).onConflictDoUpdate({ target: users.openId, set: updateSet });
+  await db
+    .insert(users)
+    .values(values)
+    .onConflictDoUpdate({ target: users.openId, set: updateSet });
 }
 
 export async function getUserByOpenId(openId: string) {
   const db = await getDb();
-  if (!db) return undefined;
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.openId, openId))
+    .limit(1);
   return result[0];
 }
 
 export async function getUserById(id: number) {
   const db = await getDb();
-  if (!db) return undefined;
   const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
   return result[0];
 }
 
 export async function updateUser(id: number, data: Partial<InsertUser>) {
   const db = await getDb();
-  if (!db) return;
-  await db.update(users).set(data).where(eq(users.id, id));
+  await db
+    .update(users)
+    .set({ ...data, updatedAt: new Date().toISOString() })
+    .where(eq(users.id, id));
 }
 
 export async function getAllUsers(page = 1, limit = 20) {
   const db = await getDb();
-  if (!db) return { data: [], total: 0 };
   const offset = (page - 1) * limit;
-  const data = await db.select().from(users).orderBy(desc(users.createdAt)).limit(limit).offset(offset);
-  const [{ count }] = await db.select({ count: sql<number>`count(*)` }).from(users);
+  const data = await db
+    .select()
+    .from(users)
+    .orderBy(desc(users.createdAt))
+    .limit(limit)
+    .offset(offset);
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(users);
   return { data, total: Number(count) };
 }
 
-export async function updateUserRole(id: number, role: "aluno" | "professor" | "admin") {
+export async function updateUserRole(
+  id: number,
+  role: "aluno" | "professor" | "admin"
+) {
   const db = await getDb();
-  if (!db) return;
-  await db.update(users).set({ role }).where(eq(users.id, id));
+  await db
+    .update(users)
+    .set({ role, updatedAt: new Date().toISOString() })
+    .where(eq(users.id, id));
 }
 
 export async function getAllSkills() {
   const db = await getDb();
-  if (!db) return [];
   return db.select().from(skills).orderBy(skills.name);
 }
 
-export async function createSkill(data: InsertSkill) {
-  const db = await getDb();
-  if (!db) return null;
-  const result = await db.insert(skills).values(data);
-  return result;
+export async function createSkill(data: InsertSkill, executor?: DbExecutor) {
+  const db = await getExecutor(executor);
+  const [created] = await db
+    .insert(skills)
+    .values(data)
+    .returning({ id: skills.id });
+  return requireInsertedId(created, "skill");
 }
 
 export async function deleteSkill(skillId: number) {
-  const db = await getDb();
-  if (!db) return;
-  await db.delete(userSkills).where(eq(userSkills.skillId, skillId));
-  await db.delete(projectSkills).where(eq(projectSkills.skillId, skillId));
-  await db.delete(skills).where(eq(skills.id, skillId));
+  await withTransaction(async tx => {
+    await tx.delete(userSkills).where(eq(userSkills.skillId, skillId));
+    await tx.delete(projectSkills).where(eq(projectSkills.skillId, skillId));
+    await tx.delete(skills).where(eq(skills.id, skillId));
+  });
 }
 
 export async function getUserSkills(userId: number) {
   const db = await getDb();
-  if (!db) return [];
   return db
     .select({ userSkill: userSkills, skill: skills })
     .from(userSkills)
@@ -148,10 +238,21 @@ export async function getUserSkills(userId: number) {
 
 export async function addUserSkill(data: InsertUserSkill) {
   const db = await getDb();
-  if (!db) return;
-  const existing = await db.select().from(userSkills).where(and(eq(userSkills.userId, data.userId), eq(userSkills.skillId, data.skillId))).limit(1);
+  const existing = await db
+    .select()
+    .from(userSkills)
+    .where(
+      and(
+        eq(userSkills.userId, data.userId),
+        eq(userSkills.skillId, data.skillId)
+      )
+    )
+    .limit(1);
   if (existing.length > 0) {
-    await db.update(userSkills).set({ level: data.level }).where(eq(userSkills.id, existing[0].id));
+    await db
+      .update(userSkills)
+      .set({ level: data.level })
+      .where(eq(userSkills.id, existing[0].id));
   } else {
     await db.insert(userSkills).values(data);
   }
@@ -159,8 +260,9 @@ export async function addUserSkill(data: InsertUserSkill) {
 
 export async function removeUserSkill(userId: number, skillId: number) {
   const db = await getDb();
-  if (!db) return;
-  await db.delete(userSkills).where(and(eq(userSkills.userId, userId), eq(userSkills.skillId, skillId)));
+  await db
+    .delete(userSkills)
+    .where(and(eq(userSkills.userId, userId), eq(userSkills.skillId, skillId)));
 }
 
 // ─── Projects ─────────────────────────────────────────────────────────────────
@@ -172,9 +274,14 @@ export async function getProjects(filters?: {
   page?: number;
   limit?: number;
   includePrivate?: boolean;
+  approvalStatus?:
+    | "rascunho"
+    | "pendente_aprovacao"
+    | "aprovado"
+    | "rejeitado"
+    | "todos";
 }) {
   const db = await getDb();
-  if (!db) return { data: [], total: 0 };
 
   const page = filters?.page ?? 1;
   const limit = filters?.limit ?? 12;
@@ -182,10 +289,15 @@ export async function getProjects(filters?: {
 
   const conditions = [];
   if (filters?.status && filters.status !== "todos") {
-    conditions.push(eq(projects.status, filters.status as "ativo" | "concluido" | "em_pausa"));
+    conditions.push(
+      eq(projects.status, filters.status as "ativo" | "concluido" | "em_pausa")
+    );
   }
   if (filters?.thematicArea && filters.thematicArea !== "todas") {
     conditions.push(eq(projects.thematicArea, filters.thematicArea));
+  }
+  if (filters?.approvalStatus && filters.approvalStatus !== "todos") {
+    conditions.push(eq(projects.approvalStatus, filters.approvalStatus));
   }
   if (filters?.search) {
     conditions.push(
@@ -199,9 +311,12 @@ export async function getProjects(filters?: {
   // Se não estivermos forçando a inclusão de privados/pausados (ex: admin), esconder
   if (!filters?.includePrivate) {
     conditions.push(eq(projects.isPublic, true));
+    conditions.push(eq(projects.approvalStatus, "aprovado"));
     // Se não filtrar por status específico que mostre pausados, oculta pausados
     if (filters?.status !== "em_pausa") {
-      conditions.push(or(eq(projects.status, "ativo"), eq(projects.status, "concluido")));
+      conditions.push(
+        or(eq(projects.status, "ativo"), eq(projects.status, "concluido"))
+      );
     }
   }
 
@@ -210,7 +325,12 @@ export async function getProjects(filters?: {
   const data = await db
     .select({
       project: projects,
-      owner: { id: users.id, name: users.name, email: users.email, role: users.role },
+      owner: {
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+      },
       memberCount: sql<number>`(SELECT count(*) FROM ${projectMembers} WHERE ${projectMembers.projectId} = ${projects.id})`,
     })
     .from(projects)
@@ -230,11 +350,15 @@ export async function getProjects(filters?: {
 
 export async function getProjectById(id: number) {
   const db = await getDb();
-  if (!db) return null;
   const result = await db
     .select({
       project: projects,
-      owner: { id: users.id, name: users.name, email: users.email, role: users.role },
+      owner: {
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+      },
     })
     .from(projects)
     .leftJoin(users, eq(projects.ownerId, users.id))
@@ -243,61 +367,98 @@ export async function getProjectById(id: number) {
   return result[0] ?? null;
 }
 
-export async function createProject(data: InsertProject) {
-  const db = await getDb();
-  if (!db) return null;
-  const result = await db.insert(projects).values(data);
-  return result;
+export async function createProject(
+  data: InsertProject,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  const [created] = await db
+    .insert(projects)
+    .values(data)
+    .returning({ id: projects.id });
+  return requireInsertedId(created, "project");
 }
 
-export async function updateProject(id: number, data: Partial<InsertProject>) {
-  const db = await getDb();
-  if (!db) return;
-  await db.update(projects).set({ ...data, updatedAt: new Date().toISOString() }).where(eq(projects.id, id));
+export async function updateProject(
+  id: number,
+  data: Partial<InsertProject>,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  await db
+    .update(projects)
+    .set({ ...data, updatedAt: new Date().toISOString() })
+    .where(eq(projects.id, id));
 }
 
 export async function deleteProject(id: number) {
   const db = await getDb();
-  if (!db) return;
   await db.delete(projects).where(eq(projects.id, id));
 }
 
 export async function getProjectMembers(projectId: number) {
   const db = await getDb();
-  if (!db) return [];
   return db
-    .select({ member: projectMembers, user: { id: users.id, name: users.name, email: users.email, role: users.role, avatarUrl: users.avatarUrl } })
+    .select({
+      member: projectMembers,
+      user: {
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        avatarUrl: users.avatarUrl,
+      },
+    })
     .from(projectMembers)
     .innerJoin(users, eq(projectMembers.userId, users.id))
     .where(eq(projectMembers.projectId, projectId));
 }
 
-export async function addProjectMember(data: InsertProjectMember) {
-  const db = await getDb();
-  if (!db) return;
+export async function addProjectMember(
+  data: InsertProjectMember,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
   await db.insert(projectMembers).values(data);
 }
 
-export async function removeProjectMember(projectId: number, userId: number) {
-  const db = await getDb();
-  if (!db) return;
-  await db.delete(projectMembers).where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, userId)));
+export async function removeProjectMember(
+  projectId: number,
+  userId: number,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  await db
+    .delete(projectMembers)
+    .where(
+      and(
+        eq(projectMembers.projectId, projectId),
+        eq(projectMembers.userId, userId)
+      )
+    );
 }
 
-export async function isProjectMember(projectId: number, userId: number) {
-  const db = await getDb();
-  if (!db) return false;
+export async function isProjectMember(
+  projectId: number,
+  userId: number,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
   const result = await db
     .select({ id: projectMembers.id })
     .from(projectMembers)
-    .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, userId)))
+    .where(
+      and(
+        eq(projectMembers.projectId, projectId),
+        eq(projectMembers.userId, userId)
+      )
+    )
     .limit(1);
   return result.length > 0;
 }
 
 export async function getProjectSkills(projectId: number) {
   const db = await getDb();
-  if (!db) return [];
   return db
     .select({ projectSkill: projectSkills, skill: skills })
     .from(projectSkills)
@@ -305,32 +466,52 @@ export async function getProjectSkills(projectId: number) {
     .where(eq(projectSkills.projectId, projectId));
 }
 
-export async function addProjectSkill(data: InsertProjectSkill) {
-  const db = await getDb();
-  if (!db) return;
+export async function addProjectSkill(
+  data: InsertProjectSkill,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
   await db.insert(projectSkills).values(data);
 }
 
 export async function removeProjectSkill(projectId: number, skillId: number) {
   const db = await getDb();
-  if (!db) return;
-  await db.delete(projectSkills).where(and(eq(projectSkills.projectId, projectId), eq(projectSkills.skillId, skillId)));
+  await db
+    .delete(projectSkills)
+    .where(
+      and(
+        eq(projectSkills.projectId, projectId),
+        eq(projectSkills.skillId, skillId)
+      )
+    );
 }
 
 // ─── Participation Requests ───────────────────────────────────────────────────
 
-export async function createParticipationRequest(data: InsertParticipationRequest) {
-  const db = await getDb();
-  if (!db) return null;
-  const result = await db.insert(participationRequests).values(data);
-  return result;
+export async function createParticipationRequest(
+  data: InsertParticipationRequest,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  const [created] = await db
+    .insert(participationRequests)
+    .values(data)
+    .returning({ id: participationRequests.id });
+  return requireInsertedId(created, "participation request");
 }
 
 export async function getParticipationRequests(projectId: number) {
   const db = await getDb();
-  if (!db) return [];
   return db
-    .select({ request: participationRequests, user: { id: users.id, name: users.name, email: users.email, role: users.role } })
+    .select({
+      request: participationRequests,
+      user: {
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+      },
+    })
     .from(participationRequests)
     .innerJoin(users, eq(participationRequests.userId, users.id))
     .where(eq(participationRequests.projectId, projectId))
@@ -339,9 +520,15 @@ export async function getParticipationRequests(projectId: number) {
 
 export async function getUserParticipationRequests(userId: number) {
   const db = await getDb();
-  if (!db) return [];
   return db
-    .select({ request: participationRequests, project: { id: projects.id, title: projects.title, status: projects.status } })
+    .select({
+      request: participationRequests,
+      project: {
+        id: projects.id,
+        title: projects.title,
+        status: projects.status,
+      },
+    })
     .from(participationRequests)
     .innerJoin(projects, eq(participationRequests.projectId, projects.id))
     .where(eq(participationRequests.userId, userId))
@@ -350,7 +537,6 @@ export async function getUserParticipationRequests(userId: number) {
 
 export async function getAllPendingRequests() {
   const db = await getDb();
-  if (!db) return [];
   return db
     .select({
       request: participationRequests,
@@ -367,19 +553,41 @@ export async function getAllPendingRequests() {
 export async function updateParticipationRequest(
   id: number,
   status: "aprovado" | "rejeitado",
-  reviewedBy: number
+  reviewedBy: number,
+  executor?: DbExecutor
 ) {
-  const db = await getDb();
-  if (!db) return;
+  const db = await getExecutor(executor);
   await db
     .update(participationRequests)
     .set({ status, reviewedBy, reviewedAt: new Date().toISOString() })
     .where(eq(participationRequests.id, id));
 }
 
+export async function getParticipationRequestById(
+  id: number,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  const result = await db
+    .select({
+      request: participationRequests,
+      project: {
+        id: projects.id,
+        title: projects.title,
+        ownerId: projects.ownerId,
+      },
+      user: { id: users.id, name: users.name, email: users.email },
+    })
+    .from(participationRequests)
+    .innerJoin(projects, eq(participationRequests.projectId, projects.id))
+    .innerJoin(users, eq(participationRequests.userId, users.id))
+    .where(eq(participationRequests.id, id))
+    .limit(1);
+  return result[0] ?? null;
+}
+
 export async function hasExistingRequest(projectId: number, userId: number) {
   const db = await getDb();
-  if (!db) return false;
   const result = await db
     .select({ id: participationRequests.id })
     .from(participationRequests)
@@ -394,19 +602,25 @@ export async function hasExistingRequest(projectId: number, userId: number) {
   return result.length > 0;
 }
 
-export async function deleteParticipationRequest(id: number) {
-  const db = await getDb();
-  if (!db) return;
-  await db.delete(participationRequests).where(eq(participationRequests.id, id));
+export async function deleteParticipationRequest(
+  id: number,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  await db
+    .delete(participationRequests)
+    .where(eq(participationRequests.id, id));
 }
 
 // ─── Timeline ─────────────────────────────────────────────────────────────────
 
 export async function getProjectTimeline(projectId: number) {
   const db = await getDb();
-  if (!db) return [];
   return db
-    .select({ event: projectTimeline, createdBy: { id: users.id, name: users.name } })
+    .select({
+      event: projectTimeline,
+      createdBy: { id: users.id, name: users.name },
+    })
     .from(projectTimeline)
     .innerJoin(users, eq(projectTimeline.createdBy, users.id))
     .where(eq(projectTimeline.projectId, projectId))
@@ -415,7 +629,6 @@ export async function getProjectTimeline(projectId: number) {
 
 export async function addTimelineEvent(data: InsertProjectTimeline) {
   const db = await getDb();
-  if (!db) return;
   await db.insert(projectTimeline).values(data);
 }
 
@@ -423,37 +636,61 @@ export async function addTimelineEvent(data: InsertProjectTimeline) {
 
 export async function getProjectTasks(projectId: number) {
   const db = await getDb();
-  if (!db) return [];
-  return db
-    .select({
-      task: projectTasks,
-      assignee: { id: users.id, name: users.name, avatarUrl: users.avatarUrl },
-      creator: { id: users.id, name: users.name },
-    })
+  return (
+    db
+      .select({
+        task: projectTasks,
+        assignee: {
+          id: users.id,
+          name: users.name,
+          avatarUrl: users.avatarUrl,
+        },
+        creator: { id: users.id, name: users.name },
+      })
+      .from(projectTasks)
+      .leftJoin(users, eq(projectTasks.assignedTo, users.id))
+      // We can just join twice or query separately. Since drizzle handles it:
+      // Actually we only need assignee mostly. Let's just join assignee.
+      .where(eq(projectTasks.projectId, projectId))
+      .orderBy(desc(projectTasks.createdAt))
+  );
+}
+
+export async function getProjectTaskById(id: number) {
+  const db = await getDb();
+  const result = await db
+    .select({ task: projectTasks })
     .from(projectTasks)
-    .leftJoin(users, eq(projectTasks.assignedTo, users.id))
-    // We can just join twice or query separately. Since drizzle handles it:
-    // Actually we only need assignee mostly. Let's just join assignee.
-    .where(eq(projectTasks.projectId, projectId))
-    .orderBy(desc(projectTasks.createdAt));
+    .where(eq(projectTasks.id, id))
+    .limit(1);
+  return result[0]?.task ?? null;
 }
 
-export async function createProjectTask(data: InsertProjectTask) {
-  const db = await getDb();
-  if (!db) return null;
-  const result = await db.insert(projectTasks).values(data);
-  return result;
+export async function createProjectTask(
+  data: InsertProjectTask,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  const [created] = await db
+    .insert(projectTasks)
+    .values(data)
+    .returning({ id: projectTasks.id });
+  return requireInsertedId(created, "project task");
 }
 
-export async function updateProjectTask(id: number, data: Partial<InsertProjectTask>) {
+export async function updateProjectTask(
+  id: number,
+  data: Partial<InsertProjectTask>
+) {
   const db = await getDb();
-  if (!db) return;
-  await db.update(projectTasks).set({ ...data, updatedAt: new Date().toISOString() }).where(eq(projectTasks.id, id));
+  await db
+    .update(projectTasks)
+    .set({ ...data, updatedAt: new Date().toISOString() })
+    .where(eq(projectTasks.id, id));
 }
 
 export async function deleteProjectTask(id: number) {
   const db = await getDb();
-  if (!db) return;
   await db.delete(projectTasks).where(eq(projectTasks.id, id));
 }
 
@@ -461,15 +698,20 @@ export async function deleteProjectTask(id: number) {
 
 export async function getDashboardStats() {
   const db = await getDb();
-  if (!db) return null;
 
-  const [totalProjects] = await db.select({ count: sql<number>`count(*)` }).from(projects);
+  const [totalProjects] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(projects);
   const [activeProjects] = await db
     .select({ count: sql<number>`count(*)` })
     .from(projects)
     .where(eq(projects.status, "ativo"));
-  const [totalMembers] = await db.select({ count: sql<number>`count(*)` }).from(users);
-  const [totalSkills] = await db.select({ count: sql<number>`count(*)` }).from(skills);
+  const [totalMembers] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(users);
+  const [totalSkills] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(skills);
 
   const byArea = await db
     .select({ area: projects.thematicArea, count: sql<number>`count(*)` })
@@ -497,15 +739,14 @@ export async function getDashboardStats() {
     activeProjects: Number(activeProjects.count),
     totalMembers: Number(totalMembers.count),
     totalSkills: Number(totalSkills.count),
-    byArea: byArea.map((r) => ({ area: r.area, count: Number(r.count) })),
-    byStatus: byStatus.map((r) => ({ status: r.status, count: Number(r.count) })),
+    byArea: byArea.map(r => ({ area: r.area, count: Number(r.count) })),
+    byStatus: byStatus.map(r => ({ status: r.status, count: Number(r.count) })),
     recentProjects,
   };
 }
 
 export async function getUserProjects(userId: number) {
   const db = await getDb();
-  if (!db) return [];
 
   const owned = await db
     .select({ project: projects })
@@ -520,25 +761,37 @@ export async function getUserProjects(userId: number) {
     .where(eq(projectMembers.userId, userId))
     .orderBy(desc(projects.createdAt));
 
-  return { owned: owned.map((r) => r.project), memberOf: memberOf.map((r) => r.project) };
+  return {
+    owned: owned.map(r => r.project),
+    memberOf: memberOf.map(r => r.project),
+  };
 }
 
 // ─── Student Projects ──────────────────────────────────────────────────────────
 
-export async function createStudentProject(data: InsertStudentProject) {
-  const db = await getDb();
-  if (!db) return null;
-  const result = await db.insert(studentProjects).values(data);
-  return result;
+export async function createStudentProject(
+  data: InsertStudentProject,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  const [created] = await db
+    .insert(studentProjects)
+    .values(data)
+    .returning({ id: studentProjects.id });
+  return requireInsertedId(created, "student project");
 }
 
 export async function getStudentProjectById(id: number) {
   const db = await getDb();
-  if (!db) return null;
   const result = await db
     .select({
       project: studentProjects,
-      student: { id: users.id, name: users.name, email: users.email, avatarUrl: users.avatarUrl },
+      student: {
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        avatarUrl: users.avatarUrl,
+      },
     })
     .from(studentProjects)
     .leftJoin(users, eq(studentProjects.studentId, users.id))
@@ -549,7 +802,6 @@ export async function getStudentProjectById(id: number) {
 
 export async function getStudentProjectsByStudent(studentId: number) {
   const db = await getDb();
-  if (!db) return [];
   return db
     .select({ project: studentProjects })
     .from(studentProjects)
@@ -557,9 +809,10 @@ export async function getStudentProjectsByStudent(studentId: number) {
     .orderBy(desc(studentProjects.createdAt));
 }
 
-export async function getStudentProjectsByStatus(status: "rascunho" | "pendente_aprovacao" | "aprovado" | "rejeitado") {
+export async function getStudentProjectsByStatus(
+  status: "rascunho" | "pendente_aprovacao" | "aprovado" | "rejeitado"
+) {
   const db = await getDb();
-  if (!db) return [];
   return db
     .select({
       project: studentProjects,
@@ -573,7 +826,6 @@ export async function getStudentProjectsByStatus(status: "rascunho" | "pendente_
 
 export async function getPendingStudentProjects() {
   const db = await getDb();
-  if (!db) return [];
   return db
     .select({
       project: studentProjects,
@@ -585,9 +837,12 @@ export async function getPendingStudentProjects() {
     .orderBy(desc(studentProjects.createdAt));
 }
 
-export async function updateStudentProject(id: number, data: Partial<InsertStudentProject>) {
-  const db = await getDb();
-  if (!db) return;
+export async function updateStudentProject(
+  id: number,
+  data: Partial<InsertStudentProject>,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
   await db
     .update(studentProjects)
     .set({ ...data, updatedAt: new Date().toISOString() })
@@ -596,22 +851,25 @@ export async function updateStudentProject(id: number, data: Partial<InsertStude
 
 export async function deleteStudentProject(id: number) {
   const db = await getDb();
-  if (!db) return;
   await db.delete(studentProjects).where(eq(studentProjects.id, id));
 }
 
 // ─── Notifications ────────────────────────────────────────────────────────────
 
-export async function createNotification(data: InsertNotification) {
-  const db = await getDb();
-  if (!db) return null;
-  const result = await db.insert(notifications).values(data);
-  return result;
+export async function createNotification(
+  data: InsertNotification,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  const [created] = await db
+    .insert(notifications)
+    .values(data)
+    .returning({ id: notifications.id });
+  return requireInsertedId(created, "notification");
 }
 
 export async function getUserNotifications(userId: number) {
   const db = await getDb();
-  if (!db) return [];
   return db
     .select()
     .from(notifications)
@@ -621,6 +879,8 @@ export async function getUserNotifications(userId: number) {
 
 export async function markNotificationsRead(userId: number) {
   const db = await getDb();
-  if (!db) return;
-  await db.update(notifications).set({ read: true }).where(eq(notifications.userId, userId));
+  await db
+    .update(notifications)
+    .set({ read: true })
+    .where(eq(notifications.userId, userId));
 }
