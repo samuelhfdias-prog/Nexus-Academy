@@ -23,21 +23,27 @@ import { useAuth } from "@/_core/hooks/useAuth";
 function HeroSection() {
   const { isAuthenticated } = useAuth();
 
+  const opportunityLinks = [
+    { icon: Award, title: "Bolsas", text: "Chamadas e oportunidades em destaque", href: "/projetos?oportunidade=bolsas" },
+    { icon: CalendarDays, title: "Eventos", text: "Apresentações, oficinas e bancas", href: "/projetos?oportunidade=eventos" },
+    { icon: Handshake, title: "Vagas", text: "Equipes abertas para novos alunos", href: "/projetos?oportunidade=vagas" },
+  ];
+
   return (
     <section
       className="relative overflow-hidden"
-      style={{ backgroundColor: "#1E9A78", paddingTop: "1.5rem", paddingBottom: "8rem" }}
+      style={{ backgroundColor: "#24B68E", paddingTop: "1.5rem", paddingBottom: "8rem" }}
     >
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute inset-0 bg-[linear-gradient(120deg,rgba(36,182,142,0.95),rgba(15,138,106,0.88))]" />
+        <div className="absolute inset-0 bg-[linear-gradient(120deg,rgba(36,182,142,0.95),rgba(30,154,120,0.9))]" />
         <div className="absolute right-0 top-0 h-full w-1/2 bg-white/5" />
-        <div className="absolute bottom-0 left-0 h-28 w-full bg-black/5" />
+        <div className="absolute bottom-0 left-0 h-24 w-full bg-black/5" />
       </div>
 
       <div className="container relative z-10">
         <div className="h-16" />
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-12 items-center mt-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.02fr)_minmax(360px,0.78fr)] gap-12 items-center mt-8">
           <div className="text-white fade-up stagger-1">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 text-white/90 text-sm font-600 mb-5">
               <Sparkles className="w-3.5 h-3.5" />
@@ -68,28 +74,35 @@ function HeroSection() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl">
-              {[
-                { icon: Award, title: "Bolsas", text: "Chamadas e oportunidades em destaque" },
-                { icon: CalendarDays, title: "Eventos", text: "Apresentações, oficinas e bancas" },
-                { icon: Handshake, title: "Vagas", text: "Equipes abertas para novos alunos" },
-              ].map((item) => (
-                <div key={item.title} className="bg-white/10 border border-white/20 rounded-xl p-4">
+              {opportunityLinks.map((item) => (
+                <Link
+                  key={item.title}
+                  href={item.href}
+                  className="group block bg-white/10 border border-white/20 rounded-xl p-4 transition-all hover:bg-white/15 hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                >
                   <item.icon className="w-5 h-5 text-white mb-2" />
-                  <p className="font-800 text-sm">{item.title}</p>
+                  <p className="font-800 text-sm flex items-center gap-1">
+                    {item.title}
+                    <ArrowRight className="w-3.5 h-3.5 opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
+                  </p>
                   <p className="text-xs text-white/70 leading-relaxed">{item.text}</p>
-                </div>
+                </Link>
               ))}
             </div>
           </div>
 
-          <div className="hidden lg:block fade-up stagger-2">
-            <div className="relative">
-              <img
-                src="/images/nexus-mockup.png"
-                alt="Painel do Nexus Academic"
-                className="w-full max-w-[520px] ml-auto rounded-2xl shadow-2xl border border-white/20"
-              />
-              <div className="absolute -left-6 top-12 bg-white rounded-xl p-4 shadow-xl w-48">
+          <div className="hidden lg:flex justify-end items-center fade-up stagger-2">
+            <div className="relative w-full max-w-[420px] aspect-square">
+              <div className="absolute inset-10 rounded-full bg-white/10 border border-white/20" />
+              <div className="absolute inset-12 rounded-full bg-white/10" />
+              <div className="absolute inset-12 overflow-hidden rounded-full shadow-2xl border border-white/25">
+                <img
+                  src="/images/student.png"
+                  alt="Aluna participando de projeto acadêmico"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="absolute right-0 top-8 bg-white rounded-xl p-4 shadow-xl w-40">
                 <div className="flex items-center gap-2 mb-2">
                   <div className="w-8 h-8 rounded-lg bg-[#F3F9F6] flex items-center justify-center">
                     <ClipboardList className="w-4 h-4 text-[#24B68E]" />
@@ -100,7 +113,7 @@ function HeroSection() {
                   Proposta, revisão, projeto ativo e relatório final.
                 </p>
               </div>
-              <div className="absolute -right-2 bottom-8 bg-white rounded-xl p-4 shadow-xl w-44">
+              <div className="absolute left-0 bottom-10 bg-white rounded-xl p-4 shadow-xl w-44">
                 <div className="flex items-center gap-2 mb-2">
                   <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center">
                     <BarChart3 className="w-4 h-4 text-amber-600" />
@@ -133,6 +146,7 @@ function StudentAttractionSection() {
       description: "Espaço para destacar editais, bolsas de iniciação científica e oportunidades abertas por área.",
       border: "border-amber-200",
       badge: "bg-amber-50 text-amber-700 border-amber-200",
+      href: "/projetos?oportunidade=bolsas",
     },
     {
       icon: CalendarDays,
@@ -140,6 +154,7 @@ function StudentAttractionSection() {
       description: "Agenda para apresentações, oficinas, visitas técnicas, bancas e encontros de pesquisa.",
       border: "border-blue-200",
       badge: "bg-blue-50 text-blue-700 border-blue-200",
+      href: "/projetos?oportunidade=eventos",
     },
     {
       icon: Megaphone,
@@ -147,6 +162,7 @@ function StudentAttractionSection() {
       description: "Vitrine de equipes que precisam de perfis específicos, com competências e curso desejados.",
       border: "border-rose-200",
       badge: "bg-rose-50 text-rose-700 border-rose-200",
+      href: "/projetos?oportunidade=vagas",
     },
   ];
 
@@ -176,13 +192,20 @@ function StudentAttractionSection() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {opportunities.map((item) => (
-              <div key={item.title} className={`bg-white rounded-xl border ${item.border} p-5 shadow-sm`}>
+              <Link
+                key={item.title}
+                href={item.href}
+                className={`group bg-white rounded-xl border ${item.border} p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24B68E]/40`}
+              >
                 <div className={`w-11 h-11 rounded-xl border ${item.badge} flex items-center justify-center mb-4`}>
                   <item.icon className="w-5 h-5" />
                 </div>
-                <h3 className="font-800 text-[#1F2937] text-base mb-2">{item.title}</h3>
+                <h3 className="font-800 text-[#1F2937] text-base mb-2 flex items-center gap-1">
+                  {item.title}
+                  <ArrowRight className="w-3.5 h-3.5 text-[#24B68E] opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
+                </h3>
                 <p className="text-sm text-[#6B7280] leading-relaxed">{item.description}</p>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
@@ -259,6 +282,7 @@ function ResearchFlowSection() {
 }
 
 function ProfessorSection() {
+  const { isAuthenticated } = useAuth();
   const items = [
     "Aprovação de propostas enviadas por alunos",
     "Acompanhamento de prazos, entregas e status",
@@ -297,16 +321,16 @@ function ProfessorSection() {
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
-                href="/aprovacoes"
+                href={isAuthenticated ? "/aprovacoes" : "/login"}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#24B68E] text-white rounded-full font-700 text-sm hover:bg-[#1E9A78] transition-colors"
               >
-                Revisar propostas <ArrowRight className="w-4 h-4" />
+                {isAuthenticated ? "Revisar propostas" : "Entrar como professor"} <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                href="/dashboard"
+                href={isAuthenticated ? "/dashboard" : "/sobre"}
                 className="inline-flex items-center gap-2 px-5 py-2.5 border border-[#E5E7EB] text-[#1F2937] rounded-full font-700 text-sm hover:bg-[#F9FAFB] transition-colors"
               >
-                Ver indicadores
+                {isAuthenticated ? "Ver indicadores" : "Ver estrutura"}
               </Link>
             </div>
           </div>
@@ -381,10 +405,10 @@ function CTASection() {
               <ArrowRight className="w-4 h-4" />
             </a>
             <Link
-              href="/dashboard"
+              href={isAuthenticated ? "/dashboard" : "/sobre"}
               className="inline-flex items-center gap-2 px-8 py-3.5 border-2 border-white/40 text-white rounded-full font-700 text-sm hover:bg-white/10 transition-all duration-200 active:scale-[0.97]"
             >
-              Ver painel
+              {isAuthenticated ? "Ver painel" : "Ver estrutura"}
             </Link>
           </div>
         </div>

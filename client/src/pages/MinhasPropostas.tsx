@@ -243,16 +243,20 @@ export default function MinhasPropostasPage() {
                   equipe de pesquisa, apresentação em evento, artigo, protótipo ou oportunidade de bolsa.
                 </p>
               </div>
-              <div className="grid grid-cols-3 gap-2 lg:min-w-[330px]">
+              <div className="grid grid-cols-3 gap-2 w-full lg:w-auto lg:min-w-[330px]">
                 {[
-                  { icon: Award, label: "Bolsas" },
-                  { icon: CalendarDays, label: "Eventos" },
-                  { icon: Lightbulb, label: "Protótipos" },
+                  { icon: Award, label: "Bolsas", href: "/projetos?oportunidade=bolsas" },
+                  { icon: CalendarDays, label: "Eventos", href: "/projetos?oportunidade=eventos" },
+                  { icon: Lightbulb, label: "Protótipos", href: "/projetos?oportunidade=pesquisa" },
                 ].map((item) => (
-                  <div key={item.label} className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-center">
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-center transition-all hover:border-[#24B68E]/40 hover:bg-[#F3F9F6]"
+                  >
                     <item.icon className="w-4 h-4 text-[#24B68E] mx-auto mb-2" />
                     <p className="text-xs font-800 text-[#1F2937]">{item.label}</p>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </div>

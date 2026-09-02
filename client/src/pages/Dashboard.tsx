@@ -22,16 +22,19 @@ const STUDENT_OPPORTUNITIES = [
     icon: Award,
     title: "Bolsas e editais",
     description: "Acompanhe chamadas de iniciação científica, monitoria e apoio a projetos.",
+    href: "/projetos?oportunidade=bolsas",
   },
   {
     icon: CalendarDays,
     title: "Eventos e oficinas",
     description: "Veja oportunidades de apresentação, capacitação e encontros do projeto.",
+    href: "/projetos?oportunidade=eventos",
   },
   {
     icon: Megaphone,
     title: "Equipes abertas",
     description: "Encontre projetos que procuram alunos com competências específicas.",
+    href: "/projetos?oportunidade=vagas",
   },
 ];
 
@@ -220,11 +223,18 @@ export default function Dashboard() {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   {STUDENT_OPPORTUNITIES.map((item) => (
-                    <div key={item.title} className="bg-white/10 rounded-xl border border-white/10 p-4">
+                    <Link
+                      key={item.title}
+                      href={item.href}
+                      className="group bg-white/10 rounded-xl border border-white/10 p-4 transition-all hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    >
                       <item.icon className="w-5 h-5 text-[#6EE7C5] mb-3" />
-                      <p className="font-800 text-sm mb-1">{item.title}</p>
+                      <p className="font-800 text-sm mb-1 flex items-center gap-1">
+                        {item.title}
+                        <ArrowRight className="w-3.5 h-3.5 opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
+                      </p>
                       <p className="text-xs text-white/70 leading-relaxed">{item.description}</p>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               </div>

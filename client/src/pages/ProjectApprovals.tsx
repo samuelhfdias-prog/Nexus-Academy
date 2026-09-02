@@ -217,7 +217,7 @@ export default function ProjectApprovalsPage() {
                   cronograma e potencial de entrega antes de transformar a proposta em projeto oficial.
                 </p>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 lg:min-w-[420px]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full lg:w-auto lg:min-w-[420px]">
                 {[
                   { icon: ClipboardList, label: "Plano" },
                   { icon: GraduationCap, label: "Equipe" },

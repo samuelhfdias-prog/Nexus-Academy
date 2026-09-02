@@ -1,7 +1,7 @@
 import { Logo } from "@/components/Logo";
-import { useState } from "react";
-import { Link } from "wouter";
-import { Award, CalendarDays, Handshake, Plus, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "wouter";
+import { ArrowRight, Award, CalendarDays, Handshake, Plus, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { trpc } from "@/lib/trpc";
@@ -37,13 +37,66 @@ const STATUS_OPTIONS = [
   { value: "em_pausa", label: "Em Pausa" },
 ];
 
+const OPPORTUNITIES = [
+  {
+    value: "bolsas",
+    icon: Award,
+    label: "Bolsas",
+    title: "Bolsas e chamadas abertas",
+    description: "Use esta vitrine para localizar projetos que podem receber bolsas, monitorias ou editais de iniciação científica.",
+    actionHref: "/minhas-propostas",
+    actionLabel: "Propor projeto",
+    color: "text-amber-700",
+    bg: "bg-amber-50",
+    border: "border-amber-200",
+  },
+  {
+    value: "eventos",
+    icon: CalendarDays,
+    label: "Eventos",
+    title: "Eventos, oficinas e apresentações",
+    description: "Acompanhe projetos com potencial para bancas, oficinas, visitas técnicas, mostras e apresentações finais.",
+    actionHref: "/sobre",
+    actionLabel: "Conhecer estrutura",
+    color: "text-blue-700",
+    bg: "bg-blue-50",
+    border: "border-blue-200",
+  },
+  {
+    value: "vagas",
+    icon: Handshake,
+    label: "Equipes",
+    title: "Projetos procurando alunos",
+    description: "Explore projetos ativos, confira a área temática e solicite participação quando encontrar uma equipe compatível.",
+    actionHref: "/competencias",
+    actionLabel: "Atualizar competências",
+    color: "text-rose-700",
+    bg: "bg-rose-50",
+    border: "border-rose-200",
+  },
+  {
+    value: "pesquisa",
+    icon: Logo,
+    label: "Pesquisa",
+    title: "Linhas de pesquisa em andamento",
+    description: "Veja os projetos aprovados e use os filtros para encontrar temas próximos ao seu curso e interesse acadêmico.",
+    actionHref: "/projetos",
+    actionLabel: "Explorar projetos",
+    color: "text-[#24B68E]",
+    bg: "bg-[#F3F9F6]",
+    border: "border-[#D8EFE7]",
+  },
+];
+
 export default function Projects() {
   const { user, isAuthenticated } = useAuth();
+  const [location, navigate] = useLocation();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("todos");
   const [area, setArea] = useState("todas");
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
+  const [selectedOpportunity, setSelectedOpportunity] = useState("pesquisa");
 
   const { data, isLoading } = trpc.projects.list.useQuery({
     search: search || undefined,
@@ -65,6 +118,23 @@ export default function Projects() {
     setPage(1);
   };
 
+  useEffect(() => {
+    const query = location.includes("?") ? location.split("?")[1] : window.location.search.replace("?", "");
+    const opportunity = new URLSearchParams(query).get("oportunidade");
+    if (opportunity && OPPORTUNITIES.some((item) => item.value === opportunity)) {
+      setSelectedOpportunity(opportunity);
+    }
+  }, [location]);
+
+  const activeOpportunity =
+    OPPORTUNITIES.find((item) => item.value === selectedOpportunity) ?? OPPORTUNITIES[3];
+  const ActiveOpportunityIcon = activeOpportunity.icon;
+
+  const selectOpportunity = (value: string) => {
+    setSelectedOpportunity(value);
+    navigate(value === "pesquisa" ? "/projetos" : `/projetos?oportunidade=${value}`);
+  };
+
   const canCreate = isAuthenticated && (user?.role === "professor" || user?.role === "admin");
   const totalProjects = data?.total ?? 0;
   const projectsCountText = totalProjects === 1
@@ -77,7 +147,7 @@ export default function Projects() {
         {/* Page Header */}
         <div style={{ backgroundColor: "#24B68E" }} className="pt-8 pb-16 relative overflow-hidden">
           <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white -translate-y-1/2 translate-x-1/2 relative z-10" />
+            <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white -translate-y-1/2 translate-x-1/2" />
           </div>
           <div className="container relative z-10">
             <div className="flex items-center justify-between">
@@ -120,19 +190,49 @@ export default function Projects() {
                   eventos, orientação e produção acadêmica, sem misturar a rotina administrativa do professor.
                 </p>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 lg:min-w-[420px]">
-                {[
-                  { icon: Award, label: "Bolsas" },
-                  { icon: CalendarDays, label: "Eventos" },
-                  { icon: Handshake, label: "Equipes" },
-                  { icon: Logo, label: "Pesquisa" },
-                ].map((item) => (
-                  <div key={item.label} className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full lg:w-auto lg:min-w-[420px]">
+                {OPPORTUNITIES.map((item) => {
+                  const isActive = activeOpportunity.value === item.value;
+                  return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => selectOpportunity(item.value)}
+                    className={`rounded-xl border p-3 text-center transition-all ${
+                      isActive
+                        ? `${item.bg} ${item.border} ${item.color} shadow-sm`
+                        : "border-[#E5E7EB] bg-[#F9FAFB] text-[#1F2937] hover:border-[#24B68E]/40"
+                    }`}
+                    aria-pressed={isActive}
+                  >
                     <item.icon className="w-4 h-4 text-[#24B68E] mx-auto mb-2" />
-                    <p className="text-xs font-800 text-[#1F2937]">{item.label}</p>
-                  </div>
-                ))}
+                    <p className={`text-xs font-800 ${isActive ? item.color : "text-[#1F2937]"}`}>{item.label}</p>
+                  </button>
+                  );
+                })}
               </div>
+            </div>
+          </div>
+
+          <div className={`rounded-2xl border ${activeOpportunity.border} ${activeOpportunity.bg} p-5 mb-6`}>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-11 h-11 rounded-xl bg-white/70 border border-white flex items-center justify-center shrink-0">
+                  <ActiveOpportunityIcon className={`w-5 h-5 ${activeOpportunity.color}`} />
+                </div>
+                <div>
+                  <h3 className="font-800 text-[#1F2937] text-base mb-1">{activeOpportunity.title}</h3>
+                  <p className="text-sm text-[#4B5563] leading-relaxed max-w-3xl">
+                    {activeOpportunity.description}
+                  </p>
+                </div>
+              </div>
+              <Link href={activeOpportunity.actionHref}>
+                <Button variant="outline" className="rounded-full bg-white/80 border-white font-800">
+                  {activeOpportunity.actionLabel}
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </Link>
             </div>
           </div>
 

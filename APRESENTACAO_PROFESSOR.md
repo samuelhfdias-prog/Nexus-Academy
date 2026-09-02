@@ -41,9 +41,9 @@ A interface foi ajustada para não colocar a parte administrativa no caminho pri
 
 ## 6. Estado atual demonstrável
 
-- Página inicial com narrativa mais humana e atrativa.
-- Vitrine para alunos com bolsas, eventos e equipes abertas.
-- Listagem de projetos com foco em participação.
+- Página inicial com narrativa mais humana, foto de estudante e chamada clara para participação.
+- Vitrine para alunos com bolsas, eventos e equipes abertas com atalhos funcionais.
+- Listagem de projetos com seletor de oportunidades por bolsas, eventos, equipes e pesquisa.
 - Dashboard com chamadas diferentes para aluno e professor.
 - Área de propostas do aluno com caminho de aprovação claro.
 - Painel do professor para revisão administrativa.
