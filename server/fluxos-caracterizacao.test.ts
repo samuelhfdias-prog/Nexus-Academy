@@ -1,0 +1,330 @@
+import { createClient } from "@libsql/client";
+import { eq, sql } from "drizzle-orm";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import {
+  notifications,
+  participationRequests,
+  projectMembers,
+  projects,
+  studentProjects,
+  users,
+} from "../drizzle/schema";
+import type { TrpcContext } from "./_core/context";
+import { loginUser, registerUser } from "./auth-local";
+import {
+  createParticipationRequest,
+  getDb,
+  resetDbForTests,
+} from "./db";
+import { appRouter } from "./routers";
+
+let tempDir = "";
+const originalDatabaseUrl = process.env.DATABASE_URL;
+
+function toLibsqlFileUrl(filePath: string) {
+  return `file:${filePath.replace(/\\/g, "/")}`;
+}
+
+async function runMigrationFile(fileName: string) {
+  const migrationSql = await readFile(
+    path.join(process.cwd(), "drizzle", fileName),
+    "utf8"
+  );
+  const client = createClient({ url: process.env.DATABASE_URL ?? "" });
+
+  try {
+    for (const statement of migrationSql.split("--> statement-breakpoint")) {
+      const trimmed = statement.trim();
+      if (trimmed) {
+        await client.execute(trimmed);
+      }
+    }
+  } finally {
+    client.close();
+  }
+}
+
+async function criarUsuario(
+  role: "aluno" | "professor" | "admin",
+  email: string
+) {
+  const db = await getDb();
+  const [created] = await db
+    .insert(users)
+    .values({
+      openId: `fluxo_${role}_${crypto.randomUUID()}`,
+      email,
+      name: `Usuário ${role}`,
+      role,
+      loginMethod: "local",
+      lastSignedIn: new Date().toISOString(),
+    })
+    .returning({ id: users.id });
+
+  if (!created) throw new Error("Não foi possível criar usuário de teste");
+  return created.id;
+}
+
+async function contextoDoUsuario(userId: number): Promise<TrpcContext> {
+  const db = await getDb();
+  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+
+  if (!user) throw new Error("Usuário de teste não encontrado");
+
+  return {
+    user,
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: {} as TrpcContext["res"],
+  };
+}
+
+beforeEach(async () => {
+  tempDir = await mkdtemp(path.join(tmpdir(), "nexus-academic-fluxos-"));
+  process.env.DATABASE_URL = toLibsqlFileUrl(path.join(tempDir, "sqlite.db"));
+  resetDbForTests();
+
+  await runMigrationFile("0000_opposite_deadpool.sql");
+  await runMigrationFile("0001_integrity.sql");
+  resetDbForTests();
+});
+
+afterEach(async () => {
+  resetDbForTests();
+  process.env.DATABASE_URL = originalDatabaseUrl;
+  await new Promise(resolve => setTimeout(resolve, 25));
+  await rm(tempDir, { recursive: true, force: true }).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code !== "EBUSY" && error.code !== "EPERM") {
+        throw error;
+      }
+    }
+  );
+});
+
+describe("fluxos de caracterização", () => {
+  it("login local autentica usuário registrado com senha válida", async () => {
+    const email = "aluno.login@fatec.sp.gov.br";
+    const password = "SenhaForte@123";
+
+    const cadastro = await registerUser(
+      email,
+      password,
+      "Aluno Login",
+      "aluno"
+    );
+    const login = await loginUser(email, password);
+
+    expect(cadastro.success).toBe(true);
+    expect(login.success).toBe(true);
+    expect(login.user).toMatchObject({
+      email,
+      name: "Aluno Login",
+      role: "aluno",
+    });
+  });
+
+  it("professor cadastra projeto oficial já aprovado", async () => {
+    const professorId = await criarUsuario(
+      "professor",
+      "professor.criador@fatec.sp.gov.br"
+    );
+    const caller = appRouter.createCaller(await contextoDoUsuario(professorId));
+
+    const result = await caller.projects.create({
+      title: "Projeto de visão computacional",
+      description: "Pesquisa aplicada para controle de qualidade em linha.",
+      thematicArea: "Inteligência Artificial",
+      startDate: "2026-03-01",
+      maxMembers: 6,
+    });
+
+    const db = await getDb();
+    const [project] = await db
+      .select()
+      .from(projects)
+      .where(eq(projects.id, result.projectId))
+      .limit(1);
+
+    expect(result.success).toBe(true);
+    expect(project).toMatchObject({
+      ownerId: professorId,
+      approvalStatus: "aprovado",
+      status: "ativo",
+      isPublic: true,
+      maxMembers: 6,
+    });
+  });
+
+  it("aluno cria proposta em rascunho e submete para revisão", async () => {
+    const alunoId = await criarUsuario("aluno", "aluno.proposta@fatec.sp.gov.br");
+    const caller = appRouter.createCaller(await contextoDoUsuario(alunoId));
+
+    const created = await caller.studentProjects.create({
+      title: "Protótipo IoT para laboratório",
+      description: "Proposta para monitorar equipamentos de laboratório.",
+      thematicArea: "IoT",
+      tags: ["IoT", "Laboratório"],
+      suggestedMaxMembers: 4,
+    });
+
+    let db = await getDb();
+    const [draft] = await db
+      .select()
+      .from(studentProjects)
+      .where(eq(studentProjects.id, created.studentProjectId))
+      .limit(1);
+    expect(draft?.status).toBe("rascunho");
+
+    const submitted = await caller.studentProjects.submit({
+      studentProjectId: created.studentProjectId,
+    });
+
+    db = await getDb();
+    const [proposal] = await db
+      .select()
+      .from(studentProjects)
+      .where(eq(studentProjects.id, created.studentProjectId))
+      .limit(1);
+
+    expect(submitted.success).toBe(true);
+    expect(proposal?.status).toBe("pendente_aprovacao");
+    expect(proposal?.submittedAt).toBeTruthy();
+  });
+
+  it("professor aprova proposta de aluno e gera projeto oficial", async () => {
+    const alunoId = await criarUsuario("aluno", "aluno.aprovado@fatec.sp.gov.br");
+    const professorId = await criarUsuario(
+      "professor",
+      "professor.aprovador@fatec.sp.gov.br"
+    );
+    const alunoCaller = appRouter.createCaller(await contextoDoUsuario(alunoId));
+    const professorCaller = appRouter.createCaller(
+      await contextoDoUsuario(professorId)
+    );
+
+    const created = await alunoCaller.studentProjects.create({
+      title: "Sistema de irrigação inteligente",
+      description: "Pesquisa aplicada com sensores para agricultura.",
+      thematicArea: "Agronegócio",
+      tags: ["Sensores"],
+      suggestedMaxMembers: 5,
+    });
+    await alunoCaller.studentProjects.submit({
+      studentProjectId: created.studentProjectId,
+    });
+
+    const reviewed = await professorCaller.studentProjects.review({
+      studentProjectId: created.studentProjectId,
+      approved: true,
+      becomeAdvisor: true,
+      maxMembers: 5,
+    });
+
+    const db = await getDb();
+    const [proposal] = await db
+      .select()
+      .from(studentProjects)
+      .where(eq(studentProjects.id, created.studentProjectId))
+      .limit(1);
+    const [project] = await db
+      .select()
+      .from(projects)
+      .where(eq(projects.id, reviewed.linkedProjectId))
+      .limit(1);
+    const [member] = await db
+      .select()
+      .from(projectMembers)
+      .where(
+        sql`${projectMembers.projectId} = ${reviewed.linkedProjectId} AND ${projectMembers.userId} = ${alunoId}`
+      )
+      .limit(1);
+    const [notification] = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, alunoId))
+      .limit(1);
+
+    expect(reviewed.success).toBe(true);
+    expect(proposal).toMatchObject({
+      status: "aprovado",
+      reviewedBy: professorId,
+      linkedProjectId: reviewed.linkedProjectId,
+    });
+    expect(project).toMatchObject({
+      ownerId: professorId,
+      approvalStatus: "aprovado",
+      status: "ativo",
+    });
+    expect(member).toMatchObject({
+      userId: alunoId,
+      memberRole: "proponente",
+    });
+    expect(notification?.title).toBe("Proposta Aprovada");
+  });
+
+  it("dono do projeto aprova solicitação pendente e aluno vira membro", async () => {
+    const alunoId = await criarUsuario(
+      "aluno",
+      "aluno.solicitante@fatec.sp.gov.br"
+    );
+    const professorId = await criarUsuario(
+      "professor",
+      "professor.dono@fatec.sp.gov.br"
+    );
+    const professorCaller = appRouter.createCaller(
+      await contextoDoUsuario(professorId)
+    );
+    const projectResult = await professorCaller.projects.create({
+      title: "Laboratório de prototipagem",
+      description: "Projeto com vagas para estudantes desenvolverem protótipos.",
+      thematicArea: "Robótica",
+      startDate: "2026-04-01",
+      maxMembers: 3,
+    });
+    const requestId = await createParticipationRequest({
+      projectId: projectResult.projectId,
+      userId: alunoId,
+      message: "Tenho interesse em participar do projeto.",
+    });
+
+    const reviewed = await professorCaller.requests.review({
+      id: requestId,
+      projectId: projectResult.projectId,
+      status: "aprovado",
+    });
+
+    const db = await getDb();
+    const [request] = await db
+      .select()
+      .from(participationRequests)
+      .where(eq(participationRequests.id, requestId))
+      .limit(1);
+    const [member] = await db
+      .select()
+      .from(projectMembers)
+      .where(
+        sql`${projectMembers.projectId} = ${projectResult.projectId} AND ${projectMembers.userId} = ${alunoId}`
+      )
+      .limit(1);
+    const [notification] = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, alunoId))
+      .limit(1);
+
+    expect(reviewed.success).toBe(true);
+    expect(request).toMatchObject({
+      status: "aprovado",
+      reviewedBy: professorId,
+    });
+    expect(member).toMatchObject({
+      projectId: projectResult.projectId,
+      userId: alunoId,
+    });
+    expect(notification?.title).toBe("Solicitação Aprovada");
+  });
+});
