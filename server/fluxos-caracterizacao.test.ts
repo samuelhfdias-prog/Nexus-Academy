@@ -474,4 +474,86 @@ describe("fluxos de caracterização", () => {
     expect(updatedRequest?.status).toBe("pendente");
     expect(Number(total)).toBe(1);
   });
+
+  it("notifica o dono ao aprovar, rejeitar e retornar projeto para edição", async () => {
+    const ownerId = await criarUsuario(
+      "professor",
+      "professor.dono-aprovacao@fatec.sp.gov.br"
+    );
+    const reviewerId = await criarUsuario(
+      "professor",
+      "professor.revisor-aprovacao@fatec.sp.gov.br"
+    );
+    const ownerCaller = appRouter.createCaller(await contextoDoUsuario(ownerId));
+    const reviewerCaller = appRouter.createCaller(
+      await contextoDoUsuario(reviewerId)
+    );
+    const db = await getDb();
+
+    const [projectToApprove] = await db
+      .insert(projects)
+      .values({
+        title: "Projeto para aprovar",
+        description: "Projeto usado para validar notificação de aprovação.",
+        thematicArea: "Educação",
+        ownerId,
+        startDate: "2026-08-01",
+        approvalStatus: "pendente_aprovacao",
+        status: "ativo",
+        isPublic: true,
+      })
+      .returning({ id: projects.id });
+    const [projectToReject] = await db
+      .insert(projects)
+      .values({
+        title: "Projeto para rejeitar",
+        description: "Projeto usado para validar notificação de rejeição.",
+        thematicArea: "Saúde",
+        ownerId,
+        startDate: "2026-08-01",
+        approvalStatus: "pendente_aprovacao",
+        status: "ativo",
+        isPublic: true,
+      })
+      .returning({ id: projects.id });
+    const [projectToResubmit] = await db
+      .insert(projects)
+      .values({
+        title: "Projeto para editar",
+        description: "Projeto usado para validar notificação de retorno.",
+        thematicArea: "Sustentabilidade",
+        ownerId,
+        startDate: "2026-08-01",
+        approvalStatus: "rejeitado",
+        status: "ativo",
+        isPublic: true,
+        rejectionReason: "Detalhar melhor a metodologia.",
+      })
+      .returning({ id: projects.id });
+
+    if (!projectToApprove || !projectToReject || !projectToResubmit) {
+      throw new Error("Projetos de aprovação não foram criados");
+    }
+
+    await reviewerCaller.projectApproval.approve({
+      projectId: projectToApprove.id,
+    });
+    await reviewerCaller.projectApproval.reject({
+      projectId: projectToReject.id,
+      reason: "Detalhe melhor os objetivos específicos.",
+    });
+    await ownerCaller.projectApproval.resubmit({
+      projectId: projectToResubmit.id,
+    });
+
+    const ownerNotifications = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, ownerId));
+    const titles = ownerNotifications.map(notification => notification.title);
+
+    expect(titles).toContain("Projeto Aprovado");
+    expect(titles).toContain("Projeto Rejeitado");
+    expect(titles).toContain("Projeto Retornado para Edição");
+  });
 });

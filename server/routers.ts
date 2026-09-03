@@ -602,6 +602,14 @@ const projectApprovalRouter = router({
           },
           tx
         );
+        await createNotification(
+          {
+            userId: project.project.ownerId,
+            title: "Projeto Aprovado",
+            message: `O projeto "${project.project.title}" foi aprovado e já pode receber participantes.`,
+          },
+          tx
+        );
       });
 
       return { success: true, message: "Projeto aprovado com sucesso" };
@@ -633,11 +641,25 @@ const projectApprovalRouter = router({
         });
       }
 
-      await updateProject(input.projectId, {
-        approvalStatus: "rejeitado",
-        reviewedBy: ctx.user.id,
-        reviewedAt: new Date().toISOString(),
-        rejectionReason: input.reason,
+      await withTransaction(async tx => {
+        await updateProject(
+          input.projectId,
+          {
+            approvalStatus: "rejeitado",
+            reviewedBy: ctx.user.id,
+            reviewedAt: new Date().toISOString(),
+            rejectionReason: input.reason,
+          },
+          tx
+        );
+        await createNotification(
+          {
+            userId: project.project.ownerId,
+            title: "Projeto Rejeitado",
+            message: `O projeto "${project.project.title}" foi rejeitado. Motivo: ${input.reason}`,
+          },
+          tx
+        );
       });
 
       return { success: true, message: "Projeto rejeitado" };
@@ -663,11 +685,25 @@ const projectApprovalRouter = router({
         });
       }
 
-      await updateProject(input.projectId, {
-        approvalStatus: "rascunho",
-        rejectionReason: null,
-        reviewedBy: null,
-        reviewedAt: null,
+      await withTransaction(async tx => {
+        await updateProject(
+          input.projectId,
+          {
+            approvalStatus: "rascunho",
+            rejectionReason: null,
+            reviewedBy: null,
+            reviewedAt: null,
+          },
+          tx
+        );
+        await createNotification(
+          {
+            userId: project.project.ownerId,
+            title: "Projeto Retornado para Edição",
+            message: `O projeto "${project.project.title}" voltou para rascunho. Ajuste as informações e envie novamente para análise.`,
+          },
+          tx
+        );
       });
 
       return { success: true, message: "Projeto retornado para edição" };
