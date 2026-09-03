@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { ENV } from "./env";
+import { logger } from "./logger";
 
 export function registerStorageProxy(app: Express) {
   app.get("/manus-storage/*", async (req, res) => {
@@ -27,8 +28,11 @@ export function registerStorageProxy(app: Express) {
 
       if (!forgeResp.ok) {
         const body = await forgeResp.text().catch(() => "");
-        console.error(`[StorageProxy] forge error: ${forgeResp.status} ${body}`);
-        res.status(502).send("Storage backend error");
+        logger.error(
+          { body, status: forgeResp.status },
+          "Backend de armazenamento retornou erro"
+        );
+        res.status(502).send("Erro no serviço de armazenamento");
         return;
       }
 
@@ -40,9 +44,9 @@ export function registerStorageProxy(app: Express) {
 
       res.set("Cache-Control", "no-store");
       res.redirect(307, url);
-    } catch (err) {
-      console.error("[StorageProxy] failed:", err);
-      res.status(502).send("Storage proxy error");
+    } catch (error) {
+      logger.error({ error }, "Proxy de armazenamento falhou");
+      res.status(502).send("Erro no proxy de armazenamento");
     }
   });
 }

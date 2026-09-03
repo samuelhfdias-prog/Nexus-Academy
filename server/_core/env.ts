@@ -6,8 +6,10 @@ const envSchema = z
   .object({
     BUILT_IN_FORGE_API_KEY: z.string().optional(),
     BUILT_IN_FORGE_API_URL: z.string().optional(),
+    CORS_ORIGINS: z.string().optional(),
     DATABASE_URL: z.string().optional(),
     JWT_SECRET: z.string().optional(),
+    LOG_LEVEL: z.string().optional(),
     NODE_ENV: z
       .enum(["development", "production", "test"])
       .optional()
@@ -44,6 +46,7 @@ const rawEnv = parsedEnv.data;
 export const ENV = {
   appId: rawEnv.VITE_APP_ID || "nexus_academic_dev",
   cookieSecret: rawEnv.JWT_SECRET || LOCAL_COOKIE_SECRET,
+  corsOrigins: rawEnv.CORS_ORIGINS ?? "",
   databaseUrl: rawEnv.DATABASE_URL || "file:./sqlite.db",
   oAuthServerUrl: rawEnv.OAUTH_SERVER_URL ?? "",
   ownerOpenId: rawEnv.OWNER_OPEN_ID ?? "",

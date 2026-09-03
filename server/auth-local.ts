@@ -40,6 +40,7 @@ import bcrypt from "bcrypt";
 import { eq } from "drizzle-orm";
 import { users } from "../drizzle/schema";
 import { getDb } from "./db";
+import { logger } from "./_core/logger";
 import { nanoid } from "nanoid";
 
 // ─── Configurações de Segurança ──────────────────────────────────────────────
@@ -325,9 +326,9 @@ export async function registerUser(
           "Não foi possível completar o registro. Verifique os dados informados e tente novamente.",
       };
     }
-  } catch (dbError) {
-    console.error("[Auth] Database error during registration check:", dbError);
-    throw dbError;
+  } catch (error) {
+    logger.error({ error }, "Falha ao verificar duplicidade de email");
+    throw error;
   }
 
   // ── Passo 3: Gerar hash bcrypt ──
@@ -335,8 +336,8 @@ export async function registerUser(
   let passwordHash: string;
   try {
     passwordHash = await hashPassword(password);
-  } catch (hashError) {
-    console.error("[Auth] Hash generation failed:", hashError);
+  } catch (error) {
+    logger.error({ error }, "Falha ao gerar hash de senha");
     return { success: false, error: "Erro interno ao processar credenciais." };
   }
 
@@ -354,9 +355,9 @@ export async function registerUser(
       birthDate: birthDate ?? null,
       lastSignedIn: new Date().toISOString(),
     });
-  } catch (insertError) {
-    console.error("[Auth] User insert failed:", insertError);
-    throw insertError;
+  } catch (error) {
+    logger.error({ error }, "Falha ao inserir usuário local");
+    throw error;
   }
 
   // ── Passo 5: Retornar dados do utilizador criado ──
@@ -417,9 +418,9 @@ export async function loginUser(
       .where(eq(users.email, email.toLowerCase().trim()))
       .limit(1);
     user = result[0];
-  } catch (dbError) {
-    console.error("[Auth] Database error during login:", dbError);
-    throw dbError;
+  } catch (error) {
+    logger.error({ error }, "Falha de banco durante login local");
+    throw error;
   }
 
   // ── Passo 2: Timing constante quando utilizador não existe ──
@@ -455,8 +456,8 @@ export async function loginUser(
   let isValid: boolean;
   try {
     isValid = await verifyPassword(password, user.passwordHash);
-  } catch (compareError) {
-    console.error("[Auth] Password verification error:", compareError);
+  } catch (error) {
+    logger.error({ error }, "Falha ao verificar senha");
     return { success: false, error: "Erro interno ao verificar credenciais." };
   }
 
@@ -471,16 +472,17 @@ export async function loginUser(
     // Bloquear conta se exceder o limite de tentativas
     if (newAttempts >= MAX_LOGIN_ATTEMPTS) {
       updateData.lockedUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
-      console.warn(
-        `[Auth] Account locked for email hash: ${email.substring(0, 3)}***`
+      logger.warn(
+        { emailPrefix: `${email.substring(0, 3)}***` },
+        "Conta bloqueada por excesso de tentativas"
       );
     }
 
     try {
       await db.update(users).set(updateData).where(eq(users.id, user.id));
-    } catch (updateError) {
-      console.error("[Auth] Failed to update failed attempts:", updateError);
-      throw updateError;
+    } catch (error) {
+      logger.error({ error }, "Falha ao atualizar tentativas de login");
+      throw error;
     }
 
     const remaining = Math.max(0, MAX_LOGIN_ATTEMPTS - newAttempts);
@@ -503,9 +505,9 @@ export async function loginUser(
         lastSignedIn: new Date().toISOString(),
       })
       .where(eq(users.id, user.id));
-  } catch (updateError) {
-    console.error("[Auth] Failed to reset login counters:", updateError);
-    throw updateError;
+  } catch (error) {
+    logger.error({ error }, "Falha ao limpar contadores de login");
+    throw error;
   }
 
   return {

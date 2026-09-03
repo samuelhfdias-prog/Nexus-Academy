@@ -7,6 +7,9 @@ import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
+import { registerHealthRoute } from "./health";
+import { configureHttpSecurity } from "./httpSecurity";
+import { logger } from "./logger";
 import { serveStatic, setupVite } from "./vite";
 
 function isPortAvailable(port: number): Promise<boolean> {
@@ -28,15 +31,16 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
   throw new Error(`No available port found starting from ${startPort}`);
 }
 
-async function startServer() {
+export function createApp() {
   const app = express();
-  const server = createServer(app);
-  // Configure body parser with larger size limit for file uploads
+  configureHttpSecurity(app);
+
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
-  // tRPC API
+  registerHealthRoute(app);
+
   app.use(
     "/api/trpc",
     createExpressMiddleware({
@@ -44,6 +48,14 @@ async function startServer() {
       createContext,
     })
   );
+
+  return app;
+}
+
+async function startServer() {
+  const app = createApp();
+  const server = createServer(app);
+
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
@@ -51,16 +63,24 @@ async function startServer() {
     serveStatic(app);
   }
 
-  const preferredPort = parseInt(process.env.PORT || "3000");
+  const preferredPort = parseInt(process.env.PORT || "3000", 10);
   const port = await findAvailablePort(preferredPort);
 
   if (port !== preferredPort) {
-    console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
+    logger.info(
+      { preferredPort, port },
+      "Porta preferida ocupada; usando porta alternativa"
+    );
   }
 
   server.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}/`);
+    logger.info({ port }, `Servidor rodando em http://localhost:${port}/`);
   });
 }
 
-startServer().catch(console.error);
+if (process.env.NODE_ENV !== "test") {
+  startServer().catch(error => {
+    logger.error({ error }, "Falha ao iniciar o servidor");
+    process.exitCode = 1;
+  });
+}

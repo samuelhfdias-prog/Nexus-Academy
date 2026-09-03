@@ -2,6 +2,7 @@ import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import type { Express, Request, Response } from "express";
 import * as db from "../db";
 import { getSessionCookieOptions } from "./cookies";
+import { getCorrelationIdFromRequest, logger } from "./logger";
 import { sdk } from "./sdk";
 
 function getQueryParam(req: Request, key: string): string | undefined {
@@ -46,7 +47,10 @@ export function registerOAuthRoutes(app: Express) {
 
       res.redirect(302, "/");
     } catch (error) {
-      console.error("[OAuth] Callback failed", error);
+      logger.error(
+        { correlationId: getCorrelationIdFromRequest(req), error },
+        "Callback OAuth falhou"
+      );
       res.status(500).json({ error: "OAuth callback failed" });
     }
   });

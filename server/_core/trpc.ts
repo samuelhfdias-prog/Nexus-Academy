@@ -1,10 +1,36 @@
+import { randomUUID } from "node:crypto";
 import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from '@shared/const';
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import type { TrpcContext } from "./context";
+import { ENV } from "./env";
+import { logger } from "./logger";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
+  errorFormatter({ ctx, error, shape }) {
+    const correlationId = ctx?.correlationId ?? randomUUID();
+
+    logger.error(
+      {
+        code: error.code,
+        correlationId,
+        path: shape.data.path,
+        stack: error.stack,
+        cause: error.cause,
+      },
+      "Erro em procedure tRPC"
+    );
+
+    return {
+      ...shape,
+      data: {
+        ...shape.data,
+        correlationId,
+        stack: ENV.isProduction ? undefined : shape.data.stack,
+      },
+    };
+  },
 });
 
 export const router = t.router;

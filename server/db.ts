@@ -28,6 +28,7 @@ import {
   users,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
+import { logger } from "./_core/logger";
 
 type AppDatabase = ReturnType<typeof drizzle<typeof schema>>;
 export type DbExecutor = Pick<
@@ -51,7 +52,7 @@ function closeCachedDb() {
   try {
     _db?.$client.close();
   } catch (error) {
-    console.warn("[Database] Failed to close cached client", { error });
+    logger.warn({ error }, "Falha ao fechar cliente de banco em cache");
   }
 }
 
@@ -68,10 +69,10 @@ export async function getDb(): Promise<AppDatabase> {
       _db = drizzle(client, { schema });
       _dbUrl = databaseUrl;
     } catch (error) {
-      console.error("[Database] Failed to connect", {
+      logger.error({
         databaseUrl,
         error,
-      });
+      }, "Falha ao conectar ao banco");
       _db = null;
       _dbUrl = null;
       throw new DatabaseUnavailableError(error);
@@ -162,7 +163,7 @@ async function ensureProjectSearchIndex(db: AppDatabase): Promise<boolean> {
     _projectSearchIndexReadyForUrl = databaseUrl;
     return true;
   } catch (error) {
-    console.warn("[Database] FTS5 unavailable, using LIKE fallback", { error });
+    logger.warn({ error }, "FTS5 indisponível; usando fallback com LIKE");
     _projectSearchIndexUnavailableForUrl = databaseUrl;
     return false;
   }
