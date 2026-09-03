@@ -658,11 +658,17 @@ const projectApprovalRouter = router({
 
 // ─── Participation Requests ───────────────────────────────────────────────────
 const requestsRouter = router({
-  create: professorProcedure
+  create: protectedProcedure
     .input(z.object({ projectId: z.number(), message: z.string().optional() }))
     .mutation(async ({ input, ctx }) => {
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
+      if (project.project.ownerId === ctx.user.id) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "Você já é responsável por este projeto.",
+        });
+      }
       if (!project.project.isPublic || project.project.status === "em_pausa") {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -688,6 +694,14 @@ const requestsRouter = router({
           code: "CONFLICT",
           message: "Você já tem uma solicitação pendente",
         });
+      const members = await getProjectMembers(input.projectId);
+      const maxMembers = project.project.maxMembers ?? 10;
+      if (members.length >= maxMembers) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "Este projeto já atingiu o limite de participantes.",
+        });
+      }
       await createParticipationRequest({
         projectId: input.projectId,
         userId: ctx.user.id,

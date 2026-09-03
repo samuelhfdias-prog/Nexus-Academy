@@ -15,11 +15,7 @@ import {
 } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { loginUser, registerUser } from "./auth-local";
-import {
-  createParticipationRequest,
-  getDb,
-  resetDbForTests,
-} from "./db";
+import { getDb, resetDbForTests } from "./db";
 import { appRouter } from "./routers";
 
 let tempDir = "";
@@ -278,6 +274,7 @@ describe("fluxos de caracterização", () => {
     const professorCaller = appRouter.createCaller(
       await contextoDoUsuario(professorId)
     );
+    const alunoCaller = appRouter.createCaller(await contextoDoUsuario(alunoId));
     const projectResult = await professorCaller.projects.create({
       title: "Laboratório de prototipagem",
       description: "Projeto com vagas para estudantes desenvolverem protótipos.",
@@ -285,23 +282,34 @@ describe("fluxos de caracterização", () => {
       startDate: "2026-04-01",
       maxMembers: 3,
     });
-    const requestId = await createParticipationRequest({
+    const requested = await alunoCaller.requests.create({
       projectId: projectResult.projectId,
-      userId: alunoId,
       message: "Tenho interesse em participar do projeto.",
     });
 
+    expect(requested.success).toBe(true);
+
+    const db = await getDb();
+    const [createdRequest] = await db
+      .select()
+      .from(participationRequests)
+      .where(eq(participationRequests.userId, alunoId))
+      .limit(1);
+
+    if (!createdRequest) {
+      throw new Error("Solicitação de participação não foi criada");
+    }
+
     const reviewed = await professorCaller.requests.review({
-      id: requestId,
+      id: createdRequest.id,
       projectId: projectResult.projectId,
       status: "aprovado",
     });
 
-    const db = await getDb();
     const [request] = await db
       .select()
       .from(participationRequests)
-      .where(eq(participationRequests.id, requestId))
+      .where(eq(participationRequests.id, createdRequest.id))
       .limit(1);
     const [member] = await db
       .select()
@@ -326,5 +334,29 @@ describe("fluxos de caracterização", () => {
       userId: alunoId,
     });
     expect(notification?.title).toBe("Solicitação Aprovada");
+  });
+
+  it("dono do projeto não consegue solicitar participação no próprio projeto", async () => {
+    const professorId = await criarUsuario(
+      "professor",
+      "professor.sem-auto-solicitacao@fatec.sp.gov.br"
+    );
+    const professorCaller = appRouter.createCaller(
+      await contextoDoUsuario(professorId)
+    );
+    const projectResult = await professorCaller.projects.create({
+      title: "Pesquisa em manufatura digital",
+      description: "Projeto público para desenvolvimento de protótipos industriais.",
+      thematicArea: "Robótica",
+      startDate: "2026-05-01",
+      maxMembers: 3,
+    });
+
+    await expect(
+      professorCaller.requests.create({
+        projectId: projectResult.projectId,
+        message: "Quero participar do meu próprio projeto.",
+      })
+    ).rejects.toThrow("Você já é responsável por este projeto.");
   });
 });
