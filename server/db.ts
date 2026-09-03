@@ -43,6 +43,8 @@ export class DatabaseUnavailableError extends Error {
 
 let _db: AppDatabase | null = null;
 let _dbUrl: string | null = null;
+let _projectSearchIndexReadyForUrl: string | null = null;
+let _projectSearchIndexUnavailableForUrl: string | null = null;
 
 function closeCachedDb() {
   try {
@@ -99,10 +101,78 @@ function requireInsertedId(
   return row.id;
 }
 
+function buildProjectFtsQuery(search: string): string | null {
+  const terms = search
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .slice(0, 8);
+
+  if (terms.length === 0) {
+    return null;
+  }
+
+  return terms.map(term => `${term}*`).join(" AND ");
+}
+
+async function ensureProjectSearchIndex(db: AppDatabase): Promise<boolean> {
+  const databaseUrl = _dbUrl ?? "default";
+
+  if (_projectSearchIndexReadyForUrl === databaseUrl) {
+    return true;
+  }
+
+  if (_projectSearchIndexUnavailableForUrl === databaseUrl) {
+    return false;
+  }
+
+  const statements = [
+    `CREATE VIRTUAL TABLE IF NOT EXISTS projects_fts USING fts5(
+      title,
+      description,
+      tags,
+      content='projects',
+      content_rowid='id',
+      tokenize='unicode61 remove_diacritics 2'
+    )`,
+    `CREATE TRIGGER IF NOT EXISTS projects_fts_ai AFTER INSERT ON projects BEGIN
+      INSERT INTO projects_fts(rowid, title, description, tags)
+      VALUES (new.id, new.title, new.description, coalesce(new.tags, ''));
+    END`,
+    `CREATE TRIGGER IF NOT EXISTS projects_fts_ad AFTER DELETE ON projects BEGIN
+      INSERT INTO projects_fts(projects_fts, rowid, title, description, tags)
+      VALUES('delete', old.id, old.title, old.description, coalesce(old.tags, ''));
+    END`,
+    `CREATE TRIGGER IF NOT EXISTS projects_fts_au AFTER UPDATE ON projects BEGIN
+      INSERT INTO projects_fts(projects_fts, rowid, title, description, tags)
+      VALUES('delete', old.id, old.title, old.description, coalesce(old.tags, ''));
+      INSERT INTO projects_fts(rowid, title, description, tags)
+      VALUES (new.id, new.title, new.description, coalesce(new.tags, ''));
+    END`,
+    `INSERT INTO projects_fts(projects_fts) VALUES('rebuild')`,
+  ];
+
+  try {
+    for (const statement of statements) {
+      await db.run(sql.raw(statement));
+    }
+    _projectSearchIndexReadyForUrl = databaseUrl;
+    return true;
+  } catch (error) {
+    console.warn("[Database] FTS5 unavailable, using LIKE fallback", { error });
+    _projectSearchIndexUnavailableForUrl = databaseUrl;
+    return false;
+  }
+}
+
 export function resetDbForTests() {
   closeCachedDb();
   _db = null;
   _dbUrl = null;
+  _projectSearchIndexReadyForUrl = null;
+  _projectSearchIndexUnavailableForUrl = null;
 }
 
 // ─── Users ────────────────────────────────────────────────────────────────────
@@ -299,13 +369,22 @@ export async function getProjects(filters?: {
   if (filters?.approvalStatus && filters.approvalStatus !== "todos") {
     conditions.push(eq(projects.approvalStatus, filters.approvalStatus));
   }
-  if (filters?.search) {
-    conditions.push(
-      or(
-        like(projects.title, `%${filters.search}%`),
-        like(projects.description, `%${filters.search}%`)
-      )
-    );
+  const ftsQuery = filters?.search ? buildProjectFtsQuery(filters.search) : null;
+  if (ftsQuery) {
+    if (await ensureProjectSearchIndex(db)) {
+      conditions.push(
+        sql`${projects.id} IN (SELECT rowid FROM projects_fts WHERE projects_fts MATCH ${ftsQuery})`
+      );
+    } else {
+      const likeTerm = `%${filters?.search?.trim().toLowerCase()}%`;
+      conditions.push(
+        or(
+          sql`lower(${projects.title}) LIKE ${likeTerm}`,
+          sql`lower(${projects.description}) LIKE ${likeTerm}`,
+          sql`lower(coalesce(${projects.tags}, '')) LIKE ${likeTerm}`
+        )
+      );
+    }
   }
 
   // Se não estivermos forçando a inclusão de privados/pausados (ex: admin), esconder
@@ -336,7 +415,7 @@ export async function getProjects(filters?: {
     .from(projects)
     .leftJoin(users, eq(projects.ownerId, users.id))
     .where(whereClause)
-    .orderBy(desc(projects.createdAt))
+    .orderBy(desc(projects.createdAt), desc(projects.id))
     .limit(limit)
     .offset(offset);
 

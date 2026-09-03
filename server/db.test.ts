@@ -161,6 +161,41 @@ describe("database foundation", () => {
     ]);
   });
 
+  it("busca projetos normalizando acentos e letras maiúsculas", async () => {
+    const ownerId = await createUser(
+      "professor",
+      "professor.busca@fatec.sp.gov.br"
+    );
+
+    await createProject({
+      title: "Pesquisa em Inovação Acadêmica",
+      description: "Projeto público para testar busca por texto normalizado.",
+      thematicArea: "Educação",
+      approvalStatus: "aprovado",
+      status: "ativo",
+      ownerId,
+      startDate: "2026-01-01",
+      isPublic: true,
+      tags: JSON.stringify(["Edital", "Bolsa"]),
+    });
+
+    await createProject({
+      title: "Robótica para manufatura",
+      description: "Projeto público fora do termo pesquisado.",
+      thematicArea: "Robótica",
+      approvalStatus: "aprovado",
+      status: "ativo",
+      ownerId,
+      startDate: "2026-01-01",
+      isPublic: true,
+    });
+
+    const result = await getProjects({ search: "INOVACAO academica" });
+
+    expect(result.total).toBe(1);
+    expect(result.data[0]?.project.title).toBe("Pesquisa em Inovação Acadêmica");
+  });
+
   it("faz rollback quando aprovar proposta falha no meio do fluxo", async () => {
     const studentId = await createUser("aluno", "aluno@fatec.sp.gov.br");
     const professorId = await createUser(
