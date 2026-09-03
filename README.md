@@ -315,8 +315,11 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 
 ```bash
 pnpm install
+copy .env.example .env
 pnpm dev
 ```
+
+Edite o arquivo `.env` local antes de rodar em produção. O `JWT_SECRET` é obrigatório em produção e precisa ter pelo menos 32 caracteres. O `.env` real nunca deve ser commitado; somente o `.env.example` fica versionado como modelo seguro.
 
 ### Produção
 
@@ -333,6 +336,8 @@ pnpm start
 - `pnpm build`: compila o frontend e empacota o backend.
 - `pnpm start`: executa a aplicação de produção.
 - `pnpm check`: verifica tipos TypeScript.
+- `pnpm lint`: executa a análise estática do código.
+- `pnpm verificar`: executa lint, checagem de tipos e testes.
 - `pnpm format`: formata o código com Prettier.
 - `pnpm test`: executa testes.
 - `pnpm db:push`: gera e aplica migrações Drizzle.
