@@ -6,6 +6,7 @@ import {
   addProjectSkill,
   addTimelineEvent,
   countProjectMembers,
+  createAuditLog,
   createNotification,
   createProject,
   deleteProject,
@@ -109,9 +110,24 @@ export async function submeterProjetoParaAprovacao(
     `Projeto já foi ${project.project.approvalStatus}`
   );
 
-  await updateProject(projectId, {
-    approvalStatus: "pendente_aprovacao",
-    submittedAt: new Date().toISOString(),
+  await withTransaction(async tx => {
+    await updateProject(
+      projectId,
+      {
+        approvalStatus: "pendente_aprovacao",
+        submittedAt: new Date().toISOString(),
+      },
+      tx
+    );
+    await createAuditLog(
+      {
+        entity: "project",
+        entityId: projectId,
+        action: "projeto.submetido",
+        actorId: usuario.id,
+      },
+      tx
+    );
   });
 
   return { success: true, message: "Projeto submetido para aprovação" };
@@ -146,6 +162,16 @@ export async function aprovarProjeto(
         userId: project.project.ownerId,
         title: "Projeto Aprovado",
         message: `O projeto "${project.project.title}" foi aprovado e já pode receber participantes.`,
+      },
+      tx
+    );
+
+    await createAuditLog(
+      {
+        entity: "project",
+        entityId: projectId,
+        action: "projeto.aprovado",
+        actorId: revisor.id,
       },
       tx
     );
@@ -187,6 +213,17 @@ export async function rejeitarProjeto(
       },
       tx
     );
+
+    await createAuditLog(
+      {
+        entity: "project",
+        entityId: projectId,
+        action: "projeto.rejeitado",
+        actorId: revisor.id,
+        payload: JSON.stringify({ reason }),
+      },
+      tx
+    );
   });
 
   return { success: true, message: "Projeto rejeitado" };
@@ -222,6 +259,16 @@ export async function devolverProjetoParaEdicao(
         userId: project.project.ownerId,
         title: "Projeto Retornado para Edição",
         message: `O projeto "${project.project.title}" voltou para rascunho. Ajuste as informações e envie novamente para análise.`,
+      },
+      tx
+    );
+
+    await createAuditLog(
+      {
+        entity: "project",
+        entityId: projectId,
+        action: "projeto.retornado_para_edicao",
+        actorId: usuario.id,
       },
       tx
     );
@@ -301,6 +348,16 @@ export async function criarProjeto(input: CriarProjetoInput, usuario: UsuarioPro
       );
     }
 
+    await createAuditLog(
+      {
+        entity: "project",
+        entityId: createdProjectId,
+        action: "projeto.criado",
+        actorId: usuario.id,
+      },
+      tx
+    );
+
     return createdProjectId;
   });
 
@@ -327,7 +384,20 @@ export async function atualizarProjeto(
 export async function excluirProjeto(projectId: number, usuario: UsuarioProjeto) {
   const project = exigirProjetoEncontrado(await getProjectById(projectId));
   assertCanEditProject(usuario, project.project);
-  await deleteProject(projectId);
+
+  await withTransaction(async tx => {
+    await deleteProject(projectId, tx);
+    await createAuditLog(
+      {
+        entity: "project",
+        entityId: projectId,
+        action: "projeto.excluido",
+        actorId: usuario.id,
+      },
+      tx
+    );
+  });
+
   return { success: true };
 }
 
@@ -455,6 +525,16 @@ export async function assumirOrientacaoProjeto(
       }
 
       await updateProject(projectId, { ownerId: usuario.id }, tx);
+      await createAuditLog(
+        {
+          entity: "project",
+          entityId: projectId,
+          action: "projeto.orientador_alterado",
+          actorId: usuario.id,
+          payload: JSON.stringify({ previousOwnerId, newOwnerId: usuario.id }),
+        },
+        tx
+      );
     });
   }
 

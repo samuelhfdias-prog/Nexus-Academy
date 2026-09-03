@@ -4,17 +4,26 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { projects, studentProjects, users } from "../drizzle/schema";
+import {
+  auditLog,
+  projects,
+  projectTags,
+  studentProjects,
+  tags,
+  users,
+} from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { appRouter } from "./routers";
 import {
   addProjectMember,
   createProject,
   createStudentProject,
+  deleteProject,
   getDashboardStats,
   getDb,
   getProjects,
   resetDbForTests,
+  updateProject,
 } from "./db";
 
 let tempDir = "";
@@ -104,6 +113,8 @@ beforeEach(async () => {
 
   await runMigrationFile("0000_opposite_deadpool.sql");
   await runMigrationFile("0001_integrity.sql");
+  await runMigrationFile("0002_projects_fts.sql");
+  await runMigrationFile("0003_modelo_dados.sql");
   resetDbForTests();
 });
 
@@ -308,5 +319,94 @@ describe("database foundation", () => {
     expect(Number(count)).toBe(0);
     expect(proposal?.status).toBe("pendente_aprovacao");
     expect(proposal?.linkedProjectId).toBeNull();
+  });
+
+  it("mantém projeto excluído fora das leituras públicas sem apagar histórico", async () => {
+    const ownerId = await createUser("professor", "professor.soft@fatec.sp.gov.br");
+    const projectId = await createProject({
+      title: "Projeto para exclusão lógica",
+      description: "Projeto usado para validar preservação de histórico.",
+      thematicArea: "Educação",
+      approvalStatus: "aprovado",
+      status: "ativo",
+      ownerId,
+      startDate: "2026-01-01",
+      isPublic: true,
+    });
+
+    await deleteProject(projectId);
+
+    const visibleProjects = await getProjects({ includePrivate: true });
+    const db = await getDb();
+    const [storedProject] = await db
+      .select()
+      .from(projects)
+      .where(sql`${projects.id} = ${projectId}`)
+      .limit(1);
+
+    expect(visibleProjects.total).toBe(0);
+    expect(storedProject?.deletedAt).toBeTruthy();
+  });
+
+  it("normaliza tags em tabela própria ao criar e atualizar projeto", async () => {
+    const ownerId = await createUser("professor", "professor.tags@fatec.sp.gov.br");
+    const projectId = await createProject({
+      title: "Projeto com tags",
+      description: "Projeto usado para validar tags normalizadas.",
+      thematicArea: "Educação",
+      approvalStatus: "aprovado",
+      status: "ativo",
+      ownerId,
+      startDate: "2026-01-01",
+      isPublic: true,
+      tags: JSON.stringify(["Bolsa", "Inovação"]),
+    });
+
+    await updateProject(projectId, { tags: JSON.stringify(["Evento"]) });
+
+    const db = await getDb();
+    const linkedTags = await db
+      .select({ tag: tags })
+      .from(projectTags)
+      .innerJoin(tags, sql`${projectTags.tagId} = ${tags.id}`)
+      .where(sql`${projectTags.projectId} = ${projectId}`);
+
+    expect(linkedTags.map(row => row.tag.normalizedName)).toEqual(["evento"]);
+  });
+
+  it("registra auditoria quando professor aprova projeto", async () => {
+    const ownerId = await createUser("professor", "professor.auditado@fatec.sp.gov.br");
+    const reviewerId = await createUser(
+      "professor",
+      "professor.auditor@fatec.sp.gov.br"
+    );
+    const db = await getDb();
+    const [projectToApprove] = await db
+      .insert(projects)
+      .values({
+        title: "Projeto auditável",
+        description: "Projeto usado para validar trilha de auditoria.",
+        thematicArea: "Educação",
+        ownerId,
+        startDate: "2026-01-01",
+        approvalStatus: "pendente_aprovacao",
+        status: "ativo",
+        isPublic: true,
+      })
+      .returning({ id: projects.id });
+
+    if (!projectToApprove) {
+      throw new Error("Projeto de auditoria não foi criado");
+    }
+
+    const caller = appRouter.createCaller(createContext(reviewerId, "professor"));
+    await caller.projectApproval.approve({ projectId: projectToApprove.id });
+
+    const records = await db
+      .select()
+      .from(auditLog)
+      .where(sql`${auditLog.entityId} = ${projectToApprove.id}`);
+
+    expect(records.map(record => record.action)).toContain("projeto.aprovado");
   });
 });

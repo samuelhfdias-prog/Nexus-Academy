@@ -39,3 +39,22 @@
 - Criado `docs/ARQUITETURA.md` para registrar escolhas e trade-offs da refatoração.
 - A busca FTS tem criação defensiva em runtime para não quebrar bancos locais antigos, além da migration formal `0002_projects_fts`.
 - Avisos de lint herdados seguem como dívida técnica; a Fase 1 priorizou bugs críticos, não limpeza estética ampla.
+
+## Fase 2
+
+- Projeto reorganizado em `cliente/`, `servidor/` e `compartilhado/`.
+- Rotas tRPC fatiadas em `servidor/rotas/`, mantendo contrato público compatível com o frontend.
+- Serviços de domínio adotados para projetos, propostas, participação, tarefas, competências, perfil, indicadores, notificações e administração.
+- Repositórios expostos por fachadas em `servidor/repositorios/`.
+- Código morto herdado do boilerplate removido.
+- Aliases atualizados para `@cliente`, `@servidor` e `@compartilhado`.
+
+## Fase 3
+
+- Criada a migration `drizzle/0003_modelo_dados.sql`.
+- Datas antigas normalizadas para ISO UTC.
+- `projects`, `student_projects` e `project_tasks` passaram a usar `deletedAt` para exclusão lógica.
+- Criadas as tabelas `tags` e `project_tags` para normalização gradual de tags.
+- Criada a tabela `audit_log` para decisões institucionais.
+- Serviços passaram a registrar auditoria em aprovações, rejeições, mudanças de papel e exclusões.
+- Criado `docs/MODELO_DADOS.md` com diagrama ER em Mermaid.

@@ -6,6 +6,7 @@ import {
 } from "../../_core/policy";
 import {
   addProjectMember,
+  createAuditLog,
   createNotification,
   createProject,
   createStudentProject,
@@ -49,14 +50,31 @@ export async function criarPropostaAluno(
     });
   }
 
-  const studentProjectId = await createStudentProject({
-    title: input.title,
-    description: input.description,
-    thematicArea: input.thematicArea,
-    studentId: aluno.id,
-    tags: input.tags ? JSON.stringify(input.tags) : undefined,
-    suggestedMaxMembers: input.suggestedMaxMembers,
-    status: "rascunho",
+  const studentProjectId = await withTransaction(async tx => {
+    const createdId = await createStudentProject(
+      {
+        title: input.title,
+        description: input.description,
+        thematicArea: input.thematicArea,
+        studentId: aluno.id,
+        tags: input.tags ? JSON.stringify(input.tags) : undefined,
+        suggestedMaxMembers: input.suggestedMaxMembers,
+        status: "rascunho",
+      },
+      tx
+    );
+
+    await createAuditLog(
+      {
+        entity: "student_project",
+        entityId: createdId,
+        action: "proposta.criada",
+        actorId: aluno.id,
+      },
+      tx
+    );
+
+    return createdId;
   });
 
   return {
@@ -97,9 +115,24 @@ export async function submeterPropostaAluno(
     });
   }
 
-  await updateStudentProject(studentProjectId, {
-    status: "pendente_aprovacao",
-    submittedAt: new Date().toISOString(),
+  await withTransaction(async tx => {
+    await updateStudentProject(
+      studentProjectId,
+      {
+        status: "pendente_aprovacao",
+        submittedAt: new Date().toISOString(),
+      },
+      tx
+    );
+    await createAuditLog(
+      {
+        entity: "student_project",
+        entityId: studentProjectId,
+        action: "proposta.submetida",
+        actorId: aluno.id,
+      },
+      tx
+    );
   });
 
   return {
@@ -163,6 +196,17 @@ export async function revisarPropostaAluno(
         },
         tx
       );
+
+      await createAuditLog(
+        {
+          entity: "student_project",
+          entityId: input.studentProjectId,
+          action: "proposta.rejeitada",
+          actorId: revisor.id,
+          payload: JSON.stringify({ rejectionReason: input.rejectionReason }),
+        },
+        tx
+      );
     });
 
     return { success: true, message: "Proposta rejeitada" };
@@ -216,6 +260,17 @@ export async function revisarPropostaAluno(
       tx
     );
 
+    await createAuditLog(
+      {
+        entity: "student_project",
+        entityId: input.studentProjectId,
+        action: "proposta.aprovada",
+        actorId: revisor.id,
+        payload: JSON.stringify({ linkedProjectId: createdProjectId }),
+      },
+      tx
+    );
+
     return createdProjectId;
   });
 
@@ -251,7 +306,19 @@ export async function excluirRascunhoPropostaAluno(
     });
   }
 
-  await deleteStudentProject(studentProjectId);
+  await withTransaction(async tx => {
+    await deleteStudentProject(studentProjectId, tx);
+    await createAuditLog(
+      {
+        entity: "student_project",
+        entityId: studentProjectId,
+        action: "proposta.excluida",
+        actorId: aluno.id,
+      },
+      tx
+    );
+  });
+
   return { success: true };
 }
 

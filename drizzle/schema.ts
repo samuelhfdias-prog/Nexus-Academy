@@ -9,11 +9,11 @@ import { sql } from "drizzle-orm";
 
 const timestampNow = () =>
   text("createdAt")
-    .default(sql`CURRENT_TIMESTAMP`)
+    .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
     .notNull();
 const timestampUpdate = () =>
   text("updatedAt")
-    .default(sql`CURRENT_TIMESTAMP`)
+    .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
     .notNull();
 
 // ─── Users ───────────────────────────────────────────────────────────────────
@@ -45,7 +45,7 @@ export const users = sqliteTable(
     createdAt: timestampNow(),
     updatedAt: timestampUpdate(),
     lastSignedIn: text("lastSignedIn")
-      .default(sql`CURRENT_TIMESTAMP`)
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
       .notNull(),
   },
   t => [
@@ -68,6 +68,24 @@ export const skills = sqliteTable("skills", {
 
 export type Skill = typeof skills.$inferSelect;
 export type InsertSkill = typeof skills.$inferInsert;
+
+// ─── Tags ────────────────────────────────────────────────────────────────────
+export const tags = sqliteTable(
+  "tags",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    normalizedName: text("normalizedName").notNull().unique(),
+    createdAt: timestampNow(),
+  },
+  t => [
+    uniqueIndex("tags_normalized_name_unique").on(t.normalizedName),
+    index("tags_name_idx").on(t.name),
+  ]
+);
+
+export type Tag = typeof tags.$inferSelect;
+export type InsertTag = typeof tags.$inferInsert;
 
 // ─── User Skills ──────────────────────────────────────────────────────────────
 export const userSkills = sqliteTable(
@@ -125,6 +143,7 @@ export const projects = sqliteTable(
     tags: text("tags"), // JSON array stored as text
     maxMembers: integer("maxMembers", { mode: "number" }).default(10),
     isPublic: integer("isPublic", { mode: "boolean" }).default(true).notNull(),
+    deletedAt: text("deletedAt"),
 
     // Approval tracking
     submittedAt: text("submittedAt"), // When submitted for approval
@@ -144,6 +163,12 @@ export const projects = sqliteTable(
     index("projects_approval_idx").on(t.approvalStatus),
     index("projects_area_idx").on(t.thematicArea),
     index("projects_reviewed_by_idx").on(t.reviewedBy),
+    index("projects_lookup_idx").on(
+      t.approvalStatus,
+      t.isPublic,
+      t.status,
+      t.createdAt
+    ),
   ]
 );
 
@@ -192,6 +217,7 @@ export const studentProjects = sqliteTable(
     suggestedMaxMembers: integer("suggestedMaxMembers", {
       mode: "number",
     }).default(5),
+    deletedAt: text("deletedAt"),
 
     createdAt: timestampNow(),
     updatedAt: timestampUpdate(),
@@ -234,6 +260,28 @@ export const projectSkills = sqliteTable(
 export type ProjectSkill = typeof projectSkills.$inferSelect;
 export type InsertProjectSkill = typeof projectSkills.$inferInsert;
 
+// ─── Tags de Projetos ────────────────────────────────────────────────────────
+export const projectTags = sqliteTable(
+  "project_tags",
+  {
+    projectId: integer("projectId", { mode: "number" })
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    tagId: integer("tagId", { mode: "number" })
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+    createdAt: timestampNow(),
+  },
+  t => [
+    index("project_tags_project_idx").on(t.projectId),
+    index("project_tags_tag_idx").on(t.tagId),
+    uniqueIndex("project_tags_project_tag_unique").on(t.projectId, t.tagId),
+  ]
+);
+
+export type ProjectTag = typeof projectTags.$inferSelect;
+export type InsertProjectTag = typeof projectTags.$inferInsert;
+
 // ─── Project Members ──────────────────────────────────────────────────────────
 export const projectMembers = sqliteTable(
   "project_members",
@@ -247,7 +295,7 @@ export const projectMembers = sqliteTable(
       .references(() => users.id, { onDelete: "cascade" }),
     memberRole: text("memberRole").default("membro"),
     joinedAt: text("joinedAt")
-      .default(sql`CURRENT_TIMESTAMP`)
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
       .notNull(),
   },
   t => [
@@ -343,6 +391,30 @@ export const notifications = sqliteTable(
 export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = typeof notifications.$inferInsert;
 
+// ─── Auditoria ───────────────────────────────────────────────────────────────
+export const auditLog = sqliteTable(
+  "audit_log",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    entity: text("entity").notNull(),
+    entityId: integer("entityId", { mode: "number" }),
+    action: text("action").notNull(),
+    actorId: integer("actorId", { mode: "number" }).references(() => users.id, {
+      onDelete: "set null",
+    }),
+    payload: text("payload"),
+    createdAt: timestampNow(),
+  },
+  t => [
+    index("audit_log_entity_idx").on(t.entity, t.entityId),
+    index("audit_log_actor_idx").on(t.actorId),
+    index("audit_log_created_at_idx").on(t.createdAt),
+  ]
+);
+
+export type AuditLog = typeof auditLog.$inferSelect;
+export type InsertAuditLog = typeof auditLog.$inferInsert;
+
 // ─── Project Tasks ────────────────────────────────────────────────────────────
 export const projectTasks = sqliteTable(
   "project_tasks",
@@ -365,6 +437,7 @@ export const projectTasks = sqliteTable(
       .notNull()
       .references(() => users.id),
     dueDate: text("dueDate"),
+    deletedAt: text("deletedAt"),
     createdAt: timestampNow(),
     updatedAt: timestampUpdate(),
   },

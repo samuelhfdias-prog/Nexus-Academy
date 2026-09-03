@@ -13,5 +13,6 @@ export {
   isProjectMember,
   removeProjectMember,
   removeProjectSkill,
+  syncProjectTags,
   updateProject,
 } from "./base";

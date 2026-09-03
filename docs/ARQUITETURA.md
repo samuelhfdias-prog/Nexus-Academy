@@ -74,3 +74,23 @@ Isso reduz regra de negócio dentro das rotas tRPC. As rotas recebem entrada, va
 ### Esquemas compartilhados
 
 Validações Zod foram movidas para `compartilhado/esquemas/projetos.ts`. A validação de propostas de alunos já é usada diretamente pela rota, e os demais contratos ficam prontos para adoção gradual pelo cliente e pelo servidor.
+
+## Decisões da Fase 3
+
+### Datas em ISO UTC
+
+As datas permanecem como texto, mas agora seguem um padrão único ISO-8601 em UTC. A alternativa de converter todas as colunas para `integer` com modo timestamp exigiria reconstruir tabelas já usadas pelo app e traria muito risco para esta fase.
+
+**Troca feita:** abrimos mão do ganho técnico de comparação numérica nativa agora, mas mantemos compatibilidade com o cliente, com o tRPC e com os dados existentes. A migration `0003_modelo_dados` normaliza valores antigos e os repositórios continuam gravando novas datas em ISO.
+
+### Exclusão lógica
+
+Projetos, propostas de aluno e tarefas ganharam `deletedAt`. As leituras principais filtram registros excluídos, enquanto o dado permanece disponível para histórico acadêmico, auditoria e recuperação futura.
+
+### Tags normalizadas
+
+`projects.tags` continua existindo como campo legado usado pela interface atual. Em paralelo, `tags` e `project_tags` guardam a estrutura normalizada, com índice e vínculo por projeto. O repositório sincroniza a tabela normalizada ao criar ou atualizar projeto.
+
+### Auditoria institucional
+
+Foi criada a tabela `audit_log`. Serviços de domínio registram eventos sensíveis como aprovação/rejeição de projetos e propostas, mudança de papel de usuário, troca de orientador e exclusões lógicas.

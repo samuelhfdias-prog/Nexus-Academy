@@ -25,8 +25,8 @@ export const adminRouter = router({
         role: z.enum(["aluno", "professor", "admin"]),
       })
     )
-    .mutation(async ({ input }) => {
-      return alterarPapelUsuarioAdministracao(input.userId, input.role);
+    .mutation(async ({ input, ctx }) => {
+      return alterarPapelUsuarioAdministracao(input.userId, input.role, ctx.user);
     }),
 
   allProjects: adminProcedure

@@ -85,3 +85,22 @@ Data da medição: 2026-09-03.
 - Os serviços de projetos e propostas de aluno foram adotados no fluxo real de aprovação, rejeição, submissão e transformação em projeto oficial.
 - Os esquemas Zod compartilhados em `compartilhado/esquemas/` validam propostas de aluno e revisão professoral com a mesma fonte de verdade.
 - A estrutura em português (`cliente/`, `servidor/`, `compartilhado/`) compila com os aliases `@cliente`, `@servidor` e `@compartilhado`.
+
+## Verificação final da Fase 3
+
+Data da medição: 2026-09-03.
+
+| Comando | Resultado | Observações |
+|---|---|---|
+| `pnpm verificar` | Passou | Executou lint, checagem de tipos e testes em sequência. |
+| `pnpm lint` | Passou | 0 erros e 41 avisos herdados/remanescentes. |
+| `pnpm check` | Passou | TypeScript sem emissão após migration, soft delete, tags e auditoria. |
+| `pnpm test` | Passou | 11 arquivos de teste, 87 testes passando. |
+| `pnpm build` | Passou | Build de produção gerado; aviso de bundle grande permanece para a fase de performance. |
+
+## Regressões cobertas na Fase 3
+
+- Projetos excluídos logicamente deixam de aparecer nas leituras comuns e permanecem preservados no banco com `deletedAt`.
+- Tags de projeto são sincronizadas para `tags` e `project_tags`, mantendo o campo legado para compatibilidade da interface.
+- Aprovação de projeto gera registro em `audit_log`.
+- Testes de banco e fluxos aplicam as migrations `0002_projects_fts.sql` e `0003_modelo_dados.sql`.

@@ -4,6 +4,7 @@ import { assertCanEditProject, canEditProject } from "../../_core/policy";
 import {
   addProjectMember,
   countProjectMembers,
+  createAuditLog,
   createNotification,
   createParticipationRequest,
   deleteParticipationRequest,
@@ -161,6 +162,16 @@ export async function revisarSolicitacaoParticipacao(
         },
         tx
       );
+      await createAuditLog(
+        {
+          entity: "participation_request",
+          entityId: input.id,
+          action: "solicitacao.aprovada",
+          actorId: usuario.id,
+          payload: JSON.stringify({ projectId: input.projectId }),
+        },
+        tx
+      );
     } else {
       await createNotification(
         {
@@ -169,6 +180,19 @@ export async function revisarSolicitacaoParticipacao(
           message:
             `Sua solicitação para participar do projeto "${project.project.title}" foi rejeitada.` +
             (input.reason ? ` Motivo: ${input.reason}` : ""),
+        },
+        tx
+      );
+      await createAuditLog(
+        {
+          entity: "participation_request",
+          entityId: input.id,
+          action: "solicitacao.rejeitada",
+          actorId: usuario.id,
+          payload: JSON.stringify({
+            projectId: input.projectId,
+            reason: input.reason ?? null,
+          }),
         },
         tx
       );
@@ -200,6 +224,18 @@ export async function excluirSolicitacaoParticipacao(
     });
   }
 
-  await deleteParticipationRequest(id);
+  await withTransaction(async tx => {
+    await deleteParticipationRequest(id, tx);
+    await createAuditLog(
+      {
+        entity: "participation_request",
+        entityId: id,
+        action: "solicitacao.excluida",
+        actorId: usuario.id,
+      },
+      tx
+    );
+  });
+
   return { success: true };
 }

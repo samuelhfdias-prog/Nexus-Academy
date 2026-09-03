@@ -85,6 +85,8 @@ beforeEach(async () => {
 
   await runMigrationFile("0000_opposite_deadpool.sql");
   await runMigrationFile("0001_integrity.sql");
+  await runMigrationFile("0002_projects_fts.sql");
+  await runMigrationFile("0003_modelo_dados.sql");
   resetDbForTests();
 });
 

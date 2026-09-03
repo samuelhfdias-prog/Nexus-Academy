@@ -56,6 +56,7 @@ vi.mock("./repositorios", () => ({
   createNotification: vi.fn().mockResolvedValue(1),
   getUserNotifications: vi.fn().mockResolvedValue([]),
   markNotificationsRead: vi.fn().mockResolvedValue(undefined),
+  createAuditLog: vi.fn().mockResolvedValue(1),
   deleteParticipationRequest: vi.fn().mockResolvedValue(undefined),
   getProjectTasks: vi.fn().mockResolvedValue([]),
   getProjectTaskById: vi.fn().mockResolvedValue(null),

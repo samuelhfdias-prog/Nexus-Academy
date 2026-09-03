@@ -1,4 +1,4 @@
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "../../drizzle/schema";
@@ -14,16 +14,20 @@ import {
   InsertStudentProject,
   InsertNotification,
   InsertProjectTask,
+  InsertAuditLog,
   User,
+  auditLog,
   participationRequests,
   notifications,
   projectMembers,
   projectSkills,
+  projectTags,
   projectTimeline,
   projectTasks,
   projects,
   skills,
   studentProjects,
+  tags,
   userSkills,
   users,
 } from "../../drizzle/schema";
@@ -103,6 +107,37 @@ function requireInsertedId(
   return row.id;
 }
 
+function normalizeTagName(name: string) {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
+function parseProjectTagNames(rawTags: string | null | undefined): string[] {
+  if (!rawTags) return [];
+
+  try {
+    const parsed: unknown = JSON.parse(rawTags);
+    if (Array.isArray(parsed)) {
+      return parsed
+        .filter((tag): tag is string => typeof tag === "string")
+        .map(tag => tag.trim())
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+  } catch {
+    // Campo legado: aceita lista separada por vírgula quando não vier como JSON.
+  }
+
+  return rawTags
+    .split(",")
+    .map(tag => tag.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+}
+
 function buildProjectFtsQuery(search: string): string | null {
   const terms = search
     .normalize("NFD")
@@ -175,6 +210,53 @@ export function resetDbForTests() {
   _dbUrl = null;
   _projectSearchIndexReadyForUrl = null;
   _projectSearchIndexUnavailableForUrl = null;
+}
+
+export async function syncProjectTags(
+  projectId: number,
+  tagNames: string[],
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  const uniqueTags = Array.from(
+    new Map(tagNames.map(tag => [normalizeTagName(tag), tag.trim()])).entries()
+  ).filter(([normalizedName]) => normalizedName.length > 0);
+
+  await db.delete(projectTags).where(eq(projectTags.projectId, projectId));
+
+  for (const [normalizedName, name] of uniqueTags) {
+    await db
+      .insert(tags)
+      .values({ name, normalizedName })
+      .onConflictDoNothing({ target: tags.normalizedName });
+
+    const [savedTag] = await db
+      .select({ id: tags.id })
+      .from(tags)
+      .where(eq(tags.normalizedName, normalizedName))
+      .limit(1);
+
+    if (savedTag) {
+      await db
+        .insert(projectTags)
+        .values({ projectId, tagId: savedTag.id })
+        .onConflictDoNothing({
+          target: [projectTags.projectId, projectTags.tagId],
+        });
+    }
+  }
+}
+
+export async function createAuditLog(
+  data: InsertAuditLog,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  const [created] = await db
+    .insert(auditLog)
+    .values(data)
+    .returning({ id: auditLog.id });
+  return requireInsertedId(created, "audit log");
 }
 
 // ─── Users ────────────────────────────────────────────────────────────────────
@@ -268,9 +350,10 @@ export async function getAllUsers(page = 1, limit = 20) {
 
 export async function updateUserRole(
   id: number,
-  role: "aluno" | "professor" | "admin"
+  role: "aluno" | "professor" | "admin",
+  executor?: DbExecutor
 ) {
-  const db = await getDb();
+  const db = await getExecutor(executor);
   await db
     .update(users)
     .set({ role, updatedAt: new Date().toISOString() })
@@ -359,7 +442,7 @@ export async function getProjects(filters?: {
   const limit = filters?.limit ?? 12;
   const offset = (page - 1) * limit;
 
-  const conditions = [];
+  const conditions = [isNull(projects.deletedAt)];
   if (filters?.status && filters.status !== "todos") {
     conditions.push(
       eq(projects.status, filters.status as "ativo" | "concluido" | "em_pausa")
@@ -384,7 +467,7 @@ export async function getProjects(filters?: {
           sql`lower(${projects.title}) LIKE ${likeTerm}`,
           sql`lower(${projects.description}) LIKE ${likeTerm}`,
           sql`lower(coalesce(${projects.tags}, '')) LIKE ${likeTerm}`
-        )
+        ) ?? sql`1 = 1`
       );
     }
   }
@@ -396,12 +479,13 @@ export async function getProjects(filters?: {
     // Se não filtrar por status específico que mostre pausados, oculta pausados
     if (filters?.status !== "em_pausa") {
       conditions.push(
-        or(eq(projects.status, "ativo"), eq(projects.status, "concluido"))
+        or(eq(projects.status, "ativo"), eq(projects.status, "concluido")) ??
+          sql`1 = 1`
       );
     }
   }
 
-  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+  const whereClause = and(...conditions) ?? isNull(projects.deletedAt);
 
   const data = await db
     .select({
@@ -443,7 +527,7 @@ export async function getProjectById(id: number) {
     })
     .from(projects)
     .leftJoin(users, eq(projects.ownerId, users.id))
-    .where(eq(projects.id, id))
+    .where(and(eq(projects.id, id), isNull(projects.deletedAt)))
     .limit(1);
   return result[0] ?? null;
 }
@@ -457,7 +541,13 @@ export async function createProject(
     .insert(projects)
     .values(data)
     .returning({ id: projects.id });
-  return requireInsertedId(created, "project");
+  const projectId = requireInsertedId(created, "project");
+
+  if (data.tags !== undefined) {
+    await syncProjectTags(projectId, parseProjectTagNames(data.tags), db);
+  }
+
+  return projectId;
 }
 
 export async function updateProject(
@@ -470,11 +560,18 @@ export async function updateProject(
     .update(projects)
     .set({ ...data, updatedAt: new Date().toISOString() })
     .where(eq(projects.id, id));
+
+  if (data.tags !== undefined) {
+    await syncProjectTags(id, parseProjectTagNames(data.tags), db);
+  }
 }
 
-export async function deleteProject(id: number) {
-  const db = await getDb();
-  await db.delete(projects).where(eq(projects.id, id));
+export async function deleteProject(id: number, executor?: DbExecutor) {
+  const db = await getExecutor(executor);
+  await db
+    .update(projects)
+    .set({ deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
+    .where(eq(projects.id, id));
 }
 
 export async function getProjectMembers(projectId: number) {
@@ -625,7 +722,9 @@ export async function getUserParticipationRequests(userId: number) {
     })
     .from(participationRequests)
     .innerJoin(projects, eq(participationRequests.projectId, projects.id))
-    .where(eq(participationRequests.userId, userId))
+    .where(
+      and(eq(participationRequests.userId, userId), isNull(projects.deletedAt))
+    )
     .orderBy(desc(participationRequests.createdAt));
 }
 
@@ -640,7 +739,9 @@ export async function getAllPendingRequests() {
     .from(participationRequests)
     .innerJoin(users, eq(participationRequests.userId, users.id))
     .innerJoin(projects, eq(participationRequests.projectId, projects.id))
-    .where(eq(participationRequests.status, "pendente"))
+    .where(
+      and(eq(participationRequests.status, "pendente"), isNull(projects.deletedAt))
+    )
     .orderBy(desc(participationRequests.createdAt));
 }
 
@@ -745,7 +846,7 @@ export async function getProjectTasks(projectId: number) {
       .leftJoin(users, eq(projectTasks.assignedTo, users.id))
       // We can just join twice or query separately. Since drizzle handles it:
       // Actually we only need assignee mostly. Let's just join assignee.
-      .where(eq(projectTasks.projectId, projectId))
+      .where(and(eq(projectTasks.projectId, projectId), isNull(projectTasks.deletedAt)))
       .orderBy(desc(projectTasks.createdAt))
   );
 }
@@ -755,7 +856,7 @@ export async function getProjectTaskById(id: number) {
   const result = await db
     .select({ task: projectTasks })
     .from(projectTasks)
-    .where(eq(projectTasks.id, id))
+    .where(and(eq(projectTasks.id, id), isNull(projectTasks.deletedAt)))
     .limit(1);
   return result[0]?.task ?? null;
 }
@@ -783,9 +884,12 @@ export async function updateProjectTask(
     .where(eq(projectTasks.id, id));
 }
 
-export async function deleteProjectTask(id: number) {
-  const db = await getDb();
-  await db.delete(projectTasks).where(eq(projectTasks.id, id));
+export async function deleteProjectTask(id: number, executor?: DbExecutor) {
+  const db = await getExecutor(executor);
+  await db
+    .update(projectTasks)
+    .set({ deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
+    .where(eq(projectTasks.id, id));
 }
 
 // ─── Dashboard Stats ──────────────────────────────────────────────────────────
@@ -794,6 +898,7 @@ type DashboardScopeUser = Pick<User, "id" | "role">;
 
 function publicDashboardProjectCondition() {
   return and(
+    isNull(projects.deletedAt),
     eq(projects.isPublic, true),
     eq(projects.approvalStatus, "aprovado"),
     or(eq(projects.status, "ativo"), eq(projects.status, "concluido"))
@@ -802,7 +907,7 @@ function publicDashboardProjectCondition() {
 
 function dashboardProjectScope(user: DashboardScopeUser) {
   if (user.role === "admin") {
-    return undefined;
+    return isNull(projects.deletedAt);
   }
 
   const publicProjects = publicDashboardProjectCondition();
@@ -893,14 +998,14 @@ export async function getUserProjects(userId: number) {
   const owned = await db
     .select({ project: projects })
     .from(projects)
-    .where(eq(projects.ownerId, userId))
+    .where(and(eq(projects.ownerId, userId), isNull(projects.deletedAt)))
     .orderBy(desc(projects.createdAt));
 
   const memberOf = await db
     .select({ project: projects })
     .from(projectMembers)
     .innerJoin(projects, eq(projectMembers.projectId, projects.id))
-    .where(eq(projectMembers.userId, userId))
+    .where(and(eq(projectMembers.userId, userId), isNull(projects.deletedAt)))
     .orderBy(desc(projects.createdAt));
 
   return {
@@ -937,7 +1042,7 @@ export async function getStudentProjectById(id: number) {
     })
     .from(studentProjects)
     .leftJoin(users, eq(studentProjects.studentId, users.id))
-    .where(eq(studentProjects.id, id))
+    .where(and(eq(studentProjects.id, id), isNull(studentProjects.deletedAt)))
     .limit(1);
   return result[0] ?? null;
 }
@@ -947,7 +1052,7 @@ export async function getStudentProjectsByStudent(studentId: number) {
   return db
     .select({ project: studentProjects })
     .from(studentProjects)
-    .where(eq(studentProjects.studentId, studentId))
+    .where(and(eq(studentProjects.studentId, studentId), isNull(studentProjects.deletedAt)))
     .orderBy(desc(studentProjects.createdAt));
 }
 
@@ -962,7 +1067,7 @@ export async function getStudentProjectsByStatus(
     })
     .from(studentProjects)
     .leftJoin(users, eq(studentProjects.studentId, users.id))
-    .where(eq(studentProjects.status, status))
+    .where(and(eq(studentProjects.status, status), isNull(studentProjects.deletedAt)))
     .orderBy(desc(studentProjects.createdAt));
 }
 
@@ -975,7 +1080,12 @@ export async function getPendingStudentProjects() {
     })
     .from(studentProjects)
     .leftJoin(users, eq(studentProjects.studentId, users.id))
-    .where(eq(studentProjects.status, "pendente_aprovacao"))
+    .where(
+      and(
+        eq(studentProjects.status, "pendente_aprovacao"),
+        isNull(studentProjects.deletedAt)
+      )
+    )
     .orderBy(desc(studentProjects.createdAt));
 }
 
@@ -991,9 +1101,12 @@ export async function updateStudentProject(
     .where(eq(studentProjects.id, id));
 }
 
-export async function deleteStudentProject(id: number) {
-  const db = await getDb();
-  await db.delete(studentProjects).where(eq(studentProjects.id, id));
+export async function deleteStudentProject(id: number, executor?: DbExecutor) {
+  const db = await getExecutor(executor);
+  await db
+    .update(studentProjects)
+    .set({ deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
+    .where(eq(studentProjects.id, id));
 }
 
 // ─── Notifications ────────────────────────────────────────────────────────────

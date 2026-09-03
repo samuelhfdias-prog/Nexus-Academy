@@ -49,7 +49,7 @@ Este projeto foi desenvolvido para:
 
 ## Aprimoramentos para Apresentação
 
-Esta versão consolida as **Fases 0, 1 e 2**, combinando fundação técnica, segurança e reorganização arquitetural para facilitar a apresentação ao professor responsável.
+Esta versão consolida as **Fases 0, 1, 2 e 3**, combinando fundação técnica, segurança, reorganização arquitetural e fortalecimento do modelo de dados para facilitar a apresentação ao professor responsável.
 
 Melhorias entregues:
 
@@ -67,7 +67,10 @@ Melhorias entregues:
 - rotas tRPC separadas por domínio em `servidor/rotas/`;
 - acesso ao banco agrupado em `servidor/repositorios/`;
 - validações Zod movidas para `compartilhado/esquemas/`;
-- serviços de projetos e propostas adotados em `servidor/dominio/`, removendo código de exemplo e concentrando regras de negócio.
+- serviços de projetos e propostas adotados em `servidor/dominio/`, removendo código de exemplo e concentrando regras de negócio;
+- migration `0003_modelo_dados` adiciona `deletedAt`, auditoria institucional e tags normalizadas;
+- datas antigas são normalizadas para ISO UTC, preservando compatibilidade com o frontend;
+- aprovações, rejeições, mudanças de papel e exclusões passam a gerar trilha de auditoria.
 
 Resultado: o projeto fica mais defensável para apresentação porque deixa claro que a plataforma não é apenas uma tela bonita; ela protege consistência, permissões e histórico de dados desde a base.
 
@@ -122,6 +125,7 @@ nexus_academic/
 ├── drizzle/                    # Schema e migrations versionadas do banco
 ├── servidor/                   # Backend Express e tRPC
 ├── compartilhado/              # Constantes, tipos e validações compartilhadas
+├── docs/                       # Arquitetura, convenções, testes, melhorias e modelo de dados
 ├── APRESENTACAO_PROFESSOR.md   # Roteiro curto para defesa do projeto
 ├── package.json                # Scripts e dependências
 ├── tsconfig.json               # Configuração TypeScript
@@ -189,6 +193,15 @@ Define o modelo de dados do banco.
   - impede cadastros repetidos de competências, membros e solicitações pendentes.
   - garante unicidade de e-mails preenchidos.
 
+- `drizzle/0002_projects_fts.sql`
+  - cria busca FTS5 para projetos, incluindo título, descrição e tags.
+
+- `drizzle/0003_modelo_dados.sql`
+  - adiciona exclusão lógica em projetos, propostas e tarefas.
+  - cria `tags`, `project_tags` e `audit_log`.
+  - normaliza datas legadas para ISO UTC.
+  - recria os gatilhos de FTS respeitando projetos excluídos logicamente.
+
 O esquema inclui tabelas para:
 
 - usuários (`users`);
@@ -196,12 +209,14 @@ O esquema inclui tabelas para:
 - competências de usuário (`user_skills`);
 - projetos de professores (`projects`);
 - propostas de alunos (`student_projects`);
+- tags normalizadas (`tags`, `project_tags`);
 - demandas de projeto (`project_skills`);
 - membros de projeto (`project_members`);
 - solicitações de participação (`participation_requests`);
 - eventos de cronograma (`project_timeline`);
 - notificações (`notifications`);
-- tarefas de projeto (`project_tasks`).
+- tarefas de projeto (`project_tasks`);
+- auditoria institucional (`audit_log`).
 
 ### `servidor/`
 
@@ -244,9 +259,10 @@ Contém o backend e a API.
 
 - `servidor/repositorios/`
   - concentra o acesso ao banco de dados usando Drizzle.
-  - agrupa consultas por domínio: usuários, projetos, competências, propostas, solicitações, tarefas, indicadores e notificações.
+  - agrupa consultas por domínio: usuários, projetos, competências, propostas, solicitações, tarefas, indicadores, notificações e auditoria.
   - lança erro quando o banco não está disponível.
   - oferece helper de transação para fluxos multi-tabela.
+  - sincroniza tags legadas de projeto com as tabelas normalizadas.
 
 - `servidor/dominio/`
   - concentra regras de negócio que antes estavam misturadas às rotas.
@@ -268,7 +284,7 @@ Contém o backend e a API.
 
 - `servidor/db.test.ts`
   - testes de fundação com SQLite temporário.
-  - valida falha explícita de banco, filtro público de aprovação e rollback transacional.
+  - valida falha explícita de banco, filtro público de aprovação, rollback transacional, exclusão lógica, tags normalizadas e auditoria.
 
 ### `compartilhado/`
 
@@ -316,6 +332,13 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 
 - `compartilhado/const.ts` mantém listas comuns entre frontend e backend.
 - Isso evita divergências entre valores permitidos e validação.
+
+### Modelo de Dados
+
+- `docs/MODELO_DADOS.md` descreve o modelo relacional final da Fase 3.
+- `deletedAt` preserva histórico acadêmico sem exibir registros removidos nas leituras comuns.
+- `audit_log` registra decisões sensíveis para rastreabilidade institucional.
+- `tags` e `project_tags` preparam filtros reais por tag sem quebrar o campo legado usado pela interface atual.
 
 ---
 

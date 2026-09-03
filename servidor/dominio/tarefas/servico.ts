@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import type { UserRole } from "../../../compartilhado/tipos/projetos";
 import { canEditProject } from "../../_core/policy";
 import {
+  createAuditLog,
   createNotification,
   createProjectTask,
   deleteProjectTask,
@@ -140,6 +141,19 @@ export async function excluirTarefaProjeto(id: number, usuario: UsuarioTarefa) {
     });
   }
 
-  await deleteProjectTask(id);
+  await withTransaction(async tx => {
+    await deleteProjectTask(id, tx);
+    await createAuditLog(
+      {
+        entity: "project_task",
+        entityId: id,
+        action: "tarefa.excluida",
+        actorId: usuario.id,
+        payload: JSON.stringify({ projectId: task.projectId }),
+      },
+      tx
+    );
+  });
+
   return { success: true };
 }
