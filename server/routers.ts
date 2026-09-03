@@ -940,7 +940,7 @@ const skillsRouter = router({
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 const dashboardRouter = router({
-  stats: protectedProcedure.query(async () => getDashboardStats()),
+  stats: protectedProcedure.query(async ({ ctx }) => getDashboardStats(ctx.user)),
 });
 
 // ─── Profile ──────────────────────────────────────────────────────────────────

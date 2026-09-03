@@ -14,6 +14,7 @@ import {
   InsertStudentProject,
   InsertNotification,
   InsertProjectTask,
+  User,
   participationRequests,
   notifications,
   projectMembers,
@@ -788,19 +789,64 @@ export async function deleteProjectTask(id: number) {
 
 // ─── Dashboard Stats ──────────────────────────────────────────────────────────
 
-export async function getDashboardStats() {
+type DashboardScopeUser = Pick<User, "id" | "role">;
+
+function publicDashboardProjectCondition() {
+  return and(
+    eq(projects.isPublic, true),
+    eq(projects.approvalStatus, "aprovado"),
+    or(eq(projects.status, "ativo"), eq(projects.status, "concluido"))
+  );
+}
+
+function dashboardProjectScope(user: DashboardScopeUser) {
+  if (user.role === "admin") {
+    return undefined;
+  }
+
+  const publicProjects = publicDashboardProjectCondition();
+
+  if (user.role === "professor") {
+    return or(publicProjects, eq(projects.ownerId, user.id));
+  }
+
+  return or(
+    publicProjects,
+    eq(projects.ownerId, user.id),
+    sql`${projects.id} IN (
+      SELECT ${projectMembers.projectId}
+      FROM ${projectMembers}
+      WHERE ${projectMembers.userId} = ${user.id}
+    )`
+  );
+}
+
+export async function getDashboardStats(user: DashboardScopeUser) {
   const db = await getDb();
+  const projectScope = dashboardProjectScope(user);
 
   const [totalProjects] = await db
     .select({ count: sql<number>`count(*)` })
-    .from(projects);
+    .from(projects)
+    .where(projectScope);
   const [activeProjects] = await db
     .select({ count: sql<number>`count(*)` })
     .from(projects)
-    .where(eq(projects.status, "ativo"));
-  const [totalMembers] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(users);
+    .where(
+      projectScope
+        ? and(projectScope, eq(projects.status, "ativo"))
+        : eq(projects.status, "ativo")
+    );
+  const [totalMembers] =
+    user.role === "admin"
+      ? await db.select({ count: sql<number>`count(*)` }).from(users)
+      : await db
+          .select({
+            count: sql<number>`count(distinct ${projectMembers.userId})`,
+          })
+          .from(projectMembers)
+          .innerJoin(projects, eq(projectMembers.projectId, projects.id))
+          .where(projectScope);
   const [totalSkills] = await db
     .select({ count: sql<number>`count(*)` })
     .from(skills);
@@ -808,12 +854,14 @@ export async function getDashboardStats() {
   const byArea = await db
     .select({ area: projects.thematicArea, count: sql<number>`count(*)` })
     .from(projects)
+    .where(projectScope)
     .groupBy(projects.thematicArea)
     .orderBy(desc(sql<number>`count(*)`));
 
   const byStatus = await db
     .select({ status: projects.status, count: sql<number>`count(*)` })
     .from(projects)
+    .where(projectScope)
     .groupBy(projects.status);
 
   const recentProjects = await db
@@ -823,6 +871,7 @@ export async function getDashboardStats() {
     })
     .from(projects)
     .leftJoin(users, eq(projects.ownerId, users.id))
+    .where(projectScope)
     .orderBy(desc(projects.createdAt))
     .limit(5);
 

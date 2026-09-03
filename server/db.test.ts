@@ -8,8 +8,10 @@ import { projects, studentProjects, users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { appRouter } from "./routers";
 import {
+  addProjectMember,
   createProject,
   createStudentProject,
+  getDashboardStats,
   getDb,
   getProjects,
   resetDbForTests,
@@ -194,6 +196,64 @@ describe("database foundation", () => {
 
     expect(result.total).toBe(1);
     expect(result.data[0]?.project.title).toBe("Pesquisa em Inovação Acadêmica");
+  });
+
+  it("segmenta métricas do dashboard por papel do usuário", async () => {
+    const alunoId = await createUser("aluno", "aluno.dashboard@fatec.sp.gov.br");
+    const professorId = await createUser(
+      "professor",
+      "professor.dashboard@fatec.sp.gov.br"
+    );
+    const adminId = await createUser("admin", "admin.dashboard@fatec.sp.gov.br");
+
+    await createProject({
+      title: "Projeto público aprovado",
+      description: "Projeto público visível para todos os usuários.",
+      thematicArea: "Educação",
+      approvalStatus: "aprovado",
+      status: "ativo",
+      ownerId: professorId,
+      startDate: "2026-01-01",
+      isPublic: true,
+    });
+
+    const privateProjectId = await createProject({
+      title: "Projeto privado com aluno",
+      description: "Projeto privado visível para membro participante.",
+      thematicArea: "Saúde",
+      approvalStatus: "aprovado",
+      status: "ativo",
+      ownerId: professorId,
+      startDate: "2026-01-01",
+      isPublic: false,
+    });
+
+    await createProject({
+      title: "Projeto rejeitado do professor",
+      description: "Projeto administrativo que só deve entrar no escopo do dono e admin.",
+      thematicArea: "Robótica",
+      approvalStatus: "rejeitado",
+      status: "ativo",
+      ownerId: professorId,
+      startDate: "2026-01-01",
+      isPublic: false,
+    });
+
+    await addProjectMember({
+      projectId: privateProjectId,
+      userId: alunoId,
+    });
+
+    const alunoStats = await getDashboardStats({ id: alunoId, role: "aluno" });
+    const professorStats = await getDashboardStats({
+      id: professorId,
+      role: "professor",
+    });
+    const adminStats = await getDashboardStats({ id: adminId, role: "admin" });
+
+    expect(alunoStats.totalProjects).toBe(2);
+    expect(professorStats.totalProjects).toBe(3);
+    expect(adminStats.totalProjects).toBe(3);
   });
 
   it("faz rollback quando aprovar proposta falha no meio do fluxo", async () => {
