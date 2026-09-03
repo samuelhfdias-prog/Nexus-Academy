@@ -47,9 +47,12 @@ export function ThemeProvider({
         setTheme(prev => (prev === "light" ? "dark" : "light"));
       }
     : undefined;
+  const value: ThemeContextType = toggleTheme
+    ? { theme, toggleTheme, switchable }
+    : { theme, switchable };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, switchable }}>
+    <ThemeContext.Provider value={value}>
       {children}
     </ThemeContext.Provider>
   );

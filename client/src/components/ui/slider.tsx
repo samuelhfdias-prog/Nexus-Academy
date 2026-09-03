@@ -11,6 +11,10 @@ function Slider({
   max = 100,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root>) {
+  const valueProps = {
+    ...(defaultValue === undefined ? {} : { defaultValue }),
+    ...(value === undefined ? {} : { value }),
+  };
   const _values = React.useMemo(
     () =>
       Array.isArray(value)
@@ -24,8 +28,7 @@ function Slider({
   return (
     <SliderPrimitive.Root
       data-slot="slider"
-      defaultValue={defaultValue}
-      value={value}
+      {...valueProps}
       min={min}
       max={max}
       className={cn(

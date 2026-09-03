@@ -233,7 +233,13 @@ const projectsRouter = router({
         .optional()
     )
     .query(async ({ input }) => {
-      return getProjects(input);
+      const filters: Parameters<typeof getProjects>[0] = {};
+      if (input?.status !== undefined) filters.status = input.status;
+      if (input?.thematicArea !== undefined) filters.thematicArea = input.thematicArea;
+      if (input?.search !== undefined) filters.search = input.search;
+      if (input?.page !== undefined) filters.page = input.page;
+      if (input?.limit !== undefined) filters.limit = input.limit;
+      return getProjects(filters);
     }),
 
   byId: publicProcedure

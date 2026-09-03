@@ -127,7 +127,7 @@ export default function Projects() {
   }, [location]);
 
   const activeOpportunity =
-    OPPORTUNITIES.find((item) => item.value === selectedOpportunity) ?? OPPORTUNITIES[3];
+    OPPORTUNITIES.find((item) => item.value === selectedOpportunity) ?? OPPORTUNITIES[3]!;
   const ActiveOpportunityIcon = activeOpportunity.icon;
 
   const selectOpportunity = (value: string) => {

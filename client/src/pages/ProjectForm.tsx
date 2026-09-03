@@ -19,7 +19,7 @@ import { THEMATIC_AREAS } from "@shared/const";
 export default function ProjectForm() {
   const params = useParams<{ id: string }>();
   const isEdit = !!params.id;
-  const projectId = isEdit ? parseInt(params.id!) : undefined;
+  const projectId = isEdit && params.id ? Number.parseInt(params.id, 10) : undefined;
   const [, navigate] = useLocation();
   const { user, isAuthenticated } = useAuth();
 
@@ -27,7 +27,7 @@ export default function ProjectForm() {
   const [description, setDescription] = useState("");
   const [thematicArea, setThematicArea] = useState("");
   const [status, setStatus] = useState<"ativo" | "concluido" | "em_pausa">("ativo");
-  const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]);
+  const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0] ?? "");
   const [endDate, setEndDate] = useState("");
   const [maxMembers, setMaxMembers] = useState(10);
   const [isPublic, setIsPublic] = useState(true);
@@ -46,8 +46,8 @@ export default function ProjectForm() {
       setDescription(p.description);
       setThematicArea(p.thematicArea);
       setStatus(p.status);
-      setStartDate(new Date(p.startDate).toISOString().split("T")[0]);
-      if (p.endDate) setEndDate(new Date(p.endDate).toISOString().split("T")[0]);
+      setStartDate(new Date(p.startDate).toISOString().split("T")[0] ?? "");
+      if (p.endDate) setEndDate(new Date(p.endDate).toISOString().split("T")[0] ?? "");
       setMaxMembers(p.maxMembers ?? 10);
       setIsPublic(p.isPublic);
       if (p.tags) setTags(JSON.parse(p.tags));
@@ -108,9 +108,10 @@ export default function ProjectForm() {
     e.preventDefault();
     const payload = {
       title, description, thematicArea, status,
-      startDate, endDate: endDate || undefined,
+      startDate,
       maxMembers, isPublic,
-      tags: tags.length > 0 ? JSON.stringify(tags) : undefined,
+      ...(endDate ? { endDate } : {}),
+      ...(tags.length > 0 ? { tags: JSON.stringify(tags) } : {}),
     };
     if (isEdit && projectId) {
       updateMutation.mutate({ id: projectId, ...payload });

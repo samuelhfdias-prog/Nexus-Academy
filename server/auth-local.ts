@@ -187,7 +187,7 @@ export function validatePasswordStrength(password: string): PasswordValidation {
   }
 
   // ── Critério 5: Caractere especial ──
-  if (!/[!@#$%^&*()\-_=+\[\]{};':"\\|,.<>/?`~]/.test(password)) {
+  if (!/[!@#$%^&*()_=+\[\]{};':"\\|,.<>/?`~-]/.test(password)) {
     errors.push(
       "A senha deve conter pelo menos um caractere especial (!@#$%^&*...)"
     );

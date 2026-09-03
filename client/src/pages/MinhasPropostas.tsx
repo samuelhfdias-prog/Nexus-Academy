@@ -73,7 +73,7 @@ interface ProposalRowProps {
 
 function ProposalRow({ proposal, onSubmit, onDelete, isLoading }: ProposalRowProps) {
   const p = proposal.project;
-  const statusConf = STATUS_CONFIG[p.status] ?? STATUS_CONFIG.rascunho;
+  const statusConf = STATUS_CONFIG[p.status] ?? STATUS_CONFIG.rascunho!;
   const StatusIcon = statusConf.Icon;
 
   return (

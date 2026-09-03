@@ -188,10 +188,10 @@ export async function getAllUsers(page = 1, limit = 20) {
     .orderBy(desc(users.createdAt))
     .limit(limit)
     .offset(offset);
-  const [{ count }] = await db
+  const [total] = await db
     .select({ count: sql<number>`count(*)` })
     .from(users);
-  return { data, total: Number(count) };
+  return { data, total: Number(total?.count ?? 0) };
 }
 
 export async function updateUserRole(
@@ -252,7 +252,7 @@ export async function addUserSkill(data: InsertUserSkill) {
     await db
       .update(userSkills)
       .set({ level: data.level })
-      .where(eq(userSkills.id, existing[0].id));
+      .where(eq(userSkills.id, existing[0]!.id));
   } else {
     await db.insert(userSkills).values(data);
   }
@@ -340,12 +340,12 @@ export async function getProjects(filters?: {
     .limit(limit)
     .offset(offset);
 
-  const [{ count }] = await db
+  const [total] = await db
     .select({ count: sql<number>`count(*)` })
     .from(projects)
     .where(whereClause);
 
-  return { data, total: Number(count) };
+  return { data, total: Number(total?.count ?? 0) };
 }
 
 export async function getProjectById(id: number) {
@@ -735,10 +735,10 @@ export async function getDashboardStats() {
     .limit(5);
 
   return {
-    totalProjects: Number(totalProjects.count),
-    activeProjects: Number(activeProjects.count),
-    totalMembers: Number(totalMembers.count),
-    totalSkills: Number(totalSkills.count),
+    totalProjects: Number(totalProjects?.count ?? 0),
+    activeProjects: Number(activeProjects?.count ?? 0),
+    totalMembers: Number(totalMembers?.count ?? 0),
+    totalSkills: Number(totalSkills?.count ?? 0),
     byArea: byArea.map(r => ({ area: r.area, count: Number(r.count) })),
     byStatus: byStatus.map(r => ({ status: r.status, count: Number(r.count) })),
     recentProjects,

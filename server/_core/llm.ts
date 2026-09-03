@@ -155,11 +155,12 @@ const normalizeMessage = (message: Message) => {
   const contentParts = ensureArray(message.content).map(normalizeContentPart);
 
   // If there's only text content, collapse to a single string for compatibility
-  if (contentParts.length === 1 && contentParts[0].type === "text") {
+  const firstContentPart = contentParts[0];
+  if (contentParts.length === 1 && firstContentPart?.type === "text") {
     return {
       role,
       name,
-      content: contentParts[0].text,
+      content: firstContentPart.text,
     };
   }
 
@@ -193,9 +194,16 @@ const normalizeToolChoice = (
       );
     }
 
+    const [tool] = tools;
+    if (!tool) {
+      throw new Error(
+        "tool_choice 'required' was provided but no tools were configured"
+      );
+    }
+
     return {
       type: "function",
-      function: { name: tools[0].function.name },
+      function: { name: tool.function.name },
     };
   }
 
@@ -301,12 +309,12 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     "budget_tokens": 128
   }
 
-  const normalizedResponseFormat = normalizeResponseFormat({
-    responseFormat,
-    response_format,
-    outputSchema,
-    output_schema,
-  });
+  const responseFormatInput: Parameters<typeof normalizeResponseFormat>[0] = {};
+  if (responseFormat) responseFormatInput.responseFormat = responseFormat;
+  if (response_format) responseFormatInput.response_format = response_format;
+  if (outputSchema) responseFormatInput.outputSchema = outputSchema;
+  if (output_schema) responseFormatInput.output_schema = output_schema;
+  const normalizedResponseFormat = normalizeResponseFormat(responseFormatInput);
 
   if (normalizedResponseFormat) {
     payload.response_format = normalizedResponseFormat;

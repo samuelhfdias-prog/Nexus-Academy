@@ -71,13 +71,18 @@ export async function makeRequest<T = unknown>(
     }
   });
 
-  const response = await fetch(url.toString(), {
+  const requestInit: RequestInit = {
     method: options.method || "GET",
     headers: {
       "Content-Type": "application/json",
     },
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  });
+  };
+
+  if (options.body) {
+    requestInit.body = JSON.stringify(options.body);
+  }
+
+  const response = await fetch(url.toString(), requestInit);
 
   if (!response.ok) {
     const errorText = await response.text();
@@ -313,7 +318,6 @@ export type RoadsResult = {
  * Output: Image URL (not JSON) - use directly in <img src={url} />
  * Note: Construct URL manually with getMapsConfig() for auth
  */
-
 
 
 

@@ -509,7 +509,7 @@ export default function ComponentsShowcase() {
                                   : "00:00"
                               }
                               onChange={e => {
-                                const [hours, minutes] =
+                                const [hours = "0", minutes = "0"] =
                                   e.target.value.split(":");
                                 const newDate = datePickerDate
                                   ? new Date(datePickerDate)

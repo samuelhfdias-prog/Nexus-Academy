@@ -25,7 +25,10 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { StudentProjectReviewDialog } from "@/components/projects/StudentProjectReviewDialog";
+import {
+  StudentProjectReviewDialog,
+  type StudentProjectReviewDialogProps,
+} from "@/components/projects/StudentProjectReviewDialog";
 
 // ─── Student Proposal Card ────────────────────────────────────────────────────
 
@@ -58,6 +61,17 @@ function ProposalCard({ proposal, onReviewComplete }: ProposalCardProps) {
   const daysSince = submittedDate
     ? Math.floor((Date.now() - submittedDate.getTime()) / (1000 * 60 * 60 * 24))
     : 0;
+  const dialogProposal: StudentProjectReviewDialogProps["proposal"] = {
+    id: proposal.project.id,
+    title: proposal.project.title,
+    description: proposal.project.description,
+    thematicArea: proposal.project.thematicArea,
+    suggestedMaxMembers: proposal.project.suggestedMaxMembers,
+  };
+
+  if (proposal.student?.name) {
+    dialogProposal.studentName = proposal.student.name;
+  }
 
   return (
     <>
@@ -129,14 +143,7 @@ function ProposalCard({ proposal, onReviewComplete }: ProposalCardProps) {
       <StudentProjectReviewDialog
         isOpen={showDialog}
         onClose={() => setShowDialog(false)}
-        proposal={{
-          id: proposal.project.id,
-          title: proposal.project.title,
-          description: proposal.project.description,
-          thematicArea: proposal.project.thematicArea,
-          studentName: proposal.student?.name ?? undefined,
-          suggestedMaxMembers: proposal.project.suggestedMaxMembers,
-        }}
+        proposal={dialogProposal}
         onReviewComplete={() => {
           setShowDialog(false);
           onReviewComplete();
