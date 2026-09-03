@@ -4,8 +4,9 @@ import { defineWorkspace } from "vitest/config";
 const raizProjeto = import.meta.dirname;
 
 const aliases = {
-  "@": path.resolve(raizProjeto, "client", "src"),
-  "@shared": path.resolve(raizProjeto, "shared"),
+  "@cliente": path.resolve(raizProjeto, "cliente", "src"),
+  "@servidor": path.resolve(raizProjeto, "servidor"),
+  "@compartilhado": path.resolve(raizProjeto, "compartilhado"),
   "@assets": path.resolve(raizProjeto, "attached_assets"),
 };
 
@@ -17,7 +18,7 @@ export default defineWorkspace([
     test: {
       name: "servidor",
       environment: "node",
-      include: ["server/**/*.test.ts", "server/**/*.spec.ts"],
+      include: ["servidor/**/*.test.ts", "servidor/**/*.spec.ts"],
     },
   },
   {
@@ -28,12 +29,12 @@ export default defineWorkspace([
       name: "cliente",
       environment: "jsdom",
       globals: true,
-      setupFiles: ["./client/src/test/setup.ts"],
+      setupFiles: ["./cliente/src/test/setup.ts"],
       include: [
-        "client/src/**/*.test.ts",
-        "client/src/**/*.test.tsx",
-        "client/src/**/*.spec.ts",
-        "client/src/**/*.spec.tsx",
+        "cliente/src/**/*.test.ts",
+        "cliente/src/**/*.test.tsx",
+        "cliente/src/**/*.spec.ts",
+        "cliente/src/**/*.spec.tsx",
       ],
       css: true,
     },

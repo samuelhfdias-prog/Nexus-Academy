@@ -4,16 +4,16 @@
   "rsc": false,
   "tsx": true,
   "tailwind": {
-    "css": "client/src/index.css",
+    "css": "cliente/src/index.css",
     "baseColor": "neutral",
     "cssVariables": true,
     "prefix": ""
   },
   "aliases": {
-    "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui",
-    "lib": "@/lib",
-    "hooks": "@/hooks"
+    "components": "@cliente/componentes",
+    "utils": "@cliente/biblioteca/utils",
+    "ui": "@cliente/componentes/ui",
+    "lib": "@cliente/biblioteca",
+    "hooks": "@cliente/ganchos"
   }
 }

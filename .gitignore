@@ -110,4 +110,4 @@ temp/
 .webdev/
 
 # Manus files (auto-generated, not part of source)
-client/public/__manus__/
+cliente/publico/__manus__/

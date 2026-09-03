@@ -58,7 +58,7 @@ export default tseslint.config(
       ".pnpm-store/**",
       "tmp/**",
       "temp/**",
-      "client/public/__manus__/**",
+      "cliente/publico/__manus__/**",
       "*.timestamp-*.mjs",
       "*.timestamp-*.cjs",
     ],

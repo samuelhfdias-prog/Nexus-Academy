@@ -11,7 +11,7 @@
 - Ativadas opções mais rígidas de TypeScript para reduzir acessos indefinidos e objetos com campos opcionais ambíguos.
 - Adicionado ESLint como guarda inicial de qualidade, mantendo avisos herdados como dívida técnica documentada.
 - Criado `.env.example` para orientar configuração local sem expor segredos reais.
-- Removido o coletor de debug do Manus que estava versionado dentro de `client/public/__manus__/`.
+- Removido o coletor de debug do Manus que estava versionado dentro de `cliente/publico/__manus__/`.
 
 ## Dívidas técnicas registradas
 

@@ -49,7 +49,7 @@ Este projeto foi desenvolvido para:
 
 ## Aprimoramentos para Apresentação
 
-Esta versão prioriza a **Fase 0 — Fundação**, porque ela aumenta a confiança no produto antes de anexos, matching e feed personalizado.
+Esta versão consolida as **Fases 0, 1 e 2**, combinando fundação técnica, segurança e reorganização arquitetural para facilitar a apresentação ao professor responsável.
 
 Melhorias entregues:
 
@@ -57,12 +57,17 @@ Melhorias entregues:
 - fluxos com múltiplas escritas usam transação, incluindo aprovação de proposta de aluno, revisão de solicitação, criação de projeto com competências e criação de tarefa com notificação;
 - criação de registros usa `returning({ id })`, removendo dependência frágil de `lastInsertRowid`;
 - listagens públicas só exibem projetos `aprovado`, públicos e ativos/concluídos;
-- regras de autorização foram centralizadas em `server/_core/policy.ts`;
+- regras de autorização foram centralizadas em `servidor/_core/policy.ts`;
 - rotas de professor/admin usam procedures próprias no tRPC;
 - exclusão e revisão de solicitações passaram a validar dono, projeto e permissão;
 - tarefas de projeto agora validam participação, atribuição, autoria ou propriedade antes de alteração;
 - migration `0001_integrity` remove duplicatas existentes e adiciona índices únicos para e-mail preenchido, competências, membros e solicitações pendentes;
-- testes cobrem falha de banco, filtro público de aprovação e rollback de aprovação de proposta.
+- testes cobrem falha de banco, filtro público de aprovação e rollback de aprovação de proposta;
+- estrutura principal reorganizada em `cliente/`, `servidor/` e `compartilhado/`;
+- rotas tRPC separadas por domínio em `servidor/rotas/`;
+- acesso ao banco agrupado em `servidor/repositorios/`;
+- validações Zod movidas para `compartilhado/esquemas/`;
+- serviços de projetos e propostas adotados em `servidor/dominio/`, removendo código de exemplo e concentrando regras de negócio.
 
 Resultado: o projeto fica mais defensável para apresentação porque deixa claro que a plataforma não é apenas uma tela bonita; ela protege consistência, permissões e histórico de dados desde a base.
 
@@ -74,10 +79,10 @@ O desenvolvimento seguiu estas etapas principais:
 
 1. montar a estrutura de projeto com `pnpm`, `vite`, `React` e `TypeScript`;
 2. projetar o esquema de dados em `drizzle/schema.ts` para refletir usuários, projetos, demandas e aprovações;
-3. criar o backend em `server/_core/index.ts` e `server/routers.ts` usando Express e tRPC;
+3. criar o backend em `servidor/_core/index.ts` e `servidor/rotas/index.ts` usando Express e tRPC;
 4. implementar autenticação local com cookie de sessão segura em `auth-local.ts`;
-5. construir o frontend em `client/src`, com rotas públicas e protegidas e componentes reutilizáveis;
-6. compartilhar configurações críticas em `shared/const.ts` para garantir consistência;
+5. construir o frontend em `cliente/src`, com rotas públicas e protegidas e componentes reutilizáveis;
+6. compartilhar configurações críticas em `compartilhado/const.ts` para garantir consistência;
 7. validar o código com testes `vitest` e checagens TypeScript.
 
 ---
@@ -113,10 +118,10 @@ O desenvolvimento seguiu estas etapas principais:
 
 ```
 nexus_academic/
-├── client/                     # Frontend React com Vite
+├── cliente/                    # Frontend React com Vite
 ├── drizzle/                    # Schema e migrations versionadas do banco
-├── server/                     # Backend Express e tRPC
-├── shared/                     # Constantes e tipos compartilhados
+├── servidor/                   # Backend Express e tRPC
+├── compartilhado/              # Constantes, tipos e validações compartilhadas
 ├── APRESENTACAO_PROFESSOR.md   # Roteiro curto para defesa do projeto
 ├── package.json                # Scripts e dependências
 ├── tsconfig.json               # Configuração TypeScript
@@ -128,46 +133,46 @@ nexus_academic/
 
 ## Pasta a Pasta
 
-### `client/`
+### `cliente/`
 
 Esta pasta contém o frontend em React.
 
-- `client/public/`
+- `cliente/publico/`
   - arquivos estáticos expostos diretamente pelo servidor.
 
-- `client/src/main.tsx`
+- `cliente/src/main.tsx`
   - ponto de entrada do React.
   - inicializa o app e monta no DOM.
 
-- `client/src/App.tsx`
+- `cliente/src/App.tsx`
   - define o roteamento da aplicação com `wouter`.
   - envolve a UI em providers globais como `ThemeProvider`, `TooltipProvider` e `Toaster`.
   - separa rotas públicas de rotas protegidas por autenticação.
 
-- `client/src/index.css`
+- `cliente/src/index.css`
   - estilos globais e reset CSS.
   - define o design system básico do aplicativo.
 
-- `client/src/components/`
+- `cliente/src/componentes/`
   - componentes reutilizáveis.
   - `layout/`: componentes de layout como `Navbar`, `Footer` e `AppLayout`.
   - `projects/`: componentes relacionados a projetos e aprovação.
   - `auth/ProtectedRoute.tsx`: bloqueia rotas para usuários não autenticados.
   - `ui/`: componentes compartilhados de interface.
 
-- `client/src/contexts/ThemeContext.tsx`
+- `cliente/src/funcionalidades/tema/ThemeContext.tsx`
   - gerencia tema claro/escuro da interface.
 
-- `client/src/hooks/`
+- `cliente/src/ganchos/`
   - hooks customizados para lógica reutilizável.
   - `useComposition.ts`: composição de funções.
   - `useMobile.tsx`: detecção de dispositivo móvel.
   - `usePersistFn.ts`: mantém funções estáveis entre renderizações.
 
-- `client/src/lib/trpc.ts`
+- `cliente/src/biblioteca/trpc.ts`
   - configura o cliente tRPC para chamadas tipadas ao backend.
 
-- `client/src/pages/`
+- `cliente/src/paginas/`
   - páginas principais da interface.
   - cada arquivo representa uma rota distinta da aplicação.
 
@@ -198,75 +203,87 @@ O esquema inclui tabelas para:
 - notificações (`notifications`);
 - tarefas de projeto (`project_tasks`).
 
-### `server/`
+### `servidor/`
 
 Contém o backend e a API.
 
-- `server/_core/index.ts`
+- `servidor/_core/index.ts`
   - inicializa o servidor Express.
   - configura parsers para JSON e URL-encoded.
   - registra rotas de OAuth e proxy de armazenamento.
   - monta o middleware tRPC em `/api/trpc`.
   - em modo dev, integra Vite; em produção, serve arquivos estáticos.
 
-- `server/_core/trpc.ts`
+- `servidor/_core/trpc.ts`
   - configura o tRPC com `superjson`.
   - exporta `router`, `publicProcedure`, `protectedProcedure`, `professorProcedure` e `adminProcedure`.
   - `protectedProcedure` exige que o usuário esteja autenticado.
   - `professorProcedure` exige papel `professor` ou `admin`.
   - `adminProcedure` exige que o usuário tenha papel `admin`.
 
-- `server/_core/policy.ts`
+- `servidor/_core/policy.ts`
   - centraliza regras de autorização de projeto, leitura pública e revisão de proposta.
   - reduz checagens manuais espalhadas nos routers.
 
-- `server/_core/context.ts`
+- `servidor/_core/context.ts`
   - constrói o contexto para cada requisição tRPC.
   - faz leitura do cookie de sessão e busca dados do usuário.
 
-- `server/_core/cookies.ts`
+- `servidor/_core/cookies.ts`
   - define as opções do cookie de sessão na aplicação.
 
-- `server/_core/oauth.ts`
+- `servidor/_core/oauth.ts`
   - implementa rotas de OAuth para autenticação externa.
 
-- `server/_core/storageProxy.ts`
+- `servidor/_core/storageProxy.ts`
   - gerencia uploads/downloads de arquivos através de proxy.
 
-- `server/auth-local.ts`
+- `servidor/auth-local.ts`
   - implementa autenticação local.
   - valida senha, gera hash bcrypt e controla bloqueios de login.
 
-- `server/db.ts`
-  - abstrai operações de banco de dados usando Drizzle.
-  - implementa funções de CRUD e consultas específicas.
+- `servidor/repositorios/`
+  - concentra o acesso ao banco de dados usando Drizzle.
+  - agrupa consultas por domínio: usuários, projetos, competências, propostas, solicitações, tarefas, indicadores e notificações.
   - lança erro quando o banco não está disponível.
   - oferece helper de transação para fluxos multi-tabela.
 
-- `server/routers.ts`
-  - agrupa as procedures tRPC da aplicação.
-  - define endpoints de autenticação, projetos, notificações e mais.
+- `servidor/dominio/`
+  - concentra regras de negócio que antes estavam misturadas às rotas.
+  - inclui serviços reais para aprovação de projetos e revisão de propostas de alunos.
 
-- `server/storage.ts`
+- `servidor/rotas/`
+  - organiza as procedures tRPC por domínio.
+  - mantém a API tipada sem centralizar tudo em um único arquivo extenso.
+
+- `servidor/routers.ts`
+  - ponte de compatibilidade para imports antigos.
+  - reexporta o roteador principal de `servidor/rotas`.
+
+- `servidor/storage.ts`
   - helpers de armazenamento de arquivos.
 
-- `server/auth-local.test.ts` e `server/auth.logout.test.ts`
+- `servidor/auth-local.test.ts` e `servidor/auth.logout.test.ts`
   - testes de autenticação e logout.
 
-- `server/db.test.ts`
+- `servidor/db.test.ts`
   - testes de fundação com SQLite temporário.
   - valida falha explícita de banco, filtro público de aprovação e rollback transacional.
 
-### `shared/`
+### `compartilhado/`
 
 Código utilizado tanto pelo frontend quanto pelo backend.
 
-- `shared/const.ts`
+- `compartilhado/const.ts`
   - constantes e whitelists compartilhadas.
   - ex.: áreas temáticas, categorias de competência, nomes de cookie e mensagens de erro.
 
-- `shared/types.ts`
+- `compartilhado/types.ts`
   - tipos TypeScript globais usados por ambas as camadas.
+
+- `compartilhado/esquemas/`
+  - schemas Zod compartilháveis entre cliente e servidor.
+  - centraliza contratos de entrada de projetos, propostas, membros, competências e solicitações.
 
 ---
 
@@ -276,9 +293,9 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 
 1. O usuário submete email e senha na tela de login.
 2. O frontend envia a requisição ao endpoint tRPC `auth.login`.
-3. `server/auth-local.ts` valida as credenciais e cria um token JWT.
+3. `servidor/auth-local.ts` valida as credenciais e cria um token JWT.
 4. O token é gravado como cookie seguro no navegador.
-5. Cada requisição tRPC subsequente usa `server/_core/context.ts` para carregar o usuário.
+5. Cada requisição tRPC subsequente usa `servidor/_core/context.ts` para carregar o usuário.
 6. Rotas protegidas usam `protectedProcedure` para exigir login.
 
 ### Projetos e Propostas
@@ -291,13 +308,13 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 
 ### Proteção de Rotas
 
-- `client/src/App.tsx` controla acessos com `ProtectedRoute`.
+- `cliente/src/App.tsx` controla acessos com `ProtectedRoute`.
 - Rotas como `/dashboard`, `/perfil`, `/minhas-propostas` e `/admin` exigem autenticação.
 - A verificação de papel ocorre tanto no frontend quanto no backend.
 
 ### Dados Compartilhados
 
-- `shared/const.ts` mantém listas comuns entre frontend e backend.
+- `compartilhado/const.ts` mantém listas comuns entre frontend e backend.
 - Isso evita divergências entre valores permitidos e validação.
 
 ---

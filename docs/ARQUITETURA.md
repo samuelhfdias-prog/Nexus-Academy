@@ -4,7 +4,7 @@
 
 ### Usuário público como DTO
 
-O servidor nunca deve devolver o registro bruto da tabela `users` para o navegador. A resposta de sessão usa `toPublicUser`, em `shared/dto/user.ts`, para expor apenas campos de perfil e ocultar `passwordHash`, tentativas de login e dados de bloqueio.
+O servidor nunca deve devolver o registro bruto da tabela `users` para o navegador. A resposta de sessão usa `toPublicUser`, em `compartilhado/dto/user.ts`, para expor apenas campos de perfil e ocultar `passwordHash`, tentativas de login e dados de bloqueio.
 
 **Troca feita:** há uma pequena camada a mais de mapeamento, mas ela reduz muito o risco de vazamento por descuido em novas rotas.
 
@@ -40,3 +40,37 @@ O Express agora aplica:
 Em produção, o `JWT_SECRET` precisa existir e ter pelo menos 32 caracteres. O segredo local padrão só é aceito fora de produção.
 
 **Troca feita:** CORS sem configuração em produção não libera origens de terceiros. Para frontends externos, `CORS_ORIGINS` precisa ser preenchido explicitamente.
+
+## Decisões da Fase 2
+
+### Estrutura em português
+
+As camadas principais passaram a usar nomes alinhados ao contexto acadêmico brasileiro:
+
+- `cliente/` concentra a aplicação React;
+- `servidor/` concentra Express, tRPC, serviços e repositórios;
+- `compartilhado/` concentra contratos usados pelos dois lados.
+
+Nomes de tabelas, colunas e APIs de framework continuam em inglês quando pertencem ao banco ou às bibliotecas, para evitar migrações desnecessárias e preservar compatibilidade técnica.
+
+### Rotas por domínio
+
+O arquivo central de rotas foi dividido em `servidor/rotas/`. Cada domínio tem um arquivo próprio: autenticação, projetos, aprovação, propostas de alunos, solicitações, tarefas, competências, perfil, indicadores, notificações e administração.
+
+`servidor/routers.ts` permanece como ponte de compatibilidade e reexporta `servidor/rotas`. Assim, imports antigos continuam funcionando enquanto o código novo já aponta para a organização definitiva.
+
+### Repositórios por agregado
+
+A implementação de banco foi movida para `servidor/repositorios/base.ts`, com arquivos de fachada por área. O objetivo é deixar claro qual parte do sistema consulta usuários, projetos, propostas, solicitações, tarefas ou notificações.
+
+**Troca feita:** a base ainda preserva as consultas originais em um arquivo único para reduzir risco nesta fase. A separação por fachada melhora a leitura agora e permite, nas próximas fases, mover a implementação interna aos poucos sem quebrar a API.
+
+### Serviços de domínio adotados
+
+Os serviços antigos de projetos e propostas deixaram de ser código solto. Agora ficam em `servidor/dominio/` e concentram fluxos como aprovação, rejeição, retorno para edição, criação de proposta, submissão e revisão por professor.
+
+Isso reduz regra de negócio dentro das rotas tRPC. As rotas recebem entrada, validam contrato e chamam o serviço responsável.
+
+### Esquemas compartilhados
+
+Validações Zod foram movidas para `compartilhado/esquemas/projetos.ts`. A validação de propostas de alunos já é usada diretamente pela rota, e os demais contratos ficam prontos para adoção gradual pelo cliente e pelo servidor.

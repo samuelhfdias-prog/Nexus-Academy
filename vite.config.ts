@@ -11,14 +11,15 @@ export default defineConfig({
   plugins,
   resolve: {
     alias: {
-      "@": path.resolve(import.meta.dirname, "client", "src"),
-      "@shared": path.resolve(import.meta.dirname, "shared"),
+      "@cliente": path.resolve(import.meta.dirname, "cliente", "src"),
+      "@servidor": path.resolve(import.meta.dirname, "servidor"),
+      "@compartilhado": path.resolve(import.meta.dirname, "compartilhado"),
       "@assets": path.resolve(import.meta.dirname, "attached_assets"),
     },
   },
   envDir: path.resolve(import.meta.dirname),
-  root: path.resolve(import.meta.dirname, "client"),
-  publicDir: path.resolve(import.meta.dirname, "client", "public"),
+  root: path.resolve(import.meta.dirname, "cliente"),
+  publicDir: path.resolve(import.meta.dirname, "cliente", "publico"),
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,

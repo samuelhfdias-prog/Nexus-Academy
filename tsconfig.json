@@ -1,5 +1,5 @@
 {
-  "include": ["client/src/**/*", "shared/**/*", "server/**/*"],
+  "include": ["cliente/src/**/*", "compartilhado/**/*", "servidor/**/*"],
   "exclude": ["node_modules", "build", "dist", "**/*.test.ts", "**/*.test.tsx"],
   "compilerOptions": {
     "incremental": true,
@@ -19,8 +19,9 @@
     "ignoreDeprecations": "5.0",
     "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"],
     "paths": {
-      "@/*": ["./client/src/*"],
-      "@shared/*": ["./shared/*"]
+      "@cliente/*": ["./cliente/src/*"],
+      "@servidor/*": ["./servidor/*"],
+      "@compartilhado/*": ["./compartilhado/*"]
     }
   }
 }

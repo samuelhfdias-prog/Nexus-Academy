@@ -24,12 +24,12 @@ Data da medição: 2026-09-03.
 
 ## Cobertura relevante
 
-- `server/auth-local.test.ts`: valida força de senha, bcrypt cost 12, mensagens anti-enumeração, bloqueio temporário e retorno sem `passwordHash` no login local.
-- `server/db.test.ts`: valida falha explícita de banco, ocultação de projetos pendentes na listagem pública e rollback na aprovação de proposta.
-- `server/nexus.test.ts`: valida rotas tRPC básicas de autenticação, projetos, competências, dashboard, administração e solicitações.
-- `server/auth.logout.test.ts`: valida limpeza do cookie de sessão no logout.
-- `server/fluxos-caracterizacao.test.ts`: caracteriza jornadas principais de login, criação de projeto por professor, proposta de aluno, aprovação da proposta e solicitação de participação.
-- `client/src/test/smoke.test.tsx`: valida o ambiente inicial de teste do cliente com React Testing Library e jsdom.
+- `servidor/auth-local.test.ts`: valida força de senha, bcrypt cost 12, mensagens anti-enumeração, bloqueio temporário e retorno sem `passwordHash` no login local.
+- `servidor/db.test.ts`: valida falha explícita de banco, ocultação de projetos pendentes na listagem pública e rollback na aprovação de proposta.
+- `servidor/nexus.test.ts`: valida rotas tRPC básicas de autenticação, projetos, competências, dashboard, administração e solicitações.
+- `servidor/auth.logout.test.ts`: valida limpeza do cookie de sessão no logout.
+- `servidor/fluxos-caracterizacao.test.ts`: caracteriza jornadas principais de login, criação de projeto por professor, proposta de aluno, aprovação da proposta e solicitação de participação.
+- `cliente/src/test/smoke.test.tsx`: valida o ambiente inicial de teste do cliente com React Testing Library e jsdom.
 
 ## Avisos conhecidos
 
@@ -65,3 +65,23 @@ Data da medição: 2026-09-03.
 - Busca por projetos usa FTS5 e encontra termos normalizados sem acento e com caixa diferente.
 - Dashboard apresenta métricas segmentadas por papel.
 - Segurança HTTP aplica headers, CORS explícito, rate limit de autenticação e healthcheck `/saude`.
+
+## Verificação final da Fase 2
+
+Data da medição: 2026-09-03.
+
+| Comando | Resultado | Observações |
+|---|---|---|
+| `pnpm verificar` | Passou | Executou lint, checagem de tipos e testes em sequência. |
+| `pnpm lint` | Passou | 0 erros e 41 avisos herdados/remanescentes. |
+| `pnpm check` | Passou | TypeScript sem emissão após reorganização de pastas, aliases e rotas. |
+| `pnpm test` | Passou | 11 arquivos de teste, 84 testes passando. |
+| `pnpm build` | Passou | Build de produção gerado; aviso de bundle grande permanece para a fase de performance. |
+
+## Regressões cobertas na Fase 2
+
+- As rotas tRPC mantêm o contrato público usado pelo cliente (`auth`, `projects`, `studentProjects`, `skills`, `dashboard`, `profile`, `notifications`, `requests`, `projectTasks` e `admin`).
+- Nenhuma rota em `servidor/rotas/` importa `servidor/repositorios/` diretamente; o fluxo passa por serviços de domínio.
+- Os serviços de projetos e propostas de aluno foram adotados no fluxo real de aprovação, rejeição, submissão e transformação em projeto oficial.
+- Os esquemas Zod compartilhados em `compartilhado/esquemas/` validam propostas de aluno e revisão professoral com a mesma fonte de verdade.
+- A estrutura em português (`cliente/`, `servidor/`, `compartilhado/`) compila com os aliases `@cliente`, `@servidor` e `@compartilhado`.
