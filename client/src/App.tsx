@@ -1,6 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
+import React from "react";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -37,7 +38,11 @@ function Router() {
           <ProjectForm />
         </ProtectedRoute>
       </Route>
-      <Route path="/projetos/:id/editar" component={ProjectForm} />
+      <Route path="/projetos/:id/editar">
+        <ProtectedRoute>
+          <ProjectForm />
+        </ProtectedRoute>
+      </Route>
 
       {/* Rota dinâmica — deve ficar APÓS as estáticas */}
       <Route path="/projetos/:id" component={ProjectDetail} />

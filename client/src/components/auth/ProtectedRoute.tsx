@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Loader2 } from "lucide-react";
+import React from "react";
 import { Redirect } from "wouter";
 
 interface ProtectedRouteProps {
