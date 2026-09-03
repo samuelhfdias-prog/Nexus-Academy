@@ -328,6 +328,18 @@ pnpm build
 pnpm start
 ```
 
+### Variáveis de ambiente principais
+
+- `JWT_SECRET`: obrigatório em produção, com pelo menos 32 caracteres.
+- `DATABASE_URL`: caminho do banco SQLite/libSQL.
+- `PORT`: porta HTTP desejada.
+- `CORS_ORIGINS`: origens permitidas, separadas por vírgula. Em desenvolvimento pode ficar vazio para aceitar `localhost` e `127.0.0.1`.
+- `LOG_LEVEL`: nível do logger do servidor (`info`, `warn`, `error`, etc.).
+
+### Healthcheck
+
+- `GET /saude`: retorna estado do processo, conexão com o banco, tempo de atividade e `correlationId` para rastrear logs.
+
 ---
 
 ## Comandos Disponíveis

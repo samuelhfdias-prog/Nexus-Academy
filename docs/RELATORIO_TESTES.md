@@ -37,3 +37,31 @@ Data da medição: 2026-09-03.
 - O Git local imprime aviso de permissão em `C:\Users\samue/.config/git/ignore`; isso não altera o resultado dos testes.
 - O lint ainda aponta avisos herdados do código existente, principalmente `any`, variáveis não utilizadas e não-null assertions. Eles foram mantidos como avisos para evitar uma refatoração ampla demais dentro da Fase 0.
 - O build aponta bundle principal acima de 500 kB após minificação. A divisão de rotas ou componentes com `dynamic import` deve ser tratada em uma fase de performance.
+
+## Verificação final da Fase 1
+
+Data da medição: 2026-09-03.
+
+| Comando | Resultado | Observações |
+|---|---|---|
+| `pnpm verificar` | Passou | Executou lint, checagem de tipos e testes em sequência. |
+| `pnpm lint` | Passou | 0 erros e 72 avisos herdados já conhecidos. |
+| `pnpm check` | Passou | TypeScript sem emissão. |
+| `pnpm test` | Passou | 11 arquivos de teste, 84 testes passando. |
+| `pnpm build` | Passou | Build de produção gerado; aviso de bundle grande permanece. |
+
+## Regressões cobertas na Fase 1
+
+- `auth.me` não retorna `passwordHash`, tentativas falhas nem dados de bloqueio.
+- Aluno autenticado consegue solicitar participação em projeto público, aprovado e com vaga.
+- O dono do projeto não consegue solicitar participação no próprio projeto.
+- Inclusão manual de membro respeita `maxMembers`.
+- Aprovação de solicitação respeita `maxMembers` e mantém rollback quando o projeto fica sem vagas.
+- `useAuth` não persiste dados pessoais em `localStorage`.
+- Visitante que tenta acessar `/projetos/:id/editar` é redirecionado para `/login`.
+- Produção sem `JWT_SECRET` forte falha no boot.
+- O repositório não versiona `.env`, bancos locais, `dist`, logs ou arquivos temporários.
+- Aprovação, rejeição e retorno de projeto para edição geram notificações.
+- Busca por projetos usa FTS5 e encontra termos normalizados sem acento e com caixa diferente.
+- Dashboard apresenta métricas segmentadas por papel.
+- Segurança HTTP aplica headers, CORS explícito, rate limit de autenticação e healthcheck `/saude`.

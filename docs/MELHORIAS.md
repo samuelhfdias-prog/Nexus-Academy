@@ -18,3 +18,24 @@
 - Reduzir os 72 avisos atuais do lint em fases menores, sem misturar isso com mudanças funcionais grandes.
 - Dividir o bundle principal do cliente, pois o build de produção ainda alerta arquivo JavaScript acima de 500 kB.
 - Avançar para a Fase 1 com foco em autenticação, papéis e exposição segura dos dados do usuário.
+
+## Fase 1
+
+- B1: `auth.me` e `profile.get` passaram a retornar `toPublicUser`, sem `passwordHash`, tentativas falhas ou bloqueios de login.
+- B2: alunos autenticados podem solicitar participação em projetos públicos, aprovados e com vagas.
+- B3: `projects.addMember` valida lotação dentro de transação.
+- B4: aprovação de solicitação também respeita `maxMembers` e mantém rollback quando não há vaga.
+- B5: `useAuth` não grava mais dados pessoais em `localStorage`.
+- B6: a rota `/projetos/:id/editar` passou a exigir autenticação no frontend.
+- B7: ambiente validado com Zod; `JWT_SECRET` forte é obrigatório em produção.
+- B8: `.env`, bancos locais e artefatos gerados continuam fora do Git, com teste para impedir regressão.
+- B9: aprovação, rejeição e retorno para edição de projetos geram notificação ao dono.
+- B10: busca de projetos passou a usar FTS5 com normalização de caixa e acentos.
+- B11: métricas do dashboard agora são segmentadas por papel.
+- B12: Express recebeu `helmet`, CORS explícito, rate limit por IP nas rotas de autenticação, logger estruturado e `/saude`.
+
+## Decisões novas
+
+- Criado `docs/ARQUITETURA.md` para registrar escolhas e trade-offs da refatoração.
+- A busca FTS tem criação defensiva em runtime para não quebrar bancos locais antigos, além da migration formal `0002_projects_fts`.
+- Avisos de lint herdados seguem como dívida técnica; a Fase 1 priorizou bugs críticos, não limpeza estética ampla.
