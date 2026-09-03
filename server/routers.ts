@@ -786,6 +786,11 @@ const requestsRouter = router({
         );
 
         if (input.status === "aprovado") {
+          await assertProjectHasAvailableSlot(
+            input.projectId,
+            project.project.maxMembers,
+            tx
+          );
           await addProjectMember(
             { projectId: input.projectId, userId: req.request.userId },
             tx

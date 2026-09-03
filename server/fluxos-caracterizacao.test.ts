@@ -404,4 +404,74 @@ describe("fluxos de caracterização", () => {
 
     expect(Number(total)).toBe(1);
   });
+
+  it("não aprova solicitação quando o projeto fica sem vagas", async () => {
+    const professorId = await criarUsuario(
+      "professor",
+      "professor.revisao-lotada@fatec.sp.gov.br"
+    );
+    const solicitanteId = await criarUsuario(
+      "aluno",
+      "solicitante.lotado@fatec.sp.gov.br"
+    );
+    const membroId = await criarUsuario(
+      "aluno",
+      "membro.lotado@fatec.sp.gov.br"
+    );
+    const professorCaller = appRouter.createCaller(
+      await contextoDoUsuario(professorId)
+    );
+    const solicitanteCaller = appRouter.createCaller(
+      await contextoDoUsuario(solicitanteId)
+    );
+    const projectResult = await professorCaller.projects.create({
+      title: "Projeto quase lotado",
+      description: "Projeto usado para validar aprovação sem vaga disponível.",
+      thematicArea: "Ciência de Dados",
+      startDate: "2026-07-01",
+      maxMembers: 1,
+    });
+
+    await solicitanteCaller.requests.create({
+      projectId: projectResult.projectId,
+      message: "Quero entrar quando abrir uma vaga.",
+    });
+
+    const db = await getDb();
+    const [request] = await db
+      .select()
+      .from(participationRequests)
+      .where(eq(participationRequests.userId, solicitanteId))
+      .limit(1);
+
+    if (!request) {
+      throw new Error("Solicitação de teste não foi criada");
+    }
+
+    await professorCaller.projects.addMember({
+      projectId: projectResult.projectId,
+      userId: membroId,
+    });
+
+    await expect(
+      professorCaller.requests.review({
+        id: request.id,
+        projectId: projectResult.projectId,
+        status: "aprovado",
+      })
+    ).rejects.toThrow("Este projeto já atingiu o limite de participantes.");
+
+    const [updatedRequest] = await db
+      .select()
+      .from(participationRequests)
+      .where(eq(participationRequests.id, request.id))
+      .limit(1);
+    const [{ total }] = await db
+      .select({ total: sql<number>`count(*)` })
+      .from(projectMembers)
+      .where(eq(projectMembers.projectId, projectResult.projectId));
+
+    expect(updatedRequest?.status).toBe("pendente");
+    expect(Number(total)).toBe(1);
+  });
 });
