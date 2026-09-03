@@ -29,6 +29,7 @@ import {
   addProjectSkill,
   addTimelineEvent,
   addUserSkill,
+  countProjectMembers,
   createParticipationRequest,
   createProject,
   createSkill,
@@ -75,6 +76,22 @@ import {
   deleteProjectTask,
   withTransaction,
 } from "./db";
+
+async function assertProjectHasAvailableSlot(
+  projectId: number,
+  maxMembers: number | null,
+  executor?: Parameters<typeof countProjectMembers>[1]
+) {
+  const limit = maxMembers ?? 10;
+  const memberCount = await countProjectMembers(projectId, executor);
+
+  if (memberCount >= limit) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "Este projeto já atingiu o limite de participantes.",
+    });
+  }
+}
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 const authRouter = router({
@@ -387,10 +404,21 @@ const projectsRouter = router({
       const project = await getProjectById(input.projectId);
       if (!project) throw new TRPCError({ code: "NOT_FOUND" });
       assertCanEditProject(ctx.user, project.project);
-      await addProjectMember({
-        projectId: input.projectId,
-        userId: input.userId,
-        memberRole: input.memberRole,
+
+      await withTransaction(async tx => {
+        await assertProjectHasAvailableSlot(
+          input.projectId,
+          project.project.maxMembers,
+          tx
+        );
+        await addProjectMember(
+          {
+            projectId: input.projectId,
+            userId: input.userId,
+            memberRole: input.memberRole,
+          },
+          tx
+        );
       });
       return { success: true };
     }),

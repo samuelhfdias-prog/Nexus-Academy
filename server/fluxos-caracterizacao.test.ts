@@ -359,4 +359,49 @@ describe("fluxos de caracterização", () => {
       })
     ).rejects.toThrow("Você já é responsável por este projeto.");
   });
+
+  it("não permite adicionar membro acima do limite do projeto", async () => {
+    const professorId = await criarUsuario(
+      "professor",
+      "professor.lotacao@fatec.sp.gov.br"
+    );
+    const primeiroAlunoId = await criarUsuario(
+      "aluno",
+      "primeiro.aluno@fatec.sp.gov.br"
+    );
+    const segundoAlunoId = await criarUsuario(
+      "aluno",
+      "segundo.aluno@fatec.sp.gov.br"
+    );
+    const professorCaller = appRouter.createCaller(
+      await contextoDoUsuario(professorId)
+    );
+    const projectResult = await professorCaller.projects.create({
+      title: "Projeto com uma vaga",
+      description: "Projeto usado para validar limite máximo de participantes.",
+      thematicArea: "Desenvolvimento Web",
+      startDate: "2026-06-01",
+      maxMembers: 1,
+    });
+
+    await professorCaller.projects.addMember({
+      projectId: projectResult.projectId,
+      userId: primeiroAlunoId,
+    });
+
+    await expect(
+      professorCaller.projects.addMember({
+        projectId: projectResult.projectId,
+        userId: segundoAlunoId,
+      })
+    ).rejects.toThrow("Este projeto já atingiu o limite de participantes.");
+
+    const db = await getDb();
+    const [{ total }] = await db
+      .select({ total: sql<number>`count(*)` })
+      .from(projectMembers)
+      .where(eq(projectMembers.projectId, projectResult.projectId));
+
+    expect(Number(total)).toBe(1);
+  });
 });

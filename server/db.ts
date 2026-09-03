@@ -414,6 +414,19 @@ export async function getProjectMembers(projectId: number) {
     .where(eq(projectMembers.projectId, projectId));
 }
 
+export async function countProjectMembers(
+  projectId: number,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  const [total] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(projectMembers)
+    .where(eq(projectMembers.projectId, projectId));
+
+  return Number(total?.count ?? 0);
+}
+
 export async function addProjectMember(
   data: InsertProjectMember,
   executor?: DbExecutor

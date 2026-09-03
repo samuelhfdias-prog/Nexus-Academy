@@ -11,6 +11,7 @@ vi.mock("./db", () => ({
   updateProject: vi.fn().mockResolvedValue(undefined),
   deleteProject: vi.fn().mockResolvedValue(undefined),
   getProjectMembers: vi.fn().mockResolvedValue([]),
+  countProjectMembers: vi.fn().mockResolvedValue(0),
   getProjectSkills: vi.fn().mockResolvedValue([]),
   getProjectTimeline: vi.fn().mockResolvedValue([]),
   getUserProjects: vi.fn().mockResolvedValue({ owned: [], memberOf: [] }),
