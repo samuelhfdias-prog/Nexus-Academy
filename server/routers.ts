@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { COOKIE_NAME, THEMATIC_AREAS, SKILL_CATEGORIES } from "@shared/const";
+import { toPublicUser } from "@shared/dto/user";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import {
@@ -77,7 +78,9 @@ import {
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 const authRouter = router({
-  me: publicProcedure.query(opts => opts.ctx.user),
+  me: publicProcedure.query(opts =>
+    opts.ctx.user ? toPublicUser(opts.ctx.user) : null
+  ),
 
   logout: publicProcedure.mutation(({ ctx }) => {
     const cookieOptions = getSessionCookieOptions(ctx.req);
@@ -869,7 +872,11 @@ const profileRouter = router({
         getUserSkills(userId),
         getUserProjects(userId),
       ]);
-      return { user, skills: userSkillsData, projects: userProjects };
+      return {
+        user: toPublicUser(user),
+        skills: userSkillsData,
+        projects: userProjects,
+      };
     }),
 
   update: protectedProcedure

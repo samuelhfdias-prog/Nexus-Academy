@@ -129,6 +129,24 @@ describe("auth", () => {
     expect(result?.role).toBe("aluno");
   });
 
+  it("me → não retorna dados internos de autenticação", async () => {
+    const { ctx } = createUserContext("aluno");
+    if (!ctx.user) throw new Error("Contexto de teste sem usuário");
+    ctx.user.passwordHash = "$2b$12$hash-sensivel";
+    ctx.user.failedLoginAttempts = 4;
+    ctx.user.lockedUntil = new Date();
+    ctx.user.lastFailedLogin = new Date();
+
+    const caller = appRouter.createCaller(ctx);
+    const result = await caller.auth.me();
+
+    expect(result).not.toBeNull();
+    expect(result).not.toHaveProperty("passwordHash");
+    expect(result).not.toHaveProperty("failedLoginAttempts");
+    expect(result).not.toHaveProperty("lockedUntil");
+    expect(result).not.toHaveProperty("lastFailedLogin");
+  });
+
   it("logout → clears session cookie and returns success", async () => {
     const { ctx, clearedCookies } = createUserContext();
     const caller = appRouter.createCaller(ctx);
