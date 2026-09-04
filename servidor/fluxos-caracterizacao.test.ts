@@ -88,6 +88,7 @@ beforeEach(async () => {
   await runMigrationFile("0002_projects_fts.sql");
   await runMigrationFile("0003_modelo_dados.sql");
   await runMigrationFile("0004_editais_chamadas.sql");
+  await runMigrationFile("0005_fase_4_completa.sql");
   resetDbForTests();
 });
 

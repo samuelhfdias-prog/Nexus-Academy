@@ -50,7 +50,7 @@ Este projeto foi desenvolvido para:
 
 ## Aprimoramentos para Apresentação
 
-Esta versão consolida as **Fases 0, 1, 2, 3 e início da Fase 4**, combinando fundação técnica, segurança, reorganização arquitetural, fortalecimento do modelo de dados e uma primeira funcionalidade real de oportunidades para facilitar a apresentação ao professor responsável.
+Esta versão consolida as **Fases 0, 1, 2, 3 e 4**, combinando fundação técnica, segurança, reorganização arquitetural, fortalecimento do modelo de dados e funcionalidades acadêmicas completas para facilitar a apresentação ao professor responsável.
 
 Melhorias entregues:
 
@@ -76,6 +76,12 @@ Melhorias entregues:
 - página `/editais` torna bolsas, eventos, oficinas, editais e vagas uma vitrine funcional;
 - professor/admin pode publicar, encerrar, remover e revisar interesses recebidos;
 - aluno pode manifestar interesse em chamada aberta, com notificação e auditoria da revisão.
+- migration `0005_fase_4_completa` adiciona anexos, relatórios, recuperação de senha, convites diretos, comentários de revisão, avaliadores, grupos e linhas de pesquisa;
+- projetos ganharam área operacional para anexos, relatórios, pareceres, convites e emissão de certificado;
+- aluno ganhou página de compatibilidade para encontrar projetos aderentes às suas competências;
+- professor/admin ganhou gestão acadêmica com visão de coordenação, exportação CSV/PDF, prévia de digest e organização de grupos de pesquisa;
+- perfis públicos de pesquisadores, ORCID, Lattes, ResearchGate e preferência de resumo semanal foram adicionados;
+- a interface passou a contar com PWA, tema claro/escuro e central de notificações.
 
 Resultado: o projeto fica mais defensável para apresentação porque deixa claro que a plataforma não é apenas uma tela bonita; ela protege consistência, permissões e histórico de dados desde a base.
 
@@ -212,6 +218,10 @@ Define o modelo de dados do banco.
   - cria `call_applications` para manifestações de interesse dos alunos.
   - adiciona índices por status, categoria, período, responsável, chamada, usuário e status da inscrição.
 
+- `drizzle/0005_fase_4_completa.sql`
+  - cria anexos de projeto, relatórios, tokens de recuperação de senha, fila de e-mails, convites diretos, comentários de revisão, avaliadores, grupos e linhas de pesquisa.
+  - amplia o perfil público do usuário com ORCID, Lattes, ResearchGate e preferência de resumo semanal.
+
 O esquema inclui tabelas para:
 
 - usuários (`users`);
@@ -221,6 +231,11 @@ O esquema inclui tabelas para:
 - propostas de alunos (`student_projects`);
 - editais e chamadas (`calls`);
 - inscrições em chamadas (`call_applications`);
+- anexos de projeto (`project_attachments`);
+- relatórios e pareceres (`project_reports`, `review_comments`, `project_reviewers`);
+- convites diretos (`project_invitations`);
+- recuperação de senha e e-mails (`password_reset_tokens`, `email_outbox`);
+- grupos e linhas de pesquisa (`research_groups`, `research_lines`);
 - tags normalizadas (`tags`, `project_tags`);
 - demandas de projeto (`project_skills`);
 - membros de projeto (`project_members`);
@@ -271,14 +286,14 @@ Contém o backend e a API.
 
 - `servidor/repositorios/`
   - concentra o acesso ao banco de dados usando Drizzle.
-  - agrupa consultas por domínio: usuários, projetos, competências, propostas, solicitações, tarefas, indicadores, notificações, auditoria e chamadas.
+  - agrupa consultas por domínio: usuários, projetos, competências, propostas, solicitações, tarefas, indicadores, notificações, auditoria, chamadas e funcionalidades acadêmicas da Fase 4.
   - lança erro quando o banco não está disponível.
   - oferece helper de transação para fluxos multi-tabela.
   - sincroniza tags legadas de projeto com as tabelas normalizadas.
 
 - `servidor/dominio/`
   - concentra regras de negócio que antes estavam misturadas às rotas.
-  - inclui serviços reais para aprovação de projetos, revisão de propostas de alunos e gestão de editais/chamadas.
+  - inclui serviços reais para aprovação de projetos, revisão de propostas de alunos, gestão de editais/chamadas, anexos, relatórios, recuperação de senha, matching, convites, grupos de pesquisa e painel de coordenação.
 
 - `servidor/rotas/`
   - organiza as procedures tRPC por domínio.
@@ -342,6 +357,22 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 - Revisões de inscrição geram notificação para o aluno e registro em auditoria.
 - O limite de vagas é validado no momento da aprovação.
 
+### Operação do Projeto
+
+- Participantes autorizados acessam `/projetos/:id/operacional`.
+- O projeto passa a reunir anexos, relatório parcial/final, comentários de revisão, avaliadores, convites e certificado.
+- Professor/admin mantém as decisões administrativas; aluno participa do envio de materiais, acompanhamento e produção acadêmica.
+
+### Matching e Portfólio
+
+- Aluno acessa `/compatibilidade` para encontrar projetos alinhados às próprias competências.
+- Visitantes acessam `/pesquisadores` para conhecer perfis públicos, áreas de atuação e vínculos acadêmicos.
+- A busca de projetos aceita filtros avançados por competência, tag, período e orientador.
+
+### Gestão Acadêmica
+
+- Professor/admin acessa `/gestao` para acompanhar indicadores, exportar relatórios CSV/PDF, consultar atividades recentes, revisar digest semanal e organizar grupos e linhas de pesquisa.
+
 ### Proteção de Rotas
 
 - `cliente/src/App.tsx` controla acessos com `ProtectedRoute`.
@@ -355,11 +386,11 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 
 ### Modelo de Dados
 
-- `docs/MODELO_DADOS.md` descreve o modelo relacional final da Fase 3.
+- `docs/MODELO_DADOS.md` descreve o modelo relacional atualizado até a Fase 4.
 - `deletedAt` preserva histórico acadêmico sem exibir registros removidos nas leituras comuns.
 - `audit_log` registra decisões sensíveis para rastreabilidade institucional.
 - `tags` e `project_tags` preparam filtros reais por tag sem quebrar o campo legado usado pela interface atual.
-- `calls` e `call_applications` iniciam a Fase 4 com oportunidades reais para alunos.
+- As tabelas de Fase 4 completam oportunidades, operação de projetos, recuperação de senha, matching, convites, pesquisadores públicos e gestão acadêmica.
 
 ---
 
@@ -438,6 +469,7 @@ Ele pode ser apresentado ao professor como uma solução robusta e extensível p
 | `studentProjects` | `create`, `submit`, `listMine`, `listPending`, `review`, `deleteDraft`                                                                                  |
 | `requests`        | `create`, `listByProject`, `myRequests`, `allPending`, `review`, `delete`                                                                               |
 | `calls`           | `list`, `byId`, `manageList`, `create`, `update`, `delete`, `applyToCall`, `myApplications`, `applicationsByCall`, `reviewApplication`                  |
+| `phase4`          | `searchProjects`, `publicResearchers`, `publicResearcher`, `requestPasswordReset`, `resetPassword`, `matches`, `listAttachments`, `createAttachment`, `downloadAttachment`, `deleteAttachment`, `listReports`, `createReport`, `submitReport`, `reviewReport`, `inviteStudent`, `projectInvitations`, `myInvitations`, `respondInvitation`, `addReviewComment`, `reviewComments`, `assignReviewer`, `projectReviewers`, `createResearchGroup`, `researchGroups`, `coordination`, `exportProjectsCsv`, `exportProjectsPdf`, `certificatePdf`, `weeklyDigestPreview`, `updateDigestPreference` |
 | `projectTasks`    | `list`, `create`, `updateStatus`, `delete`                                                                                                              |
 | `skills`          | `list`, `create`, `delete`, `mySkills`, `addToProfile`, `removeFromProfile`                                                                             |
 | `dashboard`       | `stats`                                                                                                                                                 |

@@ -7,11 +7,20 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   auditLog,
   callApplications,
+  emailOutbox,
+  passwordResetTokens,
+  projectAttachments,
+  projectMembers,
+  projectReports,
   projects,
   projectTags,
+  projectSkills,
+  reviewComments,
+  skills,
   studentProjects,
   tags,
   notifications,
+  userSkills,
   users,
 } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
@@ -126,6 +135,7 @@ beforeEach(async () => {
   await runMigrationFile("0002_projects_fts.sql");
   await runMigrationFile("0003_modelo_dados.sql");
   await runMigrationFile("0004_editais_chamadas.sql");
+  await runMigrationFile("0005_fase_4_completa.sql");
   resetDbForTests();
 });
 
@@ -598,5 +608,223 @@ describe("database foundation", () => {
         approved: true,
       })
     ).rejects.toThrow("Esta chamada já atingiu o limite de vagas aprovadas.");
+  });
+
+  it("controla anexos e relatórios com envio do aluno e parecer do professor", async () => {
+    const professorId = await createUser(
+      "professor",
+      "professor.fase4.relatorio@fatec.sp.gov.br"
+    );
+    const alunoId = await createUser("aluno", "aluno.fase4.relatorio@fatec.sp.gov.br");
+    const professorCaller = appRouter.createCaller(
+      createContext(professorId, "professor")
+    );
+    const alunoCaller = appRouter.createCaller(createContext(alunoId, "aluno"));
+
+    const projectId = await createProject({
+      title: "Projeto com acompanhamento",
+      description: "Projeto público para validar anexos e relatórios da fase 4.",
+      thematicArea: "Educação",
+      approvalStatus: "aprovado",
+      status: "ativo",
+      ownerId: professorId,
+      startDate: "2026-01-01",
+      isPublic: true,
+    });
+
+    await addProjectMember({
+      projectId,
+      userId: alunoId,
+      memberRole: "bolsista",
+    });
+
+    await expect(
+      alunoCaller.phase4.createAttachment({
+        projectId,
+        kind: "plano",
+        title: "Plano administrativo",
+        fileName: "plano.pdf",
+        contentType: "application/pdf",
+        fileSize: 10,
+        fileData: "cGxhbm8=",
+      })
+    ).rejects.toThrow("Plano do projeto é um documento administrativo.");
+
+    await alunoCaller.phase4.createAttachment({
+      projectId,
+      kind: "entrega",
+      title: "Protótipo inicial",
+      fileName: "entrega.pdf",
+      contentType: "application/pdf",
+      fileSize: 10,
+      fileData: "ZW50cmVnYQ==",
+    });
+
+    await professorCaller.phase4.createReport({
+      projectId,
+      kind: "parcial",
+      title: "Relatório parcial 1",
+      dueDate: "2026-03-15",
+    });
+
+    const reports = await professorCaller.phase4.listReports({ projectId });
+    expect(reports).toHaveLength(1);
+    const reportId = reports[0]!.id;
+
+    await alunoCaller.phase4.submitReport({
+      id: reportId,
+      content: "Atividades realizadas, resultados iniciais e próximos passos.",
+    });
+
+    await professorCaller.phase4.reviewReport({
+      id: reportId,
+      status: "aprovado",
+      reviewNote: "Relatório aprovado com boa evolução.",
+    });
+
+    const db = await getDb();
+    const [attachment] = await db.select().from(projectAttachments).limit(1);
+    const [report] = await db
+      .select()
+      .from(projectReports)
+      .where(sql`${projectReports.id} = ${reportId}`)
+      .limit(1);
+    const comments = await db.select().from(reviewComments);
+
+    expect(attachment?.kind).toBe("entrega");
+    expect(report?.status).toBe("aprovado");
+    expect(report?.submittedBy).toBe(alunoId);
+    expect(comments.map(item => item.message)).toContain(
+      "Relatório aprovado com boa evolução."
+    );
+  });
+
+  it("faz matching aluno-projeto por competência", async () => {
+    const professorId = await createUser(
+      "professor",
+      "professor.matching@fatec.sp.gov.br"
+    );
+    const alunoId = await createUser("aluno", "aluno.matching@fatec.sp.gov.br");
+    const db = await getDb();
+    const [skill] = await db
+      .insert(skills)
+      .values({ name: "Python", category: "Programação" })
+      .returning({ id: skills.id });
+    if (!skill) throw new Error("skill not created");
+
+    await db.insert(userSkills).values({
+      userId: alunoId,
+      skillId: skill.id,
+      level: "avancado",
+    });
+
+    const matchingProjectId = await createProject({
+      title: "Automação com Python",
+      description: "Projeto aderente às competências do aluno.",
+      thematicArea: "Ciência de Dados",
+      approvalStatus: "aprovado",
+      status: "ativo",
+      ownerId: professorId,
+      startDate: "2026-01-01",
+      isPublic: true,
+    });
+    const otherProjectId = await createProject({
+      title: "Design de interfaces",
+      description: "Projeto sem competência em comum.",
+      thematicArea: "Desenvolvimento Web",
+      approvalStatus: "aprovado",
+      status: "ativo",
+      ownerId: professorId,
+      startDate: "2026-01-01",
+      isPublic: true,
+    });
+
+    await db.insert(projectSkills).values({
+      projectId: matchingProjectId,
+      skillId: skill.id,
+      required: true,
+    });
+
+    const caller = appRouter.createCaller(createContext(alunoId, "aluno"));
+    const matches = await caller.phase4.matches();
+
+    expect(matches[0]?.project.id).toBe(matchingProjectId);
+    expect(matches.find(match => match.project.id === otherProjectId)).toBeDefined();
+    expect(matches[0]?.score).toBeGreaterThan(70);
+  });
+
+  it("aceita convite direto e adiciona aluno como membro do projeto", async () => {
+    const professorId = await createUser(
+      "professor",
+      "professor.convite@fatec.sp.gov.br"
+    );
+    const alunoId = await createUser("aluno", "aluno.convite@fatec.sp.gov.br");
+    const professorCaller = appRouter.createCaller(
+      createContext(professorId, "professor")
+    );
+    const alunoCaller = appRouter.createCaller(createContext(alunoId, "aluno"));
+
+    const projectId = await createProject({
+      title: "Projeto com convite",
+      description: "Projeto para validar convite direto ao aluno.",
+      thematicArea: "IoT",
+      approvalStatus: "aprovado",
+      status: "ativo",
+      ownerId: professorId,
+      startDate: "2026-01-01",
+      isPublic: true,
+      maxMembers: 3,
+    });
+
+    await professorCaller.phase4.inviteStudent({
+      projectId,
+      email: "aluno.convite@fatec.sp.gov.br",
+      message: "Seu perfil combina com esta pesquisa.",
+    });
+
+    const invitations = await alunoCaller.phase4.myInvitations();
+    expect(invitations).toHaveLength(1);
+
+    await alunoCaller.phase4.respondInvitation({
+      id: invitations[0]!.invitation.id,
+      accept: true,
+    });
+
+    const db = await getDb();
+    const [member] = await db
+      .select()
+      .from(projectMembers)
+      .where(
+        sql`${projectMembers.projectId} = ${projectId} AND ${projectMembers.userId} = ${alunoId}`
+      )
+      .limit(1);
+
+    expect(member?.memberRole).toBe("membro");
+  });
+
+  it("gera token de recuperação, registra e-mail e redefine senha", async () => {
+    const userId = await createUser("aluno", "aluno.recuperacao@fatec.sp.gov.br");
+    const publicCaller = appRouter.createCaller(createPublicContext());
+
+    const recovery = await publicCaller.phase4.requestPasswordReset({
+      email: "aluno.recuperacao@fatec.sp.gov.br",
+    });
+
+    expect(recovery.success).toBe(true);
+    expect(recovery.previewToken).toBeTruthy();
+
+    await publicCaller.phase4.resetPassword({
+      token: recovery.previewToken!,
+      password: "SenhaForte@123",
+    });
+
+    const db = await getDb();
+    const [user] = await db.select().from(users).where(sql`${users.id} = ${userId}`).limit(1);
+    const [token] = await db.select().from(passwordResetTokens).limit(1);
+    const [email] = await db.select().from(emailOutbox).limit(1);
+
+    expect(user?.passwordHash).toMatch(/^\$2b\$12\$/);
+    expect(token?.usedAt).toBeTruthy();
+    expect(email?.subject).toBe("Recuperação de senha - Nexus Academic");
   });
 });

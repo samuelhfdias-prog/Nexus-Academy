@@ -6,11 +6,15 @@ const FOOTER_LINKS = {
   plataforma: [
     { href: "/projetos", label: "Projetos" },
     { href: "/editais", label: "Editais" },
+    { href: "/pesquisadores", label: "Pesquisadores" },
     { href: "/competencias", label: "Competências" },
     { href: "/dashboard", label: "Dashboard" },
+    { href: "/gestao", label: "Gestão acadêmica" },
     { href: "/sobre", label: "Sobre o Nexus" },
   ],
   recursos: [
+    { href: "/compatibilidade", label: "Matching aluno-projeto" },
+    { href: "/notificacoes", label: "Notificações" },
     { href: "/sobre#metodologia", label: "Metodologia" },
     { href: "/sobre#objetivos", label: "Objetivos" },
     { href: "/sobre#equipe", label: "Equipe" },

@@ -10,3 +10,4 @@ export * from "./propostas-alunos";
 export * from "./notificacoes";
 export * from "./auditoria";
 export * from "./chamadas";
+export * from "./fase4";

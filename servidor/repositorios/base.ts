@@ -329,8 +329,12 @@ export async function getUserById(id: number) {
   return result[0];
 }
 
-export async function updateUser(id: number, data: Partial<InsertUser>) {
-  const db = await getDb();
+export async function updateUser(
+  id: number,
+  data: Partial<InsertUser>,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
   await db
     .update(users)
     .set({ ...data, updatedAt: new Date().toISOString() })

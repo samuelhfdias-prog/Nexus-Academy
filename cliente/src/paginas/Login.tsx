@@ -206,6 +206,15 @@ export default function Login() {
               )}
             </div>
 
+            <div className="flex justify-end">
+              <Link
+                href="/recuperar-senha"
+                className="text-xs font-800 text-[#24B68E] hover:text-[#1E9A78]"
+              >
+                Esqueci minha senha
+              </Link>
+            </div>
+
             {/* Botão de Submit */}
             <button
               type="submit"

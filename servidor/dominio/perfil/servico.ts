@@ -14,6 +14,11 @@ export type AtualizarPerfilInput = {
   course?: string | undefined;
   semester?: number | undefined;
   birthDate?: string | null | undefined;
+  orcid?: string | null | undefined;
+  lattesUrl?: string | null | undefined;
+  researchGateUrl?: string | null | undefined;
+  publicProfile?: boolean | undefined;
+  weeklyDigestEnabled?: boolean | undefined;
 };
 
 export async function obterPerfilUsuario(userId: number) {

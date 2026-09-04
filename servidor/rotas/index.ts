@@ -5,6 +5,7 @@ import { projectApprovalRouter } from "./aprovacao-projetos";
 import { authRouter } from "./autenticacao";
 import { callsRouter } from "./chamadas";
 import { dashboardRouter } from "./indicadores";
+import { fase4Router } from "./fase4";
 import { notificationsRouter } from "./notificacoes";
 import { profileRouter } from "./perfil";
 import { projectsRouter } from "./projetos";
@@ -24,6 +25,7 @@ export const appRouter = router({
   projectTasks: projectTasksRouter,
   skills: skillsRouter,
   dashboard: dashboardRouter,
+  phase4: fase4Router,
   profile: profileRouter,
   admin: adminRouter,
   notifications: notificationsRouter,

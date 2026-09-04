@@ -61,11 +61,20 @@
 
 ## Fase 4
 
-- Entrega inicial de funcionalidades reais: Editais e Chamadas.
+- Entrega completa de funcionalidades reais para apresentar a plataforma como produto acadêmico funcional.
 - Criada a migration `drizzle/0004_editais_chamadas.sql`.
 - Criadas as tabelas `calls` e `call_applications` para publicar oportunidades e registrar interesse dos alunos.
 - Adicionado domínio `servidor/dominio/chamadas/servico.ts`, com regras de permissão, período de inscrição, limite de vagas, notificações e auditoria.
 - Adicionada a rota tRPC `calls`, com listagem pública, gestão professor/admin, inscrição de aluno e revisão de inscrições.
 - Criada a página `/editais`, com filtros, estados de carregamento/erro/vazio, formulário professor/admin e vitrine pública para alunos.
 - Atalhos de bolsas, eventos e vagas passaram a apontar para `/editais`, deixando a página de projetos focada em linhas de pesquisa e equipes.
-- Testes cobrem vitrine pública, ocultação de rascunhos, inscrição única, revisão professoral, notificação e bloqueio por limite de vagas.
+- Criada a migration `drizzle/0005_fase_4_completa.sql`.
+- Adicionado o namespace tRPC `phase4`, cobrindo anexos, relatórios, recuperação de senha, matching, pesquisadores públicos, convites, comentários de revisão, avaliadores, grupos de pesquisa, exportações, certificados e digest semanal.
+- Criada a área operacional do projeto em `/projetos/:id/operacional`, reunindo documentos, relatórios, pareceres, convites, avaliadores e emissão de certificado.
+- Criada a página `/compatibilidade` para alunos encontrarem projetos aderentes às próprias competências.
+- Criadas as páginas públicas `/pesquisadores` e `/pesquisadores/:id`, com ORCID, Lattes, ResearchGate, áreas de atuação e participação em projetos.
+- Criada a página `/gestao` para professor/admin acompanhar coordenação, atividades recentes, grupos, linhas de pesquisa, exportações e digest.
+- Criadas as telas `/recuperar-senha`, `/redefinir-senha` e `/notificacoes`.
+- Perfil do usuário passou a editar dados acadêmicos públicos e preferência de resumo semanal.
+- Interface recebeu manifesto PWA, service worker, tema claro/escuro e navegação ajustada por papel.
+- Testes cobrem vitrine pública, ocultação de rascunhos, inscrição única, revisão professoral, notificação, bloqueio por limite de vagas, anexos, relatórios, matching, convites e recuperação de senha.

@@ -4,7 +4,7 @@ import { useParams, Link } from "wouter";
 import {
   ArrowLeft, Calendar, Users, Tag, Clock, CheckCircle,
   PauseCircle, PlayCircle, UserPlus, Edit, Trash2,
-  Flag, Package, MessageSquare, CheckSquare, Plus
+  Flag, Package, MessageSquare, CheckSquare, Plus, FolderKanban
 } from "lucide-react";
 import { AppLayout } from "@cliente/componentes/layout/AppLayout";
 import { StatusBadge } from "@cliente/componentes/ui/StatusBadge";
@@ -214,6 +214,11 @@ export default function ProjectDetail() {
               </div>
               {canManage && (
                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0 mt-2 sm:mt-0">
+                  <Link href={`/projetos/${project.id}/operacional`} className="w-full sm:w-auto">
+                    <Button size="sm" className="w-full bg-white text-[#24B68E] hover:bg-[#F3F9F6] rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all duration-300">
+                      <FolderKanban className="w-4 h-4" /> Gestão
+                    </Button>
+                  </Link>
                   <Link href={`/projetos/${project.id}/editar`} className="w-full sm:w-auto">
                     <Button size="sm" className="w-full bg-white/20 hover:bg-white/30 text-white border-white/30 rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all duration-300">
                       <Edit className="w-4 h-4" /> Editar
@@ -479,9 +484,17 @@ export default function ProjectDetail() {
                   </Button>
                 )}
                 {isMember && (
-                  <div className="mt-4 flex items-center justify-center sm:justify-start gap-2 text-sm text-[#24B68E] font-semibold bg-[#F3F9F6] rounded-xl px-3 py-2 border border-[#24B68E]/20">
-                    <CheckCircle className="w-4 h-4 shrink-0" />
-                    Você é membro deste projeto
+                  <div className="mt-4 space-y-3">
+                    <div className="flex items-center justify-center sm:justify-start gap-2 text-sm text-[#24B68E] font-semibold bg-[#F3F9F6] rounded-xl px-3 py-2 border border-[#24B68E]/20">
+                      <CheckCircle className="w-4 h-4 shrink-0" />
+                      Você é membro deste projeto
+                    </div>
+                    <Link href={`/projetos/${project.id}/operacional`}>
+                      <Button variant="outline" className="w-full rounded-xl border-[#24B68E]/30 font-800 text-[#24B68E] hover:bg-[#F3F9F6]">
+                        <FolderKanban className="mr-2 h-4 w-4" />
+                        Abrir área operacional
+                      </Button>
+                    </Link>
                   </div>
                 )}
                 {!isAuthenticated && (

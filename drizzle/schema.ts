@@ -35,6 +35,16 @@ export const users = sqliteTable(
     course: text("course"),
     semester: integer("semester", { mode: "number" }),
     birthDate: text("birthDate"), // ISO date string YYYY-MM-DD
+    orcid: text("orcid"),
+    lattesUrl: text("lattesUrl"),
+    researchGateUrl: text("researchGateUrl"),
+    publicProfile: integer("publicProfile", { mode: "boolean" })
+      .default(true)
+      .notNull(),
+    weeklyDigestEnabled: integer("weeklyDigestEnabled", { mode: "boolean" })
+      .default(true)
+      .notNull(),
+    lastDigestSentAt: text("lastDigestSentAt"),
     // ─── Autenticação Local (Segurança) ───
     passwordHash: text("passwordHash"), // bcrypt hash - NUNCA texto puro
     failedLoginAttempts: integer("failedLoginAttempts", { mode: "number" })
@@ -524,3 +534,255 @@ export const projectTasks = sqliteTable(
 
 export type ProjectTask = typeof projectTasks.$inferSelect;
 export type InsertProjectTask = typeof projectTasks.$inferInsert;
+
+// ─── Project Attachments (Planos, Relatórios e Entregas) ─────────────────────
+export const projectAttachments = sqliteTable(
+  "project_attachments",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    projectId: integer("projectId", { mode: "number" })
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    uploadedBy: integer("uploadedBy", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind")
+      .$type<"plano" | "relatorio" | "entrega" | "outro">()
+      .default("outro")
+      .notNull(),
+    title: text("title").notNull(),
+    fileName: text("fileName").notNull(),
+    contentType: text("contentType").notNull(),
+    fileSize: integer("fileSize", { mode: "number" }).default(0).notNull(),
+    fileData: text("fileData").notNull(),
+    deletedAt: text("deletedAt"),
+    createdAt: timestampNow(),
+  },
+  t => [
+    index("project_attachments_project_idx").on(t.projectId),
+    index("project_attachments_kind_idx").on(t.kind),
+    index("project_attachments_uploaded_by_idx").on(t.uploadedBy),
+  ]
+);
+
+export type ProjectAttachment = typeof projectAttachments.$inferSelect;
+export type InsertProjectAttachment = typeof projectAttachments.$inferInsert;
+
+// ─── Project Reports (Parciais e Finais) ─────────────────────────────────────
+export const projectReports = sqliteTable(
+  "project_reports",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    projectId: integer("projectId", { mode: "number" })
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"parcial" | "final">().notNull(),
+    title: text("title").notNull(),
+    content: text("content"),
+    dueDate: text("dueDate").notNull(),
+    status: text("status")
+      .$type<"pendente" | "enviado" | "aprovado" | "revisao" | "atrasado">()
+      .default("pendente")
+      .notNull(),
+    submittedBy: integer("submittedBy", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    submittedAt: text("submittedAt"),
+    reviewedBy: integer("reviewedBy", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    reviewedAt: text("reviewedAt"),
+    reviewNote: text("reviewNote"),
+    deletedAt: text("deletedAt"),
+    createdAt: timestampNow(),
+    updatedAt: timestampUpdate(),
+  },
+  t => [
+    index("project_reports_project_idx").on(t.projectId),
+    index("project_reports_due_idx").on(t.dueDate),
+    index("project_reports_status_idx").on(t.status),
+  ]
+);
+
+export type ProjectReport = typeof projectReports.$inferSelect;
+export type InsertProjectReport = typeof projectReports.$inferInsert;
+
+// ─── Password Recovery ───────────────────────────────────────────────────────
+export const passwordResetTokens = sqliteTable(
+  "password_reset_tokens",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    userId: integer("userId", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("tokenHash").notNull().unique(),
+    expiresAt: text("expiresAt").notNull(),
+    usedAt: text("usedAt"),
+    createdAt: timestampNow(),
+  },
+  t => [
+    index("password_reset_user_idx").on(t.userId),
+    index("password_reset_expires_idx").on(t.expiresAt),
+  ]
+);
+
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+export type InsertPasswordResetToken = typeof passwordResetTokens.$inferInsert;
+
+export const emailOutbox = sqliteTable(
+  "email_outbox",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    toEmail: text("toEmail").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    status: text("status")
+      .$type<"pendente" | "enviado" | "falhou">()
+      .default("pendente")
+      .notNull(),
+    sentAt: text("sentAt"),
+    createdAt: timestampNow(),
+  },
+  t => [index("email_outbox_to_idx").on(t.toEmail)]
+);
+
+export type EmailOutbox = typeof emailOutbox.$inferSelect;
+export type InsertEmailOutbox = typeof emailOutbox.$inferInsert;
+
+// ─── Direct Invitations ──────────────────────────────────────────────────────
+export const projectInvitations = sqliteTable(
+  "project_invitations",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    projectId: integer("projectId", { mode: "number" })
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    invitedBy: integer("invitedBy", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    invitedUserId: integer("invitedUserId", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    invitedEmail: text("invitedEmail").notNull(),
+    message: text("message"),
+    status: text("status")
+      .$type<"pendente" | "aceito" | "recusado" | "cancelado">()
+      .default("pendente")
+      .notNull(),
+    respondedAt: text("respondedAt"),
+    createdAt: timestampNow(),
+  },
+  t => [
+    index("project_invitations_project_idx").on(t.projectId),
+    index("project_invitations_user_idx").on(t.invitedUserId),
+    index("project_invitations_email_idx").on(t.invitedEmail),
+  ]
+);
+
+export type ProjectInvitation = typeof projectInvitations.$inferSelect;
+export type InsertProjectInvitation = typeof projectInvitations.$inferInsert;
+
+// ─── Review Comments and Evaluators ──────────────────────────────────────────
+export const reviewComments = sqliteTable(
+  "review_comments",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    entity: text("entity")
+      .$type<"project" | "student_project" | "report" | "call_application">()
+      .notNull(),
+    entityId: integer("entityId", { mode: "number" }).notNull(),
+    authorId: integer("authorId", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    visibility: text("visibility")
+      .$type<"interna" | "aluno">()
+      .default("aluno")
+      .notNull(),
+    message: text("message").notNull(),
+    createdAt: timestampNow(),
+  },
+  t => [
+    index("review_comments_entity_idx").on(t.entity, t.entityId),
+    index("review_comments_author_idx").on(t.authorId),
+  ]
+);
+
+export type ReviewComment = typeof reviewComments.$inferSelect;
+export type InsertReviewComment = typeof reviewComments.$inferInsert;
+
+export const projectReviewers = sqliteTable(
+  "project_reviewers",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    projectId: integer("projectId", { mode: "number" })
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    reviewerId: integer("reviewerId", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    assignedBy: integer("assignedBy", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status").$type<"ativo" | "removido">().default("ativo").notNull(),
+    createdAt: timestampNow(),
+  },
+  t => [
+    index("project_reviewers_project_idx").on(t.projectId),
+    index("project_reviewers_user_idx").on(t.reviewerId),
+    uniqueIndex("project_reviewers_project_user_unique").on(
+      t.projectId,
+      t.reviewerId
+    ),
+  ]
+);
+
+export type ProjectReviewer = typeof projectReviewers.$inferSelect;
+export type InsertProjectReviewer = typeof projectReviewers.$inferInsert;
+
+// ─── Research Groups and Lines ───────────────────────────────────────────────
+export const researchGroups = sqliteTable(
+  "research_groups",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    description: text("description"),
+    coordinatorId: integer("coordinatorId", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    createdAt: timestampNow(),
+    updatedAt: timestampUpdate(),
+  },
+  t => [
+    index("research_groups_name_idx").on(t.name),
+    index("research_groups_coordinator_idx").on(t.coordinatorId),
+  ]
+);
+
+export type ResearchGroup = typeof researchGroups.$inferSelect;
+export type InsertResearchGroup = typeof researchGroups.$inferInsert;
+
+export const researchLines = sqliteTable(
+  "research_lines",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    groupId: integer("groupId", { mode: "number" })
+      .notNull()
+      .references(() => researchGroups.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    thematicArea: text("thematicArea").notNull(),
+    description: text("description"),
+    createdAt: timestampNow(),
+    updatedAt: timestampUpdate(),
+  },
+  t => [
+    index("research_lines_group_idx").on(t.groupId),
+    index("research_lines_area_idx").on(t.thematicArea),
+  ]
+);
+
+export type ResearchLine = typeof researchLines.$inferSelect;
+export type InsertResearchLine = typeof researchLines.$inferInsert;

@@ -184,6 +184,60 @@
   }
 }
 
+@layer base {
+  .dark body,
+  .dark #root {
+    background: #0f1624;
+    color: #f7fafc;
+  }
+
+  .dark [class*="bg-[#F9FAFB]"],
+  .dark [class*="bg-[#F3F4F6]"],
+  .dark [class*="bg-[#F3F9F6]"] {
+    background-color: #0f1624 !important;
+  }
+
+  .dark [class*="bg-white"] {
+    background-color: #162033 !important;
+  }
+
+  .dark [class*="text-[#1F2937]"],
+  .dark [class*="text-[#374151]"],
+  .dark [class*="text-[#4B5563]"] {
+    color: #f7fafc !important;
+  }
+
+  .dark [class*="text-[#6B7280]"],
+  .dark [class*="text-[#9CA3AF]"] {
+    color: #b6c2d4 !important;
+  }
+
+  .dark [class*="border-[#E5E7EB]"],
+  .dark [class*="border-[#D1D5DB]"],
+  .dark [class*="border-[#F3F4F6]"] {
+    border-color: rgba(255, 255, 255, 0.12) !important;
+  }
+
+  .dark input,
+  .dark textarea,
+  .dark select {
+    background-color: #111827 !important;
+    color: #f7fafc !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+  }
+
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: #8a97aa !important;
+  }
+
+  .dark .shadow-sm,
+  .dark .shadow-md,
+  .dark .shadow-xl {
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.22) !important;
+  }
+}
+
 @layer components {
   /* Nexus Academic utility classes */
   .gradient-text {

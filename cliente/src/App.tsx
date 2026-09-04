@@ -15,11 +15,19 @@ import Profile from "./paginas/Profile";
 import Admin from "./paginas/Admin";
 import Skills from "./paginas/Skills";
 import Editais from "./paginas/Editais";
+import Compatibilidade from "./paginas/Compatibilidade";
+import GestaoAcademica from "./paginas/GestaoAcademica";
 import About from "./paginas/About";
 import Login from "./paginas/Login";
 import Register from "./paginas/Register";
 import MinhasPropostas from "./paginas/MinhasPropostas";
+import Notificacoes from "./paginas/Notificacoes";
+import PesquisadorPublico from "./paginas/PesquisadorPublico";
+import Pesquisadores from "./paginas/Pesquisadores";
+import ProjetoOperacional from "./paginas/ProjetoOperacional";
 import ProjectApprovals from "./paginas/ProjectApprovals";
+import RecuperarSenha from "./paginas/RecuperarSenha";
+import RedefinirSenha from "./paginas/RedefinirSenha";
 
 function Router() {
   return (
@@ -29,9 +37,13 @@ function Router() {
       <Route path="/projetos" component={Projects} />
       <Route path="/sobre" component={About} />
       <Route path="/editais" component={Editais} />
+      <Route path="/pesquisadores" component={Pesquisadores} />
+      <Route path="/pesquisadores/:id" component={PesquisadorPublico} />
       <Route path="/competencias" component={Skills} />
       <Route path="/login" component={Login} />
       <Route path="/registro" component={Register} />
+      <Route path="/recuperar-senha" component={RecuperarSenha} />
+      <Route path="/redefinir-senha" component={RedefinirSenha} />
 
       {/* IMPORTANT: rotas estáticas /projetos/* devem vir ANTES de /projetos/:id
           para que o wouter não capture "novo" e "editar" como parâmetros dinâmicos */}
@@ -43,6 +55,11 @@ function Router() {
       <Route path="/projetos/:id/editar">
         <ProtectedRoute>
           <ProjectForm />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/projetos/:id/operacional">
+        <ProtectedRoute>
+          <ProjetoOperacional />
         </ProtectedRoute>
       </Route>
 
@@ -60,6 +77,16 @@ function Router() {
           <Profile />
         </ProtectedRoute>
       </Route>
+      <Route path="/notificacoes">
+        <ProtectedRoute>
+          <Notificacoes />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/compatibilidade">
+        <ProtectedRoute allowedRoles={["aluno"]}>
+          <Compatibilidade />
+        </ProtectedRoute>
+      </Route>
 
       {/* Rotas protegidas: apenas alunos gerenciam propostas */}
       <Route path="/minhas-propostas">
@@ -72,6 +99,11 @@ function Router() {
       <Route path="/aprovacoes">
         <ProtectedRoute allowedRoles={["professor", "admin"]}>
           <ProjectApprovals />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/gestao">
+        <ProtectedRoute allowedRoles={["professor", "admin"]}>
+          <GestaoAcademica />
         </ProtectedRoute>
       </Route>
 
@@ -91,7 +123,7 @@ function Router() {
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="light">
+      <ThemeProvider defaultTheme="light" switchable>
         <TooltipProvider>
           <Toaster />
           <Router />

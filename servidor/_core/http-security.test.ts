@@ -70,6 +70,7 @@ describe("segurança HTTP", () => {
     const app = express();
     configureHttpSecurity(app);
     app.use("/login", createAuthRateLimiter({ limit: 2, windowMs: 60_000 }));
+    app.get("/ping", (_req, res) => res.json({ ok: true }));
     app.post("/login", (_req, res) => res.json({ ok: true }));
 
     const { baseUrl, server } = await listen(app);
@@ -83,13 +84,20 @@ describe("segurança HTTP", () => {
       const first = await fetch(`${baseUrl}/login`, requestInit);
       const second = await fetch(`${baseUrl}/login`, requestInit);
       const third = await fetch(`${baseUrl}/login`, requestInit);
+      const alternativeDevPort = await fetch(`${baseUrl}/ping`, {
+        headers: { Origin: "http://localhost:3001" },
+      });
 
       expect(first.status).toBe(200);
       expect(second.status).toBe(200);
       expect(third.status).toBe(429);
+      expect(alternativeDevPort.status).toBe(200);
       expect(first.headers.get("x-content-type-options")).toBe("nosniff");
       expect(first.headers.get("access-control-allow-origin")).toBe(
         "http://localhost:5173"
+      );
+      expect(alternativeDevPort.headers.get("access-control-allow-origin")).toBe(
+        "http://localhost:3001"
       );
     } finally {
       await close(server);

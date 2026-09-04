@@ -16,19 +16,7 @@ import {
   SelectValue,
 } from "@cliente/componentes/ui/select";
 import { Badge } from "@cliente/componentes/ui/badge";
-
-const THEMATIC_AREAS = [
-  "Inteligência Artificial",
-  "Ciência de Dados",
-  "Desenvolvimento Web",
-  "IoT",
-  "Segurança",
-  "Robótica",
-  "Sustentabilidade",
-  "Educação",
-  "Saúde",
-  "Agronegócio",
-];
+import { THEMATIC_AREAS } from "@compartilhado/const";
 
 const STATUS_OPTIONS = [
   { value: "todos", label: "Todos os Status" },
@@ -94,35 +82,63 @@ export default function Projects() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("todos");
   const [area, setArea] = useState("todas");
+  const [skillId, setSkillId] = useState("todas");
+  const [tag, setTag] = useState("");
+  const [periodStart, setPeriodStart] = useState("");
+  const [periodEnd, setPeriodEnd] = useState("");
+  const [advisorId, setAdvisorId] = useState("");
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedOpportunity, setSelectedOpportunity] = useState("pesquisa");
 
-  const { data, isLoading } = trpc.projects.list.useQuery({
+  const { data, isLoading } = trpc.phase4.searchProjects.useQuery({
     search: search || undefined,
-    status: status !== "todos" ? status : undefined,
+    status: status as "ativo" | "concluido" | "em_pausa" | "todos",
     thematicArea: area !== "todas" ? area : undefined,
+    skillId: skillId !== "todas" ? Number(skillId) : undefined,
+    tag: tag || undefined,
+    periodStart: periodStart || undefined,
+    periodEnd: periodEnd || undefined,
+    advisorId: advisorId ? Number(advisorId) : undefined,
     page,
     limit: 12,
   });
+  const { data: skills } = trpc.skills.list.useQuery();
+  const { data: researchers } = trpc.phase4.publicResearchers.useQuery();
 
   const activeFilters = [
     status !== "todos" && STATUS_OPTIONS.find((s) => s.value === status)?.label,
     area !== "todas" && area,
+    skillId !== "todas" && skills?.find((s) => s.id === Number(skillId))?.name,
+    tag && `Tag: ${tag}`,
+    periodStart && `A partir de ${new Date(periodStart + "T12:00:00Z").toLocaleDateString("pt-BR")}`,
+    periodEnd && `Até ${new Date(periodEnd + "T12:00:00Z").toLocaleDateString("pt-BR")}`,
+    advisorId && `Orientador: ${researchers?.find((item) => item.user.id === Number(advisorId))?.user.name ?? advisorId}`,
   ].filter(Boolean) as string[];
 
   const clearFilters = () => {
     setStatus("todos");
     setArea("todas");
+    setSkillId("todas");
+    setTag("");
+    setPeriodStart("");
+    setPeriodEnd("");
+    setAdvisorId("");
     setSearch("");
     setPage(1);
   };
 
   useEffect(() => {
     const query = location.includes("?") ? location.split("?")[1] : window.location.search.replace("?", "");
-    const opportunity = new URLSearchParams(query).get("oportunidade");
+    const queryParams = new URLSearchParams(query);
+    const opportunity = queryParams.get("oportunidade");
+    const orientador = queryParams.get("orientador");
     if (opportunity && OPPORTUNITIES.some((item) => item.value === opportunity)) {
       setSelectedOpportunity(opportunity);
+    }
+    if (orientador) {
+      setAdvisorId(orientador);
+      setShowFilters(true);
     }
   }, [location]);
 
@@ -278,9 +294,9 @@ export default function Projects() {
 
             {/* Expanded Filters */}
             {showFilters && (
-              <div className="mt-4 pt-4 border-t border-[#F3F4F6] flex flex-col sm:flex-row gap-3">
+              <div className="mt-4 grid gap-3 border-t border-[#F3F4F6] pt-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
-                  <SelectTrigger className="flex-1 rounded-xl border-[#E5E7EB]">
+                  <SelectTrigger className="rounded-xl border-[#E5E7EB]">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -291,7 +307,7 @@ export default function Projects() {
                 </Select>
 
                 <Select value={area} onValueChange={(v) => { setArea(v); setPage(1); }}>
-                  <SelectTrigger className="flex-1 rounded-xl border-[#E5E7EB]">
+                  <SelectTrigger className="rounded-xl border-[#E5E7EB]">
                     <SelectValue placeholder="Área Temática" />
                   </SelectTrigger>
                   <SelectContent>
@@ -302,8 +318,60 @@ export default function Projects() {
                   </SelectContent>
                 </Select>
 
+                <Select value={skillId} onValueChange={(v) => { setSkillId(v); setPage(1); }}>
+                  <SelectTrigger className="rounded-xl border-[#E5E7EB]">
+                    <SelectValue placeholder="Competência" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todas">Todas as competências</SelectItem>
+                    {skills?.map((skill) => (
+                      <SelectItem key={skill.id} value={String(skill.id)}>
+                        {skill.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select value={advisorId || "todos"} onValueChange={(v) => { setAdvisorId(v === "todos" ? "" : v); setPage(1); }}>
+                  <SelectTrigger className="rounded-xl border-[#E5E7EB]">
+                    <SelectValue placeholder="Orientador" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Todos os orientadores</SelectItem>
+                    {researchers?.map(({ user: researcher }) => (
+                      <SelectItem key={researcher.id} value={String(researcher.id)}>
+                        {researcher.name ?? researcher.email ?? "Pesquisador"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Input
+                  value={tag}
+                  onChange={(e) => { setTag(e.target.value); setPage(1); }}
+                  placeholder="Tag, edital ou linha"
+                  className="rounded-xl border-[#E5E7EB]"
+                />
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    type="date"
+                    value={periodStart}
+                    onChange={(e) => { setPeriodStart(e.target.value); setPage(1); }}
+                    className="rounded-xl border-[#E5E7EB]"
+                    title="Início do período"
+                  />
+                  <Input
+                    type="date"
+                    value={periodEnd}
+                    onChange={(e) => { setPeriodEnd(e.target.value); setPage(1); }}
+                    className="rounded-xl border-[#E5E7EB]"
+                    title="Fim do período"
+                  />
+                </div>
+
                 {activeFilters.length > 0 && (
-                  <Button variant="ghost" onClick={clearFilters} className="text-[#6B7280] hover:text-red-500 rounded-xl">
+                  <Button variant="ghost" onClick={clearFilters} className="rounded-xl text-[#6B7280] hover:text-red-500">
                     <X className="w-4 h-4 mr-1" /> Limpar
                   </Button>
                 )}

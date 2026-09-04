@@ -295,7 +295,7 @@ export default function Editais() {
                 </h1>
                 <p className="text-white/75 text-base leading-relaxed max-w-2xl">
                   Esta área mostra oportunidades abertas para alunos entrarem em
-                  pesquisa. A gestão fica com professor/admin, com prazo,
+                  pesquisa. A gestão fica com professor ou coordenação, com prazo,
                   inscrição e revisão registrados no sistema.
                 </p>
               </div>

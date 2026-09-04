@@ -97,13 +97,15 @@ Foi criada a tabela `audit_log`. Serviços de domínio registram eventos sensív
 
 ## Decisões da Fase 4
 
-### Editais e chamadas como domínio próprio
+### Fase 4 como domínio acadêmico integrado
 
 Bolsas, eventos, oficinas, editais e vagas deixaram de ser apenas atalhos visuais. A Fase 4 criou o domínio `chamadas`, com rota tRPC própria (`calls`), serviço de regra de negócio e fachada de repositório.
 
 Aluno acessa a vitrine pública em `/editais`, filtra oportunidades e manifesta interesse quando a chamada está publicada e dentro do período de inscrição. Professor/admin cria chamadas, encerra ou remove publicações e revisa inscrições recebidas.
 
-**Troca feita:** a primeira entrega da Fase 4 prioriza uma fatia P0 completa em vez de espalhar várias telas parciais. Anexos, recuperação de senha, relatórios e matching por competência continuam como próximos blocos da Fase 4.
+Além disso, a Fase 4 passou a reunir os blocos operacionais do fluxo acadêmico em `phase4`: anexos, relatórios, comentários de revisão, avaliadores, convites diretos, recuperação de senha, matching aluno-projeto, perfis públicos de pesquisadores, grupos de pesquisa, linhas de pesquisa, exportações e digest semanal.
+
+**Troca feita:** o namespace `phase4` concentra recursos novos que ainda compartilham o mesmo contexto acadêmico. Essa escolha evita espalhar pequenos routers prematuros e deixa claro para a apresentação quais blocos fazem parte da evolução funcional entregue.
 
 ### Permissões e rastreabilidade
 
@@ -115,3 +117,12 @@ As regras seguem o padrão já adotado nas fases anteriores:
 - admin pode gerenciar chamadas de todos;
 - revisão de inscrição gera notificação para o aluno e registro em `audit_log`;
 - limite de vagas é validado na aprovação da inscrição.
+- anexos, relatórios, convites, pareceres e certificados exigem vínculo real com o projeto ou papel professor/admin;
+- recuperação de senha usa token com hash e resposta genérica para reduzir enumeração de contas;
+- exportações e visão de coordenação ficam restritas a professor/admin.
+
+### Separação entre aluno e professor
+
+A interface foi ajustada para deixar o aluno no caminho de participação: oportunidades, projetos, compatibilidade, perfil, notificações e colaboração operacional. A parte administrativa fica reservada ao professor/admin em `/gestao` e nas ações de gestão de cada projeto.
+
+Essa separação ajuda a apresentar o produto como uma plataforma institucional, não apenas como um conjunto de telas: o aluno encontra motivos para participar, enquanto o professor mantém controle sobre decisão, registro, acompanhamento e prestação de contas.

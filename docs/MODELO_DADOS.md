@@ -8,7 +8,7 @@ A migration `drizzle/0003_modelo_dados.sql` normaliza registros antigos que vinh
 
 ## Decisão da Fase 4
 
-A Fase 4 inicia a camada de funcionalidades reais com `calls` e `call_applications`. O objetivo é transformar bolsas, editais, eventos, oficinas e vagas em dados persistidos, com prazo, responsável, inscrição de aluno, decisão professoral, notificação e auditoria.
+A Fase 4 completa a camada de funcionalidades acadêmicas com oportunidades, operação de projetos, recuperação de senha, portfólio público, matching por competências, convites diretos, relatórios, pareceres, avaliadores, grupos de pesquisa e linhas de pesquisa.
 
 ## Entidades Principais
 
@@ -17,6 +17,15 @@ A Fase 4 inicia a camada de funcionalidades reais com `calls` e `call_applicatio
 - `student_projects`: propostas criadas por alunos antes da aprovação professoral.
 - `calls`: editais, chamadas, bolsas, eventos, oficinas e vagas publicadas.
 - `call_applications`: manifestações de interesse dos alunos em chamadas.
+- `project_attachments`: arquivos e evidências vinculados a projetos.
+- `project_reports`: planos, relatórios parciais/finais e pareceres.
+- `password_reset_tokens`: tokens seguros para recuperação de senha.
+- `email_outbox`: fila interna para mensagens institucionais.
+- `project_invitations`: convites diretos para entrada em projetos.
+- `review_comments`: comentários e histórico de revisão de relatórios.
+- `project_reviewers`: avaliadores vinculados a projetos.
+- `research_groups`: grupos de pesquisa coordenados por professores.
+- `research_lines`: linhas de pesquisa vinculadas a grupos.
 - `participation_requests`: solicitações de entrada em projetos.
 - `project_members`: vínculo entre usuários e projetos.
 - `project_tasks`: tarefas operacionais de cada projeto.
@@ -28,7 +37,7 @@ A Fase 4 inicia a camada de funcionalidades reais com `calls` e `call_applicatio
 
 ## Soft Delete
 
-As tabelas `projects`, `student_projects`, `project_tasks` e `calls` usam `deletedAt`. Leituras comuns filtram registros excluídos, mas o histórico permanece no banco para auditoria acadêmica.
+As tabelas `projects`, `student_projects`, `project_tasks`, `calls`, `project_attachments`, `project_invitations` e `research_groups` usam `deletedAt` ou status equivalente. Leituras comuns filtram registros excluídos, mas o histórico permanece no banco para auditoria acadêmica.
 
 ## Tags
 
@@ -55,6 +64,12 @@ erDiagram
   users ||--o{ participation_requests : solicita
   users ||--o{ calls : publica
   users ||--o{ call_applications : demonstra_interesse
+  users ||--o{ project_attachments : envia
+  users ||--o{ project_reports : submete
+  users ||--o{ project_invitations : recebe
+  users ||--o{ review_comments : comenta
+  users ||--o{ project_reviewers : avalia
+  users ||--o{ research_groups : coordena
   users ||--o{ user_skills : possui
   users ||--o{ notifications : recebe
   users ||--o{ audit_log : executa
@@ -65,10 +80,17 @@ erDiagram
   projects ||--o{ project_timeline : planeja
   projects ||--o{ project_skills : demanda
   projects ||--o{ project_tags : classifica
+  projects ||--o{ project_attachments : documenta
+  projects ||--o{ project_reports : entrega
+  projects ||--o{ project_invitations : convida
+  projects ||--o{ review_comments : recebe_parecer
+  projects ||--o{ project_reviewers : possui_avaliador
 
   student_projects }o--o| projects : gera
 
   calls ||--o{ call_applications : recebe
+
+  research_groups ||--o{ research_lines : organiza
 
   skills ||--o{ user_skills : compoe
   skills ||--o{ project_skills : atende
@@ -122,6 +144,48 @@ erDiagram
     text status
     integer reviewedBy FK
     text reviewedAt
+  }
+
+  project_attachments {
+    integer id PK
+    integer projectId FK
+    integer uploadedBy FK
+    text fileName
+    text visibility
+    text deletedAt
+  }
+
+  project_reports {
+    integer id PK
+    integer projectId FK
+    integer submittedBy FK
+    text type
+    text status
+    integer reviewedBy FK
+  }
+
+  project_invitations {
+    integer id PK
+    integer projectId FK
+    integer invitedUserId FK
+    integer invitedBy FK
+    text status
+    text deletedAt
+  }
+
+  research_groups {
+    integer id PK
+    text name
+    integer coordinatorId FK
+    text status
+    text deletedAt
+  }
+
+  research_lines {
+    integer id PK
+    integer groupId FK
+    text title
+    text thematicArea
   }
 
   audit_log {

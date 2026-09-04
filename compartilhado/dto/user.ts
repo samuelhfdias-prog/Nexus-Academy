@@ -14,6 +14,12 @@ export type PublicUser = Pick<
   | "course"
   | "semester"
   | "birthDate"
+  | "orcid"
+  | "lattesUrl"
+  | "researchGateUrl"
+  | "publicProfile"
+  | "weeklyDigestEnabled"
+  | "lastDigestSentAt"
   | "createdAt"
   | "updatedAt"
   | "lastSignedIn"
@@ -33,6 +39,12 @@ export function toPublicUser(user: User): PublicUser {
     course: user.course,
     semester: user.semester,
     birthDate: user.birthDate,
+    orcid: user.orcid,
+    lattesUrl: user.lattesUrl,
+    researchGateUrl: user.researchGateUrl,
+    publicProfile: user.publicProfile,
+    weeklyDigestEnabled: user.weeklyDigestEnabled,
+    lastDigestSentAt: user.lastDigestSentAt,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
     lastSignedIn: user.lastSignedIn,

@@ -21,7 +21,7 @@ O Nexus Academic é uma plataforma web para organizar, acompanhar e dar visibili
 - Transformar propostas aprovadas em projetos oficiais.
 - Acompanhar status, equipe, cronograma e participação.
 - Usar indicadores para entender volume de projetos, áreas temáticas e engajamento.
-- Ter base para evoluir o sistema com diário de bordo, entregas, evidências e relatórios.
+- Acessar relatórios, anexos, pareceres, avaliadores, certificados, exportações e grupos de pesquisa em área reservada.
 
 ## 4. Estrutura inspirada no fluxo LMPP
 
@@ -31,7 +31,7 @@ O fluxograma do LMPP foi usado como referência de produto, não como instruçã
 - Plano de pesquisa: problema, justificativa, hipótese, objetivos, metodologia, materiais e resultados esperados.
 - Equipe vinculada: alunos e professores conectados ao projeto.
 - Cronograma: atividades, responsáveis, início, término, status e percentual concluído.
-- Diário, entregas e relatórios: andamento, dificuldades, soluções, relatório parcial, artigo, protótipo, apresentação e versão final.
+- Diário, entregas e relatórios: andamento, dificuldades, soluções, anexos, relatório parcial, artigo, protótipo, apresentação, parecer e versão final.
 - Indicadores gerenciais: projetos ativos, concluídos, atrasados, participação, produção científica e evolução.
 
 ## 5. Separação de experiência
@@ -52,16 +52,19 @@ A interface foi ajustada para não colocar a parte administrativa no caminho pri
 - Área de propostas do aluno com caminho de aprovação claro.
 - Painel do professor para revisão administrativa.
 - Cadastro de projeto alinhado ao conceito de cadastro geral do LMPP.
+- Área operacional por projeto com anexos, relatório parcial/final, revisão, avaliadores, convites e certificado.
+- Matching por competências para aproximar alunos de projetos adequados.
+- Portfólio público de pesquisadores com ORCID, Lattes, ResearchGate e áreas de atuação.
+- Gestão acadêmica reservada ao professor/admin com visão de coordenação, exportação CSV/PDF, digest semanal, grupos e linhas de pesquisa.
+- Recuperação de senha, central de notificações, PWA e tema claro/escuro.
 
 ## 7. Próximas evoluções sugeridas
 
-- Diário de bordo por projeto.
-- Entregas e anexos com evidências.
+- Diário de bordo por projeto com registros periódicos de avanço.
 - Controle financeiro de orçamento, despesas e bolsas.
-- Perfil docente com áreas de atuação.
 - Roteamento de propostas por área e competência.
-- Matching aluno ↔ projeto por competência.
-- Relatórios finais e arquivo de encerramento do projeto.
+- Integração com e-mail institucional real para envio automático.
+- Armazenamento externo de anexos em serviço institucional ou nuvem.
 
 ## 8. Decisões para discutir antes das próximas fases
 

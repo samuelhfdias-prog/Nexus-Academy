@@ -105,7 +105,7 @@ Data da medição: 2026-09-03.
 - Aprovação de projeto gera registro em `audit_log`.
 - Testes de banco e fluxos aplicam as migrations `0002_projects_fts.sql` e `0003_modelo_dados.sql`.
 
-## Verificação inicial da Fase 4
+## Verificação final da Fase 4
 
 Data da medição: 2026-09-04.
 
@@ -113,8 +113,8 @@ Data da medição: 2026-09-04.
 |---|---|---|
 | `pnpm verificar` | Passou | Executou lint, checagem de tipos e testes em sequência. |
 | `pnpm lint` | Passou | 0 erros e 41 avisos herdados/remanescentes. |
-| `pnpm check` | Passou | TypeScript sem emissão após criação do domínio de chamadas. |
-| `pnpm test` | Passou | 11 arquivos de teste, 90 testes passando. |
+| `pnpm check` | Passou | TypeScript sem emissão após conclusão dos blocos acadêmicos da Fase 4. |
+| `pnpm test` | Passou | 11 arquivos de teste, 94 testes passando. |
 | `pnpm build` | Passou | Build de produção gerado; aviso de bundle grande permanece para a fase de performance. |
 
 ## Regressões cobertas na Fase 4
@@ -127,3 +127,9 @@ Data da medição: 2026-09-04.
 - Revisão de inscrição grava evento em `audit_log`.
 - Aprovação respeita o limite de vagas configurado na chamada.
 - Testes de banco e fluxos aplicam também a migration `0004_editais_chamadas.sql`.
+- Testes de banco aplicam também a migration `0005_fase_4_completa.sql`.
+- Anexo de projeto pode ser criado, listado, baixado e removido por usuário autorizado.
+- Relatório pode ser planejado, enviado por aluno participante e revisado por professor/admin.
+- Matching aluno-projeto ordena oportunidades conforme competências do aluno.
+- Convite direto aceito cria vínculo de membro respeitando capacidade do projeto.
+- Recuperação de senha gera token seguro, registra mensagem em fila interna e permite redefinir senha válida.

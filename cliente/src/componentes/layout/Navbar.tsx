@@ -1,8 +1,9 @@
 import { Logo } from "@cliente/componentes/Logo";
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X,  ChevronDown, LogOut, User, LayoutDashboard, Settings, Bell } from "lucide-react";
+import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Moon, SearchCheck, Settings, Sun, User, UsersRound, X } from "lucide-react";
 import { useAuth } from "@cliente/funcionalidades/autenticacao/useAuth";
+import { useTheme } from "@cliente/funcionalidades/tema/ThemeContext";
 import { trpc } from "@cliente/biblioteca/trpc";
 import {
   DropdownMenu,
@@ -16,6 +17,7 @@ import { Avatar, AvatarFallback } from "@cliente/componentes/ui/avatar";
 const NAV_LINKS = [
   { href: "/projetos", label: "Projetos" },
   { href: "/editais", label: "Editais" },
+  { href: "/pesquisadores", label: "Pesquisadores" },
   { href: "/competencias", label: "Competências" },
   // "Sobre" aparece apenas para não-autenticados (conteúdo está no Home)
 ];
@@ -34,6 +36,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [location] = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const utils = trpc.useUtils();
   const logoutMutation = trpc.auth.logout.useMutation({ onSuccess: () => logout() });
 
@@ -121,21 +124,57 @@ export function Navbar({ transparent = false }: NavbarProps) {
               </Link>
             ))}
             {isAuthenticated && (
-              <Link
-                href="/dashboard"
-                className={`text-sm font-600 transition-colors duration-200 relative nav-link-underline ${
-                  location === "/dashboard"
-                    ? isTransparent ? "text-white font-700" : "text-[#24B68E] font-700"
-                    : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-[#24B68E]`
-                }`}
-              >
-                Dashboard
-              </Link>
+              <>
+                {user?.role === "aluno" && (
+                  <Link
+                    href="/compatibilidade"
+                    className={`text-sm font-600 transition-colors duration-200 relative nav-link-underline ${
+                      location === "/compatibilidade"
+                        ? isTransparent ? "text-white font-700" : "text-[#24B68E] font-700"
+                        : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-[#24B68E]`
+                    }`}
+                  >
+                    Matching
+                  </Link>
+                )}
+                {(user?.role === "professor" || user?.role === "admin") && (
+                  <Link
+                    href="/gestao"
+                    className={`text-sm font-600 transition-colors duration-200 relative nav-link-underline ${
+                      location === "/gestao"
+                        ? isTransparent ? "text-white font-700" : "text-[#24B68E] font-700"
+                        : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-[#24B68E]`
+                    }`}
+                  >
+                    Gestão
+                  </Link>
+                )}
+                <Link
+                  href="/dashboard"
+                  className={`text-sm font-600 transition-colors duration-200 relative nav-link-underline ${
+                    location === "/dashboard"
+                      ? isTransparent ? "text-white font-700" : "text-[#24B68E] font-700"
+                      : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-[#24B68E]`
+                  }`}
+                >
+                  Dashboard
+                </Link>
+              </>
             )}
           </div>
 
           {/* Auth Buttons */}
           <div className="hidden lg:flex items-center gap-3">
+            {toggleTheme && (
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className={`p-2 rounded-full transition-colors ${isTransparent ? "text-white hover:bg-white/10" : "text-[#1F2937] hover:bg-[#F3F9F6]"}`}
+                title={theme === "dark" ? "Usar tema claro" : "Usar tema escuro"}
+              >
+                {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              </button>
+            )}
             {isAuthenticated && user ? (
               <>
                 <DropdownMenu onOpenChange={(open) => { if (open && unreadCount > 0) markReadMutation.mutate(); }}>
@@ -150,6 +189,9 @@ export function Navbar({ transparent = false }: NavbarProps) {
                   <DropdownMenuContent align="end" className="w-80 mt-1 max-h-[400px] overflow-y-auto">
                     <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between sticky top-0 bg-white z-10">
                       <p className="font-700 text-[#1F2937]">Notificações</p>
+                      <Link href="/notificacoes" className="text-xs font-800 text-[#24B68E]">
+                        Ver todas
+                      </Link>
                     </div>
                     {notificationsData && notificationsData.length > 0 ? (
                       <div className="py-2">
@@ -202,6 +244,25 @@ export function Navbar({ transparent = false }: NavbarProps) {
                       <LayoutDashboard className="w-4 h-4" /> Dashboard
                     </Link>
                   </DropdownMenuItem>
+                  {user.role === "aluno" && (
+                    <DropdownMenuItem asChild>
+                      <Link href="/compatibilidade" className="flex items-center gap-2 cursor-pointer">
+                        <SearchCheck className="w-4 h-4" /> Matching de Projetos
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem asChild>
+                    <Link href="/pesquisadores" className="flex items-center gap-2 cursor-pointer">
+                      <UsersRound className="w-4 h-4" /> Pesquisadores
+                    </Link>
+                  </DropdownMenuItem>
+                  {(user.role === "professor" || user.role === "admin") && (
+                    <DropdownMenuItem asChild>
+                      <Link href="/gestao" className="flex items-center gap-2 cursor-pointer">
+                        <Settings className="w-4 h-4" /> Gestão Acadêmica
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                   {user.role === "admin" && (
                     <DropdownMenuItem asChild>
                       <Link href="/admin" className="flex items-center gap-2 cursor-pointer">
@@ -299,14 +360,44 @@ export function Navbar({ transparent = false }: NavbarProps) {
             </Link>
           ))}
           {isAuthenticated && (
-            <Link
-              href="/dashboard"
-              className={`px-4 py-3 rounded-lg text-sm font-600 transition-colors ${
-                location === "/dashboard" ? "bg-[#F3F9F6] text-[#24B68E]" : "text-[#1F2937] hover:bg-[#F9FAFB]"
-              }`}
-            >
-              Dashboard
-            </Link>
+            <>
+              {user?.role === "aluno" && (
+                <Link
+                  href="/compatibilidade"
+                  className={`px-4 py-3 rounded-lg text-sm font-600 transition-colors ${
+                    location === "/compatibilidade" ? "bg-[#F3F9F6] text-[#24B68E]" : "text-[#1F2937] hover:bg-[#F9FAFB]"
+                  }`}
+                >
+                  Matching
+                </Link>
+              )}
+              {(user?.role === "professor" || user?.role === "admin") && (
+                <Link
+                  href="/gestao"
+                  className={`px-4 py-3 rounded-lg text-sm font-600 transition-colors ${
+                    location === "/gestao" ? "bg-[#F3F9F6] text-[#24B68E]" : "text-[#1F2937] hover:bg-[#F9FAFB]"
+                  }`}
+                >
+                  Gestão
+                </Link>
+              )}
+              <Link
+                href="/dashboard"
+                className={`px-4 py-3 rounded-lg text-sm font-600 transition-colors ${
+                  location === "/dashboard" ? "bg-[#F3F9F6] text-[#24B68E]" : "text-[#1F2937] hover:bg-[#F9FAFB]"
+                }`}
+              >
+                Dashboard
+              </Link>
+              <Link
+                href="/notificacoes"
+                className={`px-4 py-3 rounded-lg text-sm font-600 transition-colors ${
+                  location === "/notificacoes" ? "bg-[#F3F9F6] text-[#24B68E]" : "text-[#1F2937] hover:bg-[#F9FAFB]"
+                }`}
+              >
+                Notificações
+              </Link>
+            </>
           )}
           <div className="border-t border-[#E5E7EB] mt-2 pt-3 flex flex-col gap-2">
             {isAuthenticated ? (
@@ -318,6 +409,16 @@ export function Navbar({ transparent = false }: NavbarProps) {
                   <Link href="/admin" className="px-4 py-3 rounded-lg text-sm font-600 text-[#1F2937] hover:bg-[#F9FAFB] flex items-center gap-2">
                     <Settings className="w-4 h-4" /> Painel Admin
                   </Link>
+                )}
+                {toggleTheme && (
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    className="px-4 py-3 rounded-lg text-sm font-600 text-[#1F2937] hover:bg-[#F9FAFB] flex items-center gap-2 text-left"
+                  >
+                    {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                    {theme === "dark" ? "Tema claro" : "Tema escuro"}
+                  </button>
                 )}
                 <button
                   onClick={() => logoutMutation.mutate()}
@@ -331,7 +432,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
                 href="/login"
                 className="mx-4 py-3 rounded-full text-sm font-700 text-center bg-[#24B68E] text-white hover:bg-[#1E9A78] transition-colors"
               >
-                Entrar / Registar
+                Entrar / Cadastrar
               </Link>
             )}
           </div>

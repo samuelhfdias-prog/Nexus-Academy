@@ -2,8 +2,8 @@ import { Logo } from "@cliente/componentes/Logo";
 import { useState } from "react";
 import { Link } from "wouter";
 import {
-  User, Edit, Save, X,  Award, Calendar,
-  Building, GraduationCap, ArrowRight, Plus, Trash2
+  Edit, Save, X,  Award, Calendar,
+  Building, GraduationCap, ArrowRight, Plus, Link2, Eye
 } from "lucide-react";
 import { AppLayout } from "@cliente/componentes/layout/AppLayout";
 import { trpc } from "@cliente/biblioteca/trpc";
@@ -11,6 +11,7 @@ import { useAuth } from "@cliente/funcionalidades/autenticacao/useAuth";
 import { getLoginUrl } from "@cliente/const";
 import { Button } from "@cliente/componentes/ui/button";
 import { Input } from "@cliente/componentes/ui/input";
+import { Switch } from "@cliente/componentes/ui/switch";
 import { Textarea } from "@cliente/componentes/ui/textarea";
 import { Label } from "@cliente/componentes/ui/label";
 import { Avatar, AvatarFallback } from "@cliente/componentes/ui/avatar";
@@ -33,7 +34,7 @@ const LEVEL_COLORS: Record<string, string> = {
 };
 
 export default function Profile() {
-  const { user, isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
@@ -41,6 +42,11 @@ export default function Profile() {
   const [course, setCourse] = useState("");
   const [semester, setSemester] = useState("");
   const [birthDate, setBirthDate] = useState("");
+  const [orcid, setOrcid] = useState("");
+  const [lattesUrl, setLattesUrl] = useState("");
+  const [researchGateUrl, setResearchGateUrl] = useState("");
+  const [publicProfile, setPublicProfile] = useState(true);
+  const [weeklyDigestEnabled, setWeeklyDigestEnabled] = useState(true);
   const [selectedSkillId, setSelectedSkillId] = useState("");
   const [selectedLevel, setSelectedLevel] = useState<"basico" | "intermediario" | "avancado">("basico");
 
@@ -86,6 +92,11 @@ export default function Profile() {
       setCourse(profileData.user.course ?? "");
       setSemester(profileData.user.semester?.toString() ?? "");
       setBirthDate(profileData.user.birthDate ?? "");
+      setOrcid(profileData.user.orcid ?? "");
+      setLattesUrl(profileData.user.lattesUrl ?? "");
+      setResearchGateUrl(profileData.user.researchGateUrl ?? "");
+      setPublicProfile(profileData.user.publicProfile ?? true);
+      setWeeklyDigestEnabled(profileData.user.weeklyDigestEnabled ?? true);
     }
     setEditing(true);
   };
@@ -176,9 +187,49 @@ export default function Profile() {
                       <Label className="text-xs font-700 text-[#1F2937]">Data de nascimento</Label>
                       <Input type="date" value={birthDate} max={new Date().toISOString().split("T")[0]} onChange={(e) => setBirthDate(e.target.value)} className="rounded-xl border-[#E5E7EB] mt-1 text-sm [color-scheme:light]" />
                     </div>
+                    <div>
+                      <Label className="text-xs font-700 text-[#1F2937]">ORCID</Label>
+                      <Input value={orcid} onChange={(e) => setOrcid(e.target.value)} className="rounded-xl border-[#E5E7EB] mt-1 text-sm" placeholder="0000-0000-0000-0000" />
+                    </div>
+                    <div>
+                      <Label className="text-xs font-700 text-[#1F2937]">Currículo Lattes</Label>
+                      <Input value={lattesUrl} onChange={(e) => setLattesUrl(e.target.value)} className="rounded-xl border-[#E5E7EB] mt-1 text-sm" placeholder="https://lattes.cnpq.br/..." />
+                    </div>
+                    <div>
+                      <Label className="text-xs font-700 text-[#1F2937]">ResearchGate</Label>
+                      <Input value={researchGateUrl} onChange={(e) => setResearchGateUrl(e.target.value)} className="rounded-xl border-[#E5E7EB] mt-1 text-sm" placeholder="https://www.researchgate.net/..." />
+                    </div>
+                    <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 space-y-3">
+                      <label className="flex items-center justify-between gap-3">
+                        <span>
+                          <span className="block text-sm font-700 text-[#1F2937]">Perfil público</span>
+                          <span className="block text-xs text-[#6B7280]">Exibir em pesquisadores e orientadores.</span>
+                        </span>
+                        <Switch checked={publicProfile} onCheckedChange={setPublicProfile} />
+                      </label>
+                      <label className="flex items-center justify-between gap-3">
+                        <span>
+                          <span className="block text-sm font-700 text-[#1F2937]">Resumo semanal</span>
+                          <span className="block text-xs text-[#6B7280]">Receber digest de projetos e avisos.</span>
+                        </span>
+                        <Switch checked={weeklyDigestEnabled} onCheckedChange={setWeeklyDigestEnabled} />
+                      </label>
+                    </div>
                     <div className="flex gap-2 pt-2">
                       <Button
-                        onClick={() => updateMutation.mutate({ name, bio, institution, course, semester: semester ? parseInt(semester) : undefined, birthDate: birthDate || undefined })}
+                        onClick={() => updateMutation.mutate({
+                          name,
+                          bio,
+                          institution,
+                          course,
+                          semester: semester ? parseInt(semester) : undefined,
+                          birthDate: birthDate || undefined,
+                          orcid: orcid || null,
+                          lattesUrl: lattesUrl || null,
+                          researchGateUrl: researchGateUrl || null,
+                          publicProfile,
+                          weeklyDigestEnabled,
+                        })}
                         disabled={updateMutation.isPending}
                         className="flex-1 bg-[#24B68E] hover:bg-[#1E9A78] text-white rounded-xl text-sm font-700"
                         size="sm"
@@ -224,6 +275,56 @@ export default function Profile() {
                           <Calendar className="w-3.5 h-3.5 text-[#24B68E]" />
                           Nascimento: {new Date(profile.birthDate + "T12:00:00Z").toLocaleDateString("pt-BR")}
                         </div>
+                      )}
+                      {profile?.orcid && (
+                        <a
+                          href={`https://orcid.org/${profile.orcid}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-2 text-xs text-[#6B7280] hover:text-[#24B68E]"
+                        >
+                          <Link2 className="w-3.5 h-3.5 text-[#24B68E]" />
+                          ORCID: {profile.orcid}
+                        </a>
+                      )}
+                      {profile?.lattesUrl && (
+                        <a
+                          href={profile.lattesUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-2 text-xs text-[#6B7280] hover:text-[#24B68E]"
+                        >
+                          <Link2 className="w-3.5 h-3.5 text-[#24B68E]" />
+                          Currículo Lattes
+                        </a>
+                      )}
+                      {profile?.researchGateUrl && (
+                        <a
+                          href={profile.researchGateUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-2 text-xs text-[#6B7280] hover:text-[#24B68E]"
+                        >
+                          <Link2 className="w-3.5 h-3.5 text-[#24B68E]" />
+                          ResearchGate
+                        </a>
+                      )}
+                    </div>
+                    <div className="mt-4 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-left">
+                      <p className="flex items-center gap-2 text-xs font-800 text-[#1F2937]">
+                        <Eye className="h-3.5 w-3.5 text-[#24B68E]" />
+                        {profile?.publicProfile ? "Perfil público ativo" : "Perfil público oculto"}
+                      </p>
+                      <p className="mt-1 text-xs text-[#6B7280]">
+                        {profile?.weeklyDigestEnabled ? "Resumo semanal habilitado" : "Resumo semanal desativado"}
+                      </p>
+                      {profile?.publicProfile && (profile.role === "professor" || profile.role === "admin") && (
+                        <Link
+                          href={`/pesquisadores/${profile.id}`}
+                          className="mt-2 inline-flex text-xs font-800 text-[#24B68E] hover:text-[#1E9A78]"
+                        >
+                          Ver perfil público
+                        </Link>
                       )}
                     </div>
                     <Button
