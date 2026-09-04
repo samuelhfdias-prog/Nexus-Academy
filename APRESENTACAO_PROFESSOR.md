@@ -8,6 +8,7 @@ O Nexus Academic é uma plataforma web para organizar, acompanhar e dar visibili
 
 - Encontrar projetos ativos por área de interesse.
 - Visualizar oportunidades como bolsas, eventos, oficinas e equipes abertas.
+- Manifestar interesse em chamadas abertas, com retorno registrado por notificação.
 - Submeter ideias de projeto para avaliação docente.
 - Construir histórico acadêmico com competências e participações.
 - Participar de projetos que podem gerar relatórios, artigos, protótipos e apresentações.
@@ -15,6 +16,8 @@ O Nexus Academic é uma plataforma web para organizar, acompanhar e dar visibili
 ## 3. Valor para o professor
 
 - Receber e revisar propostas de alunos em uma área reservada.
+- Publicar editais, bolsas, eventos, oficinas e vagas com prazo definido.
+- Revisar interesses recebidos dos alunos, aprovando ou recusando inscrições.
 - Transformar propostas aprovadas em projetos oficiais.
 - Acompanhar status, equipe, cronograma e participação.
 - Usar indicadores para entender volume de projetos, áreas temáticas e engajamento.
@@ -42,8 +45,9 @@ A interface foi ajustada para não colocar a parte administrativa no caminho pri
 ## 6. Estado atual demonstrável
 
 - Página inicial com narrativa mais humana, foto de estudante e chamada clara para participação.
-- Vitrine para alunos com bolsas, eventos e equipes abertas com atalhos funcionais.
-- Listagem de projetos com seletor de oportunidades por bolsas, eventos, equipes e pesquisa.
+- Vitrine `/editais` para alunos com bolsas, eventos, oficinas, editais e equipes abertas.
+- Inscrição de interesse do aluno com revisão professoral, notificação e auditoria.
+- Listagem de projetos focada em equipes, linhas de pesquisa e orientação.
 - Dashboard com chamadas diferentes para aluno e professor.
 - Área de propostas do aluno com caminho de aprovação claro.
 - Painel do professor para revisão administrativa.
@@ -56,7 +60,7 @@ A interface foi ajustada para não colocar a parte administrativa no caminho pri
 - Controle financeiro de orçamento, despesas e bolsas.
 - Perfil docente com áreas de atuação.
 - Roteamento de propostas por área e competência.
-- Auditoria de alterações relevantes.
+- Matching aluno ↔ projeto por competência.
 - Relatórios finais e arquivo de encerramento do projeto.
 
 ## 8. Decisões para discutir antes das próximas fases

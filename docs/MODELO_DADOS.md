@@ -6,11 +6,17 @@ A Fase 3 padroniza datas como texto ISO-8601 em UTC (`YYYY-MM-DDTHH:mm:ss.sssZ`)
 
 A migration `drizzle/0003_modelo_dados.sql` normaliza registros antigos que vinham como `CURRENT_TIMESTAMP` do SQLite, adiciona exclusão lógica e cria tabelas institucionais para tags e auditoria.
 
+## Decisão da Fase 4
+
+A Fase 4 inicia a camada de funcionalidades reais com `calls` e `call_applications`. O objetivo é transformar bolsas, editais, eventos, oficinas e vagas em dados persistidos, com prazo, responsável, inscrição de aluno, decisão professoral, notificação e auditoria.
+
 ## Entidades Principais
 
 - `users`: alunos, professores e administradores.
 - `projects`: projetos oficiais de PD&I.
 - `student_projects`: propostas criadas por alunos antes da aprovação professoral.
+- `calls`: editais, chamadas, bolsas, eventos, oficinas e vagas publicadas.
+- `call_applications`: manifestações de interesse dos alunos em chamadas.
 - `participation_requests`: solicitações de entrada em projetos.
 - `project_members`: vínculo entre usuários e projetos.
 - `project_tasks`: tarefas operacionais de cada projeto.
@@ -22,7 +28,7 @@ A migration `drizzle/0003_modelo_dados.sql` normaliza registros antigos que vinh
 
 ## Soft Delete
 
-As tabelas `projects`, `student_projects` e `project_tasks` usam `deletedAt`. Leituras comuns filtram registros excluídos, mas o histórico permanece no banco para auditoria acadêmica.
+As tabelas `projects`, `student_projects`, `project_tasks` e `calls` usam `deletedAt`. Leituras comuns filtram registros excluídos, mas o histórico permanece no banco para auditoria acadêmica.
 
 ## Tags
 
@@ -47,6 +53,8 @@ erDiagram
   users ||--o{ student_projects : propoe
   users ||--o{ project_members : participa
   users ||--o{ participation_requests : solicita
+  users ||--o{ calls : publica
+  users ||--o{ call_applications : demonstra_interesse
   users ||--o{ user_skills : possui
   users ||--o{ notifications : recebe
   users ||--o{ audit_log : executa
@@ -59,6 +67,8 @@ erDiagram
   projects ||--o{ project_tags : classifica
 
   student_projects }o--o| projects : gera
+
+  calls ||--o{ call_applications : recebe
 
   skills ||--o{ user_skills : compoe
   skills ||--o{ project_skills : atende
@@ -92,6 +102,26 @@ erDiagram
     text status
     integer linkedProjectId FK
     text deletedAt
+  }
+
+  calls {
+    integer id PK
+    text title
+    text category
+    text status
+    text startsAt
+    text endsAt
+    integer createdBy FK
+    text deletedAt
+  }
+
+  call_applications {
+    integer id PK
+    integer callId FK
+    integer userId FK
+    text status
+    integer reviewedBy FK
+    text reviewedAt
   }
 
   audit_log {

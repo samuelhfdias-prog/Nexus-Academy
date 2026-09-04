@@ -22,19 +22,19 @@ const STUDENT_OPPORTUNITIES = [
     icon: Award,
     title: "Bolsas e editais",
     description: "Acompanhe chamadas de iniciação científica, monitoria e apoio a projetos.",
-    href: "/projetos?oportunidade=bolsas",
+    href: "/editais?categoria=bolsa",
   },
   {
     icon: CalendarDays,
     title: "Eventos e oficinas",
     description: "Veja oportunidades de apresentação, capacitação e encontros do projeto.",
-    href: "/projetos?oportunidade=eventos",
+    href: "/editais?categoria=evento",
   },
   {
     icon: Megaphone,
     title: "Equipes abertas",
     description: "Encontre projetos que procuram alunos com competências específicas.",
-    href: "/projetos?oportunidade=vagas",
+    href: "/editais?categoria=vaga",
   },
 ];
 

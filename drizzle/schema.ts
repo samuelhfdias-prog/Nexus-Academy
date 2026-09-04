@@ -415,6 +415,81 @@ export const auditLog = sqliteTable(
 export type AuditLog = typeof auditLog.$inferSelect;
 export type InsertAuditLog = typeof auditLog.$inferInsert;
 
+// ─── Calls (Editais e Chamadas) ───────────────────────────────────────────────
+export const calls = sqliteTable(
+  "calls",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    description: text("description").notNull(),
+    category: text("category")
+      .$type<"bolsa" | "evento" | "vaga" | "edital" | "oficina">()
+      .notNull(),
+    status: text("status")
+      .$type<"rascunho" | "publicado" | "encerrado">()
+      .default("rascunho")
+      .notNull(),
+    thematicArea: text("thematicArea"),
+    startsAt: text("startsAt").notNull(),
+    endsAt: text("endsAt").notNull(),
+    submissionUrl: text("submissionUrl"),
+    contactEmail: text("contactEmail"),
+    maxSlots: integer("maxSlots", { mode: "number" }),
+    createdBy: integer("createdBy", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    deletedAt: text("deletedAt"),
+    createdAt: timestampNow(),
+    updatedAt: timestampUpdate(),
+  },
+  t => [
+    index("calls_status_idx").on(t.status),
+    index("calls_category_idx").on(t.category),
+    index("calls_period_idx").on(t.startsAt, t.endsAt),
+    index("calls_created_by_idx").on(t.createdBy),
+  ]
+);
+
+export type Call = typeof calls.$inferSelect;
+export type InsertCall = typeof calls.$inferInsert;
+
+// ─── Call Applications (Interesse do aluno) ──────────────────────────────────
+export const callApplications = sqliteTable(
+  "call_applications",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    callId: integer("callId", { mode: "number" })
+      .notNull()
+      .references(() => calls.id, { onDelete: "cascade" }),
+    userId: integer("userId", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    message: text("message"),
+    status: text("status")
+      .$type<"enviada" | "em_analise" | "aprovada" | "rejeitada">()
+      .default("enviada")
+      .notNull(),
+    reviewNote: text("reviewNote"),
+    reviewedBy: integer("reviewedBy", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    reviewedAt: text("reviewedAt"),
+    createdAt: timestampNow(),
+    updatedAt: timestampUpdate(),
+  },
+  t => [
+    index("call_applications_call_idx").on(t.callId),
+    index("call_applications_user_idx").on(t.userId),
+    index("call_applications_status_idx").on(t.status),
+    uniqueIndex("call_applications_call_user_unique").on(t.callId, t.userId),
+  ]
+);
+
+export type CallApplication = typeof callApplications.$inferSelect;
+export type InsertCallApplication = typeof callApplications.$inferInsert;
+
 // ─── Project Tasks ────────────────────────────────────────────────────────────
 export const projectTasks = sqliteTable(
   "project_tasks",

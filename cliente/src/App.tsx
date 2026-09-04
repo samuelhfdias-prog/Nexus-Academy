@@ -14,6 +14,7 @@ import Dashboard from "./paginas/Dashboard";
 import Profile from "./paginas/Profile";
 import Admin from "./paginas/Admin";
 import Skills from "./paginas/Skills";
+import Editais from "./paginas/Editais";
 import About from "./paginas/About";
 import Login from "./paginas/Login";
 import Register from "./paginas/Register";
@@ -27,6 +28,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/projetos" component={Projects} />
       <Route path="/sobre" component={About} />
+      <Route path="/editais" component={Editais} />
       <Route path="/competencias" component={Skills} />
       <Route path="/login" component={Login} />
       <Route path="/registro" component={Register} />

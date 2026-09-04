@@ -3,6 +3,7 @@ import { router } from "../_core/trpc";
 import { adminRouter } from "./administracao";
 import { projectApprovalRouter } from "./aprovacao-projetos";
 import { authRouter } from "./autenticacao";
+import { callsRouter } from "./chamadas";
 import { dashboardRouter } from "./indicadores";
 import { notificationsRouter } from "./notificacoes";
 import { profileRouter } from "./perfil";
@@ -15,6 +16,7 @@ import { projectTasksRouter } from "./tarefas-projetos";
 export const appRouter = router({
   system: systemRouter,
   auth: authRouter,
+  calls: callsRouter,
   projects: projectsRouter,
   projectApproval: projectApprovalRouter,
   studentProjects: studentProjectsRouter,

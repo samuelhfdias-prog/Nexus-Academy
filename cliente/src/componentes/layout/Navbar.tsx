@@ -15,6 +15,7 @@ import { Avatar, AvatarFallback } from "@cliente/componentes/ui/avatar";
 
 const NAV_LINKS = [
   { href: "/projetos", label: "Projetos" },
+  { href: "/editais", label: "Editais" },
   { href: "/competencias", label: "Competências" },
   // "Sobre" aparece apenas para não-autenticados (conteúdo está no Home)
 ];

@@ -94,3 +94,24 @@ Projetos, propostas de aluno e tarefas ganharam `deletedAt`. As leituras princip
 ### Auditoria institucional
 
 Foi criada a tabela `audit_log`. Serviços de domínio registram eventos sensíveis como aprovação/rejeição de projetos e propostas, mudança de papel de usuário, troca de orientador e exclusões lógicas.
+
+## Decisões da Fase 4
+
+### Editais e chamadas como domínio próprio
+
+Bolsas, eventos, oficinas, editais e vagas deixaram de ser apenas atalhos visuais. A Fase 4 criou o domínio `chamadas`, com rota tRPC própria (`calls`), serviço de regra de negócio e fachada de repositório.
+
+Aluno acessa a vitrine pública em `/editais`, filtra oportunidades e manifesta interesse quando a chamada está publicada e dentro do período de inscrição. Professor/admin cria chamadas, encerra ou remove publicações e revisa inscrições recebidas.
+
+**Troca feita:** a primeira entrega da Fase 4 prioriza uma fatia P0 completa em vez de espalhar várias telas parciais. Anexos, recuperação de senha, relatórios e matching por competência continuam como próximos blocos da Fase 4.
+
+### Permissões e rastreabilidade
+
+As regras seguem o padrão já adotado nas fases anteriores:
+
+- visitante só vê chamadas publicadas;
+- aluno só envia uma manifestação de interesse por chamada aberta;
+- professor gerencia apenas chamadas próprias;
+- admin pode gerenciar chamadas de todos;
+- revisão de inscrição gera notificação para o aluno e registro em `audit_log`;
+- limite de vagas é validado na aprovação da inscrição.

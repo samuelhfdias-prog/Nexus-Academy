@@ -43,9 +43,9 @@ const OPPORTUNITIES = [
     icon: Award,
     label: "Bolsas",
     title: "Bolsas e chamadas abertas",
-    description: "Use esta vitrine para localizar projetos que podem receber bolsas, monitorias ou editais de iniciação científica.",
-    actionHref: "/minhas-propostas",
-    actionLabel: "Propor projeto",
+    description: "Acesse a vitrine de chamadas para encontrar bolsas, monitorias ou editais de iniciação científica.",
+    actionHref: "/editais?categoria=bolsa",
+    actionLabel: "Ver chamadas",
     color: "text-amber-700",
     bg: "bg-amber-50",
     border: "border-amber-200",
@@ -55,9 +55,9 @@ const OPPORTUNITIES = [
     icon: CalendarDays,
     label: "Eventos",
     title: "Eventos, oficinas e apresentações",
-    description: "Acompanhe projetos com potencial para bancas, oficinas, visitas técnicas, mostras e apresentações finais.",
-    actionHref: "/sobre",
-    actionLabel: "Conhecer estrutura",
+    description: "Acompanhe apresentações, oficinas, visitas técnicas, mostras e atividades ligadas aos projetos.",
+    actionHref: "/editais?categoria=evento",
+    actionLabel: "Ver eventos",
     color: "text-blue-700",
     bg: "bg-blue-50",
     border: "border-blue-200",
@@ -67,9 +67,9 @@ const OPPORTUNITIES = [
     icon: Handshake,
     label: "Equipes",
     title: "Projetos procurando alunos",
-    description: "Explore projetos ativos, confira a área temática e solicite participação quando encontrar uma equipe compatível.",
-    actionHref: "/competencias",
-    actionLabel: "Atualizar competências",
+    description: "Veja chamadas de vagas e depois atualize seu perfil para ser encontrado por competências.",
+    actionHref: "/editais?categoria=vaga",
+    actionLabel: "Ver vagas",
     color: "text-rose-700",
     bg: "bg-rose-50",
     border: "border-rose-200",
@@ -131,8 +131,21 @@ export default function Projects() {
   const ActiveOpportunityIcon = activeOpportunity.icon;
 
   const selectOpportunity = (value: string) => {
+    if (value === "bolsas") {
+      navigate("/editais?categoria=bolsa");
+      return;
+    }
+    if (value === "eventos") {
+      navigate("/editais?categoria=evento");
+      return;
+    }
+    if (value === "vagas") {
+      navigate("/editais?categoria=vaga");
+      return;
+    }
+
     setSelectedOpportunity(value);
-    navigate(value === "pesquisa" ? "/projetos" : `/projetos?oportunidade=${value}`);
+    navigate("/projetos");
   };
 
   const canCreate = isAuthenticated && (user?.role === "professor" || user?.role === "admin");
@@ -152,9 +165,9 @@ export default function Projects() {
           <div className="container relative z-10">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-3xl font-800 text-white mb-2">Projetos e Oportunidades de PD&I</h1>
+                <h1 className="text-3xl font-800 text-white mb-2">Projetos de PD&I</h1>
                 <p className="text-white/80 text-sm">
-                  Encontre equipes, linhas de pesquisa, bolsas vinculadas e eventos de apresentação. {projectsCountText}.
+                  Encontre equipes, linhas de pesquisa e orientadores. Chamadas e eventos ficam em Editais. {projectsCountText}.
                 </p>
               </div>
               {canCreate && (
@@ -186,8 +199,8 @@ export default function Projects() {
                   Participe de pesquisas que viram experiência real
                 </h2>
                 <p className="text-sm text-[#6B7280] leading-relaxed max-w-3xl">
-                  Esta área destaca projetos ativos e abre espaço para chamadas de bolsas,
-                  eventos, orientação e produção acadêmica, sem misturar a rotina administrativa do professor.
+                  Esta área destaca projetos ativos, orientação e produção acadêmica.
+                  Bolsas, eventos e vagas agora ficam em uma vitrine própria com inscrição registrada.
                 </p>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full lg:w-auto lg:min-w-[420px]">

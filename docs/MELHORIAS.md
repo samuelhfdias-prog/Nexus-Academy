@@ -58,3 +58,14 @@
 - Criada a tabela `audit_log` para decisões institucionais.
 - Serviços passaram a registrar auditoria em aprovações, rejeições, mudanças de papel e exclusões.
 - Criado `docs/MODELO_DADOS.md` com diagrama ER em Mermaid.
+
+## Fase 4
+
+- Entrega inicial de funcionalidades reais: Editais e Chamadas.
+- Criada a migration `drizzle/0004_editais_chamadas.sql`.
+- Criadas as tabelas `calls` e `call_applications` para publicar oportunidades e registrar interesse dos alunos.
+- Adicionado domínio `servidor/dominio/chamadas/servico.ts`, com regras de permissão, período de inscrição, limite de vagas, notificações e auditoria.
+- Adicionada a rota tRPC `calls`, com listagem pública, gestão professor/admin, inscrição de aluno e revisão de inscrições.
+- Criada a página `/editais`, com filtros, estados de carregamento/erro/vazio, formulário professor/admin e vitrine pública para alunos.
+- Atalhos de bolsas, eventos e vagas passaram a apontar para `/editais`, deixando a página de projetos focada em linhas de pesquisa e equipes.
+- Testes cobrem vitrine pública, ocultação de rascunhos, inscrição única, revisão professoral, notificação e bloqueio por limite de vagas.

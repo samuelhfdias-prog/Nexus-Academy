@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "../../drizzle/schema";
@@ -15,8 +15,12 @@ import {
   InsertNotification,
   InsertProjectTask,
   InsertAuditLog,
+  InsertCall,
+  InsertCallApplication,
   User,
   auditLog,
+  callApplications,
+  calls,
   participationRequests,
   notifications,
   projectMembers,
@@ -1138,4 +1142,248 @@ export async function markNotificationsRead(userId: number) {
     .update(notifications)
     .set({ read: true })
     .where(eq(notifications.userId, userId));
+}
+
+// ─── Calls (Editais e Chamadas) ───────────────────────────────────────────────
+
+type CallCategory = "bolsa" | "evento" | "vaga" | "edital" | "oficina";
+type CallStatus = "rascunho" | "publicado" | "encerrado";
+type CallApplicationStatus =
+  | "enviada"
+  | "em_analise"
+  | "aprovada"
+  | "rejeitada";
+
+export async function getCalls(filters?: {
+  category?: CallCategory | undefined;
+  status?: CallStatus | undefined;
+  thematicArea?: string | undefined;
+  search?: string | undefined;
+  createdBy?: number | undefined;
+  publicOnly?: boolean | undefined;
+  page?: number | undefined;
+  limit?: number | undefined;
+}) {
+  const db = await getDb();
+  const page = filters?.page ?? 1;
+  const limit = filters?.limit ?? 12;
+  const conditions = [isNull(calls.deletedAt)];
+
+  if (filters?.publicOnly) {
+    conditions.push(eq(calls.status, "publicado"));
+  } else if (filters?.status) {
+    conditions.push(eq(calls.status, filters.status));
+  }
+
+  if (filters?.category) {
+    conditions.push(eq(calls.category, filters.category));
+  }
+
+  if (filters?.thematicArea) {
+    conditions.push(eq(calls.thematicArea, filters.thematicArea));
+  }
+
+  if (filters?.createdBy) {
+    conditions.push(eq(calls.createdBy, filters.createdBy));
+  }
+
+  const search = filters?.search?.trim().toLowerCase();
+  if (search) {
+    const likeTerm = `%${search}%`;
+    const searchCondition = or(
+      sql`lower(${calls.title}) LIKE ${likeTerm}`,
+      sql`lower(${calls.summary}) LIKE ${likeTerm}`,
+      sql`lower(${calls.description}) LIKE ${likeTerm}`
+    );
+    if (searchCondition) {
+      conditions.push(searchCondition);
+    }
+  }
+
+  const whereClause = and(...conditions) ?? isNull(calls.deletedAt);
+  const data = await db
+    .select({
+      call: calls,
+      creator: {
+        id: users.id,
+        name: users.name,
+        email: users.email,
+      },
+    })
+    .from(calls)
+    .leftJoin(users, eq(calls.createdBy, users.id))
+    .where(whereClause)
+    .orderBy(desc(calls.startsAt), desc(calls.id))
+    .limit(limit)
+    .offset((page - 1) * limit);
+
+  const [totalRow] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(calls)
+    .where(whereClause);
+
+  return { data, total: totalRow?.count ?? 0 };
+}
+
+export async function getCallById(id: number) {
+  const db = await getDb();
+  const [row] = await db
+    .select({
+      call: calls,
+      creator: {
+        id: users.id,
+        name: users.name,
+        email: users.email,
+      },
+    })
+    .from(calls)
+    .leftJoin(users, eq(calls.createdBy, users.id))
+    .where(and(eq(calls.id, id), isNull(calls.deletedAt)))
+    .limit(1);
+
+  return row ?? null;
+}
+
+export async function createCall(data: InsertCall, executor?: DbExecutor) {
+  const db = await getExecutor(executor);
+  const [created] = await db
+    .insert(calls)
+    .values(data)
+    .returning({ id: calls.id });
+  return requireInsertedId(created, "call");
+}
+
+export async function updateCall(
+  id: number,
+  data: Partial<InsertCall>,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  await db
+    .update(calls)
+    .set({ ...data, updatedAt: new Date().toISOString() })
+    .where(eq(calls.id, id));
+}
+
+export async function deleteCall(id: number, executor?: DbExecutor) {
+  const db = await getExecutor(executor);
+  await db
+    .update(calls)
+    .set({ deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
+    .where(eq(calls.id, id));
+}
+
+export async function createCallApplication(
+  data: InsertCallApplication,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  const [created] = await db
+    .insert(callApplications)
+    .values(data)
+    .returning({ id: callApplications.id });
+  return requireInsertedId(created, "call application");
+}
+
+export async function hasExistingCallApplication(
+  callId: number,
+  userId: number
+) {
+  const db = await getDb();
+  const [row] = await db
+    .select({ id: callApplications.id })
+    .from(callApplications)
+    .where(
+      and(
+        eq(callApplications.callId, callId),
+        eq(callApplications.userId, userId)
+      )
+    )
+    .limit(1);
+
+  return Boolean(row);
+}
+
+export async function getCallApplicationById(id: number) {
+  const db = await getDb();
+  const [row] = await db
+    .select({
+      application: callApplications,
+      call: calls,
+      user: {
+        id: users.id,
+        name: users.name,
+        email: users.email,
+      },
+    })
+    .from(callApplications)
+    .innerJoin(calls, eq(callApplications.callId, calls.id))
+    .innerJoin(users, eq(callApplications.userId, users.id))
+    .where(and(eq(callApplications.id, id), isNull(calls.deletedAt)))
+    .limit(1);
+
+  return row ?? null;
+}
+
+export async function getCallApplications(callId: number) {
+  const db = await getDb();
+  return db
+    .select({
+      application: callApplications,
+      user: {
+        id: users.id,
+        name: users.name,
+        email: users.email,
+      },
+    })
+    .from(callApplications)
+    .innerJoin(users, eq(callApplications.userId, users.id))
+    .where(eq(callApplications.callId, callId))
+    .orderBy(desc(callApplications.createdAt));
+}
+
+export async function getUserCallApplications(userId: number) {
+  const db = await getDb();
+  return db
+    .select({
+      application: callApplications,
+      call: calls,
+    })
+    .from(callApplications)
+    .innerJoin(calls, eq(callApplications.callId, calls.id))
+    .where(and(eq(callApplications.userId, userId), isNull(calls.deletedAt)))
+    .orderBy(desc(callApplications.createdAt));
+}
+
+export async function countCallApplications(
+  callId: number,
+  statuses?: CallApplicationStatus[] | undefined,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  const statusFilter = statuses?.length
+    ? inArray(callApplications.status, statuses)
+    : undefined;
+  const whereClause = statusFilter
+    ? and(eq(callApplications.callId, callId), statusFilter)
+    : eq(callApplications.callId, callId);
+
+  const [row] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(callApplications)
+    .where(whereClause);
+
+  return row?.count ?? 0;
+}
+
+export async function updateCallApplication(
+  id: number,
+  data: Partial<InsertCallApplication>,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
+  await db
+    .update(callApplications)
+    .set({ ...data, updatedAt: new Date().toISOString() })
+    .where(eq(callApplications.id, id));
 }

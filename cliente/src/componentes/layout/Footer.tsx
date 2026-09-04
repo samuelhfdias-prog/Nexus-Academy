@@ -5,6 +5,7 @@ import {  Mail, MapPin, Github, Linkedin } from "lucide-react";
 const FOOTER_LINKS = {
   plataforma: [
     { href: "/projetos", label: "Projetos" },
+    { href: "/editais", label: "Editais" },
     { href: "/competencias", label: "Competências" },
     { href: "/dashboard", label: "Dashboard" },
     { href: "/sobre", label: "Sobre o Nexus" },

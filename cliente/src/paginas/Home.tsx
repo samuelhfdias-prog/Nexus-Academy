@@ -24,9 +24,9 @@ function HeroSection() {
   const { isAuthenticated } = useAuth();
 
   const opportunityLinks = [
-    { icon: Award, title: "Bolsas", text: "Chamadas e oportunidades em destaque", href: "/projetos?oportunidade=bolsas" },
-    { icon: CalendarDays, title: "Eventos", text: "Apresentações, oficinas e bancas", href: "/projetos?oportunidade=eventos" },
-    { icon: Handshake, title: "Vagas", text: "Equipes abertas para novos alunos", href: "/projetos?oportunidade=vagas" },
+    { icon: Award, title: "Bolsas", text: "Chamadas e oportunidades em destaque", href: "/editais?categoria=bolsa" },
+    { icon: CalendarDays, title: "Eventos", text: "Apresentações, oficinas e bancas", href: "/editais?categoria=evento" },
+    { icon: Handshake, title: "Vagas", text: "Equipes abertas para novos alunos", href: "/editais?categoria=vaga" },
   ];
 
   return (
@@ -146,7 +146,7 @@ function StudentAttractionSection() {
       description: "Espaço para destacar editais, bolsas de iniciação científica e oportunidades abertas por área.",
       border: "border-amber-200",
       badge: "bg-amber-50 text-amber-700 border-amber-200",
-      href: "/projetos?oportunidade=bolsas",
+      href: "/editais?categoria=bolsa",
     },
     {
       icon: CalendarDays,
@@ -154,7 +154,7 @@ function StudentAttractionSection() {
       description: "Agenda para apresentações, oficinas, visitas técnicas, bancas e encontros de pesquisa.",
       border: "border-blue-200",
       badge: "bg-blue-50 text-blue-700 border-blue-200",
-      href: "/projetos?oportunidade=eventos",
+      href: "/editais?categoria=evento",
     },
     {
       icon: Megaphone,
@@ -162,7 +162,7 @@ function StudentAttractionSection() {
       description: "Vitrine de equipes que precisam de perfis específicos, com competências e curso desejados.",
       border: "border-rose-200",
       badge: "bg-rose-50 text-rose-700 border-rose-200",
-      href: "/projetos?oportunidade=vagas",
+      href: "/editais?categoria=vaga",
     },
   ];
 
@@ -183,7 +183,7 @@ function StudentAttractionSection() {
               equipes abertas e caminhos para publicar, testar protótipos e criar portfólio acadêmico.
             </p>
             <Link
-              href="/projetos"
+              href="/editais"
               className="inline-flex items-center gap-2 text-sm font-800 text-[#24B68E] hover:text-[#1E9A78]"
             >
               Ver projetos disponíveis <ArrowRight className="w-4 h-4" />

@@ -6,10 +6,12 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   auditLog,
+  callApplications,
   projects,
   projectTags,
   studentProjects,
   tags,
+  notifications,
   users,
 } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
@@ -106,6 +108,14 @@ function createContext(
   };
 }
 
+function createPublicContext(): TrpcContext {
+  return {
+    user: null,
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: {} as TrpcContext["res"],
+  };
+}
+
 beforeEach(async () => {
   tempDir = await mkdtemp(path.join(tmpdir(), "nexus-academic-"));
   process.env.DATABASE_URL = toLibsqlFileUrl(path.join(tempDir, "sqlite.db"));
@@ -115,6 +125,7 @@ beforeEach(async () => {
   await runMigrationFile("0001_integrity.sql");
   await runMigrationFile("0002_projects_fts.sql");
   await runMigrationFile("0003_modelo_dados.sql");
+  await runMigrationFile("0004_editais_chamadas.sql");
   resetDbForTests();
 });
 
@@ -408,5 +419,184 @@ describe("database foundation", () => {
       .where(sql`${auditLog.entityId} = ${projectToApprove.id}`);
 
     expect(records.map(record => record.action)).toContain("projeto.aprovado");
+  });
+
+  it("exibe apenas chamadas publicadas na vitrine pública", async () => {
+    const professorId = await createUser(
+      "professor",
+      "professor.chamadas@fatec.sp.gov.br"
+    );
+    const professorCaller = appRouter.createCaller(
+      createContext(professorId, "professor")
+    );
+
+    await professorCaller.calls.create({
+      title: "Bolsa de iniciação científica",
+      summary: "Seleção aberta para alunos interessados em pesquisa aplicada.",
+      description:
+        "Chamada com critérios, período de inscrição e acompanhamento pelo professor responsável.",
+      category: "bolsa",
+      status: "publicado",
+      thematicArea: "Educação",
+      startsAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      endsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      submissionUrl: "",
+      contactEmail: "",
+      maxSlots: 2,
+    });
+
+    await professorCaller.calls.create({
+      title: "Rascunho administrativo",
+      summary: "Chamada ainda em preparação pelo professor responsável.",
+      description:
+        "Este rascunho não deve ser exibido para visitantes ou alunos.",
+      category: "edital",
+      status: "rascunho",
+      thematicArea: "Educação",
+      startsAt: new Date().toISOString(),
+      endsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      submissionUrl: "",
+      contactEmail: "",
+      maxSlots: null,
+    });
+
+    const publicCaller = appRouter.createCaller(createPublicContext());
+    const result = await publicCaller.calls.list({ page: 1, limit: 12 });
+
+    expect(result.total).toBe(1);
+    expect(result.data.map(row => row.call.title)).toEqual([
+      "Bolsa de iniciação científica",
+    ]);
+  });
+
+  it("registra interesse do aluno e notifica revisão do professor", async () => {
+    const professorId = await createUser(
+      "professor",
+      "professor.revisao.chamada@fatec.sp.gov.br"
+    );
+    const alunoId = await createUser(
+      "aluno",
+      "aluno.revisao.chamada@fatec.sp.gov.br"
+    );
+    const professorCaller = appRouter.createCaller(
+      createContext(professorId, "professor")
+    );
+    const alunoCaller = appRouter.createCaller(createContext(alunoId, "aluno"));
+
+    const { callId } = await professorCaller.calls.create({
+      title: "Oficina de prototipagem",
+      summary: "Inscrições para alunos interessados em protótipos de PD&I.",
+      description:
+        "A oficina conecta alunos a atividades práticas, produção técnica e relatório de participação.",
+      category: "oficina",
+      status: "publicado",
+      thematicArea: "Desenvolvimento Web",
+      startsAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      endsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      submissionUrl: "",
+      contactEmail: "",
+      maxSlots: 1,
+    });
+
+    const interest = await alunoCaller.calls.applyToCall({
+      callId,
+      message: "Tenho interesse em participar da oficina.",
+    });
+
+    await expect(
+      alunoCaller.calls.applyToCall({
+        callId,
+        message: "Tentativa duplicada.",
+      })
+    ).rejects.toThrow("Você já demonstrou interesse nesta chamada.");
+
+    const applications = await professorCaller.calls.applicationsByCall({
+      callId,
+    });
+    expect(applications).toHaveLength(1);
+    expect(applications[0]?.application.status).toBe("enviada");
+
+    await professorCaller.calls.reviewApplication({
+      applicationId: interest.applicationId,
+      approved: true,
+      note: "Perfil aderente à atividade.",
+    });
+
+    const db = await getDb();
+    const [application] = await db
+      .select()
+      .from(callApplications)
+      .where(sql`${callApplications.id} = ${interest.applicationId}`)
+      .limit(1);
+    const studentNotifications = await db
+      .select()
+      .from(notifications)
+      .where(sql`${notifications.userId} = ${alunoId}`);
+    const auditRecords = await db
+      .select()
+      .from(auditLog)
+      .where(sql`${auditLog.entityId} = ${interest.applicationId}`);
+
+    expect(application?.status).toBe("aprovada");
+    expect(studentNotifications.map(notification => notification.title)).toContain(
+      "Inscrição aprovada"
+    );
+    expect(auditRecords.map(record => record.action)).toContain(
+      "chamada.inscricao_aprovada"
+    );
+  });
+
+  it("não aprova inscrição quando a chamada já atingiu o limite de vagas", async () => {
+    const professorId = await createUser(
+      "professor",
+      "professor.limite.chamada@fatec.sp.gov.br"
+    );
+    const primeiroAlunoId = await createUser(
+      "aluno",
+      "aluno.um.chamada@fatec.sp.gov.br"
+    );
+    const segundoAlunoId = await createUser(
+      "aluno",
+      "aluno.dois.chamada@fatec.sp.gov.br"
+    );
+    const professorCaller = appRouter.createCaller(
+      createContext(professorId, "professor")
+    );
+    const primeiroAlunoCaller = appRouter.createCaller(
+      createContext(primeiroAlunoId, "aluno")
+    );
+    const segundoAlunoCaller = appRouter.createCaller(
+      createContext(segundoAlunoId, "aluno")
+    );
+
+    const { callId } = await professorCaller.calls.create({
+      title: "Vaga em laboratório",
+      summary: "Chamada para selecionar um aluno para atividades de laboratório.",
+      description:
+        "A vaga exige disponibilidade semanal e participação em registros de andamento do projeto.",
+      category: "vaga",
+      status: "publicado",
+      thematicArea: "IoT",
+      startsAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      endsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      submissionUrl: "",
+      contactEmail: "",
+      maxSlots: 1,
+    });
+
+    const primeira = await primeiroAlunoCaller.calls.applyToCall({ callId });
+    const segunda = await segundoAlunoCaller.calls.applyToCall({ callId });
+
+    await professorCaller.calls.reviewApplication({
+      applicationId: primeira.applicationId,
+      approved: true,
+    });
+
+    await expect(
+      professorCaller.calls.reviewApplication({
+        applicationId: segunda.applicationId,
+        approved: true,
+      })
+    ).rejects.toThrow("Esta chamada já atingiu o limite de vagas aprovadas.");
   });
 });

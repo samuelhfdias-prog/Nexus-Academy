@@ -29,6 +29,13 @@
       "when": 1788442800000,
       "tag": "0003_modelo_dados",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1788529200000,
+      "tag": "0004_editais_chamadas",
+      "breakpoints": true
     }
   ]
 }

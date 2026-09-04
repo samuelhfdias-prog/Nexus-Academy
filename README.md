@@ -30,6 +30,7 @@ Ela integra:
 - cadastro e autenticação de usuários;
 - gestão de projetos de professores;
 - submissão e revisão de propostas de alunos;
+- editais, bolsas, eventos, oficinas e vagas com inscrição registrada;
 - controle de competências e membros de projeto;
 - dashboards com indicadores e notificações.
 
@@ -49,7 +50,7 @@ Este projeto foi desenvolvido para:
 
 ## Aprimoramentos para Apresentação
 
-Esta versão consolida as **Fases 0, 1, 2 e 3**, combinando fundação técnica, segurança, reorganização arquitetural e fortalecimento do modelo de dados para facilitar a apresentação ao professor responsável.
+Esta versão consolida as **Fases 0, 1, 2, 3 e início da Fase 4**, combinando fundação técnica, segurança, reorganização arquitetural, fortalecimento do modelo de dados e uma primeira funcionalidade real de oportunidades para facilitar a apresentação ao professor responsável.
 
 Melhorias entregues:
 
@@ -71,6 +72,10 @@ Melhorias entregues:
 - migration `0003_modelo_dados` adiciona `deletedAt`, auditoria institucional e tags normalizadas;
 - datas antigas são normalizadas para ISO UTC, preservando compatibilidade com o frontend;
 - aprovações, rejeições, mudanças de papel e exclusões passam a gerar trilha de auditoria.
+- migration `0004_editais_chamadas` cria editais/chamadas e inscrições de alunos;
+- página `/editais` torna bolsas, eventos, oficinas, editais e vagas uma vitrine funcional;
+- professor/admin pode publicar, encerrar, remover e revisar interesses recebidos;
+- aluno pode manifestar interesse em chamada aberta, com notificação e auditoria da revisão.
 
 Resultado: o projeto fica mais defensável para apresentação porque deixa claro que a plataforma não é apenas uma tela bonita; ela protege consistência, permissões e histórico de dados desde a base.
 
@@ -202,6 +207,11 @@ Define o modelo de dados do banco.
   - normaliza datas legadas para ISO UTC.
   - recria os gatilhos de FTS respeitando projetos excluídos logicamente.
 
+- `drizzle/0004_editais_chamadas.sql`
+  - cria `calls` para editais, chamadas, bolsas, eventos, oficinas e vagas.
+  - cria `call_applications` para manifestações de interesse dos alunos.
+  - adiciona índices por status, categoria, período, responsável, chamada, usuário e status da inscrição.
+
 O esquema inclui tabelas para:
 
 - usuários (`users`);
@@ -209,6 +219,8 @@ O esquema inclui tabelas para:
 - competências de usuário (`user_skills`);
 - projetos de professores (`projects`);
 - propostas de alunos (`student_projects`);
+- editais e chamadas (`calls`);
+- inscrições em chamadas (`call_applications`);
 - tags normalizadas (`tags`, `project_tags`);
 - demandas de projeto (`project_skills`);
 - membros de projeto (`project_members`);
@@ -259,14 +271,14 @@ Contém o backend e a API.
 
 - `servidor/repositorios/`
   - concentra o acesso ao banco de dados usando Drizzle.
-  - agrupa consultas por domínio: usuários, projetos, competências, propostas, solicitações, tarefas, indicadores, notificações e auditoria.
+  - agrupa consultas por domínio: usuários, projetos, competências, propostas, solicitações, tarefas, indicadores, notificações, auditoria e chamadas.
   - lança erro quando o banco não está disponível.
   - oferece helper de transação para fluxos multi-tabela.
   - sincroniza tags legadas de projeto com as tabelas normalizadas.
 
 - `servidor/dominio/`
   - concentra regras de negócio que antes estavam misturadas às rotas.
-  - inclui serviços reais para aprovação de projetos e revisão de propostas de alunos.
+  - inclui serviços reais para aprovação de projetos, revisão de propostas de alunos e gestão de editais/chamadas.
 
 - `servidor/rotas/`
   - organiza as procedures tRPC por domínio.
@@ -299,7 +311,7 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 
 - `compartilhado/esquemas/`
   - schemas Zod compartilháveis entre cliente e servidor.
-  - centraliza contratos de entrada de projetos, propostas, membros, competências e solicitações.
+  - centraliza contratos de entrada de projetos, propostas, membros, competências, solicitações e chamadas.
 
 ---
 
@@ -322,6 +334,14 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 - Propostas aprovadas podem ser vinculadas a projetos oficiais.
 - Os dados são persistidos em tabelas normalizadas no banco.
 
+### Editais e Chamadas
+
+- Visitantes e alunos acessam `/editais` para ver oportunidades publicadas.
+- Alunos autenticados manifestam interesse quando a chamada está aberta.
+- Professor/admin cria, encerra, remove e acompanha inscrições recebidas.
+- Revisões de inscrição geram notificação para o aluno e registro em auditoria.
+- O limite de vagas é validado no momento da aprovação.
+
 ### Proteção de Rotas
 
 - `cliente/src/App.tsx` controla acessos com `ProtectedRoute`.
@@ -339,6 +359,7 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 - `deletedAt` preserva histórico acadêmico sem exibir registros removidos nas leituras comuns.
 - `audit_log` registra decisões sensíveis para rastreabilidade institucional.
 - `tags` e `project_tags` preparam filtros reais por tag sem quebrar o campo legado usado pela interface atual.
+- `calls` e `call_applications` iniciam a Fase 4 com oportunidades reais para alunos.
 
 ---
 
@@ -416,6 +437,7 @@ Ele pode ser apresentado ao professor como uma solução robusta e extensível p
 | `projectApproval` | `submit`, `approve`, `reject`, `resubmit`, `listPending`                                                                                                |
 | `studentProjects` | `create`, `submit`, `listMine`, `listPending`, `review`, `deleteDraft`                                                                                  |
 | `requests`        | `create`, `listByProject`, `myRequests`, `allPending`, `review`, `delete`                                                                               |
+| `calls`           | `list`, `byId`, `manageList`, `create`, `update`, `delete`, `applyToCall`, `myApplications`, `applicationsByCall`, `reviewApplication`                  |
 | `projectTasks`    | `list`, `create`, `updateStatus`, `delete`                                                                                                              |
 | `skills`          | `list`, `create`, `delete`, `mySkills`, `addToProfile`, `removeFromProfile`                                                                             |
 | `dashboard`       | `stats`                                                                                                                                                 |

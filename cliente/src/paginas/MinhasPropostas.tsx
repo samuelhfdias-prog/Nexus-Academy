@@ -245,9 +245,9 @@ export default function MinhasPropostasPage() {
               </div>
               <div className="grid grid-cols-3 gap-2 w-full lg:w-auto lg:min-w-[330px]">
                 {[
-                  { icon: Award, label: "Bolsas", href: "/projetos?oportunidade=bolsas" },
-                  { icon: CalendarDays, label: "Eventos", href: "/projetos?oportunidade=eventos" },
-                  { icon: Lightbulb, label: "Protótipos", href: "/projetos?oportunidade=pesquisa" },
+                  { icon: Award, label: "Bolsas", href: "/editais?categoria=bolsa" },
+                  { icon: CalendarDays, label: "Eventos", href: "/editais?categoria=evento" },
+                  { icon: Lightbulb, label: "Protótipos", href: "/projetos" },
                 ].map((item) => (
                   <Link
                     key={item.label}
