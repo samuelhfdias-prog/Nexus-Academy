@@ -24,6 +24,7 @@ import {
   KanbanSquare,
   MessageSquare,
   Paperclip,
+  Plus,
   Send,
   ShieldCheck,
   Trash2,
@@ -87,6 +88,14 @@ export default function ProjetoOperacional() {
   const [inviteMessage, setInviteMessage] = useState("");
   const [reviewerId, setReviewerId] = useState("");
   const [comment, setComment] = useState("");
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskDescription, setTaskDescription] = useState("");
+  const [taskAssignee, setTaskAssignee] = useState("equipe");
+  const [taskDueDate, setTaskDueDate] = useState("");
+  const [timelineTitle, setTimelineTitle] = useState("");
+  const [timelineDescription, setTimelineDescription] = useState("");
+  const [timelineDate, setTimelineDate] = useState("");
+  const [timelineType, setTimelineType] = useState<"marco" | "entrega" | "reuniao" | "publicacao" | "outro">("marco");
 
   const projectQuery = trpc.projects.byId.useQuery({ id: projectId }, { enabled: projectId > 0 });
   const attachmentsQuery = trpc.phase4.listAttachments.useQuery({ projectId }, { enabled: projectId > 0 });
@@ -103,6 +112,7 @@ export default function ProjetoOperacional() {
   const certificateQuery = trpc.phase4.certificatePdf.useQuery({ projectId }, { enabled: false });
 
   const invalidateProjectWorkspace = () => {
+    utils.projects.byId.invalidate({ id: projectId });
     utils.phase4.listAttachments.invalidate({ projectId });
     utils.phase4.listReports.invalidate({ projectId });
     utils.phase4.projectInvitations.invalidate({ projectId });
@@ -178,6 +188,28 @@ export default function ProjetoOperacional() {
   });
   const updateTask = trpc.projectTasks.updateStatus.useMutation({
     onSuccess: () => tasksQuery.refetch(),
+    onError: (error) => toast.error(error.message),
+  });
+  const createTask = trpc.projectTasks.create.useMutation({
+    onSuccess: () => {
+      toast.success("Tarefa criada para a equipe.");
+      setTaskTitle("");
+      setTaskDescription("");
+      setTaskAssignee("equipe");
+      setTaskDueDate("");
+      invalidateProjectWorkspace();
+    },
+    onError: (error) => toast.error(error.message),
+  });
+  const createTimelineEvent = trpc.projects.addTimelineEvent.useMutation({
+    onSuccess: () => {
+      toast.success("Registro adicionado ao diário de bordo.");
+      setTimelineTitle("");
+      setTimelineDescription("");
+      setTimelineDate("");
+      setTimelineType("marco");
+      invalidateProjectWorkspace();
+    },
     onError: (error) => toast.error(error.message),
   });
 
@@ -543,6 +575,78 @@ export default function ProjetoOperacional() {
                   <KanbanSquare className="h-5 w-5 text-primary" />
                   Kanban de tarefas
                 </h2>
+                {canManage && (
+                  <form
+                    className="mb-5 grid gap-3 rounded-xl border border-border bg-background p-4 lg:grid-cols-[1fr_180px_150px_auto]"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      createTask.mutate({
+                        projectId,
+                        title: taskTitle,
+                        description: taskDescription || undefined,
+                        assignedTo: taskAssignee === "equipe" ? undefined : Number(taskAssignee),
+                        dueDate: taskDueDate || undefined,
+                      });
+                    }}
+                  >
+                    <div className="space-y-2">
+                      <Label>Tarefa</Label>
+                      <Input
+                        value={taskTitle}
+                        onChange={(event) => setTaskTitle(event.target.value)}
+                        placeholder="Ex.: Revisar metodologia"
+                        className="rounded-xl bg-white"
+                      />
+                      <Textarea
+                        value={taskDescription}
+                        onChange={(event) => setTaskDescription(event.target.value)}
+                        placeholder="Descrição curta, responsável esperado ou evidência de conclusão"
+                        className="min-h-[72px] rounded-xl bg-white lg:hidden"
+                      />
+                    </div>
+                    <div>
+                      <Label>Responsável</Label>
+                      <Select value={taskAssignee} onValueChange={setTaskAssignee}>
+                        <SelectTrigger className="mt-2 rounded-xl bg-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="equipe">Equipe</SelectItem>
+                          {members.map(({ user: memberUser }) => (
+                            <SelectItem key={memberUser.id} value={String(memberUser.id)}>
+                              {memberUser.name ?? memberUser.email ?? "Participante"}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>Prazo</Label>
+                      <Input
+                        type="date"
+                        value={taskDueDate}
+                        onChange={(event) => setTaskDueDate(event.target.value)}
+                        className="mt-2 rounded-xl bg-white"
+                      />
+                    </div>
+                    <div className="flex items-end">
+                      <Button
+                        type="submit"
+                        disabled={createTask.isPending || taskTitle.trim().length < 3}
+                        className="w-full rounded-xl bg-primary font-900 text-white hover:bg-primary/90"
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Criar
+                      </Button>
+                    </div>
+                    <Textarea
+                      value={taskDescription}
+                      onChange={(event) => setTaskDescription(event.target.value)}
+                      placeholder="Descrição curta, responsável esperado ou evidência de conclusão"
+                      className="hidden min-h-[72px] rounded-xl bg-white lg:col-span-4 lg:block"
+                    />
+                  </form>
+                )}
                 <div className="grid gap-3 lg:grid-cols-3">
                   {TASK_COLUMNS.map(column => {
                     const tasks = tasksQuery.data?.filter(({ task }) => task.status === column.status) ?? [];
@@ -602,8 +706,77 @@ export default function ProjetoOperacional() {
               <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
                 <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
                   <CalendarClock className="h-5 w-5 text-primary" />
-                  Cronograma visual
+                  Diário de bordo e cronograma
                 </h2>
+                {canManage && (
+                  <form
+                    className="mb-5 space-y-3 rounded-xl border border-border bg-background p-4"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      createTimelineEvent.mutate({
+                        projectId,
+                        title: timelineTitle,
+                        description: timelineDescription || undefined,
+                        eventDate: timelineDate,
+                        eventType: timelineType,
+                      });
+                    }}
+                  >
+                    <div>
+                      <Label>Registro</Label>
+                      <Input
+                        value={timelineTitle}
+                        onChange={(event) => setTimelineTitle(event.target.value)}
+                        placeholder="Reunião, entrega, marco ou publicação"
+                        className="mt-1 rounded-xl bg-white"
+                      />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <Label>Tipo</Label>
+                        <Select value={timelineType} onValueChange={(value) => setTimelineType(value as typeof timelineType)}>
+                          <SelectTrigger className="mt-1 rounded-xl bg-white">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="marco">Marco</SelectItem>
+                            <SelectItem value="entrega">Entrega</SelectItem>
+                            <SelectItem value="reuniao">Reunião</SelectItem>
+                            <SelectItem value="publicacao">Publicação</SelectItem>
+                            <SelectItem value="outro">Outro</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label>Data</Label>
+                        <Input
+                          type="date"
+                          value={timelineDate}
+                          onChange={(event) => setTimelineDate(event.target.value)}
+                          className="mt-1 rounded-xl bg-white"
+                        />
+                      </div>
+                    </div>
+                    <Textarea
+                      value={timelineDescription}
+                      onChange={(event) => setTimelineDescription(event.target.value)}
+                      placeholder="O que aconteceu, decisão tomada ou próxima evidência esperada"
+                      className="min-h-[80px] rounded-xl bg-white"
+                    />
+                    <Button
+                      type="submit"
+                      disabled={
+                        createTimelineEvent.isPending ||
+                        timelineTitle.trim().length === 0 ||
+                        timelineDate.trim().length === 0
+                      }
+                      className="w-full rounded-xl bg-primary font-900 text-white hover:bg-primary/90"
+                    >
+                      <Plus className="mr-2 h-4 w-4" />
+                      Registrar no diário
+                    </Button>
+                  </form>
+                )}
                 {timeline.length === 0 ? (
                   <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
                     Nenhum marco registrado no cronograma.
@@ -616,6 +789,11 @@ export default function ProjetoOperacional() {
                           <span className="font-900 text-foreground">{event.title}</span>
                           <span className="text-muted-foreground">{formatDate(event.eventDate)}</span>
                         </div>
+                        {event.description && (
+                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                            {event.description}
+                          </p>
+                        )}
                         <div className="mt-2 h-3 rounded-full bg-muted">
                           <div
                             className="h-3 rounded-full bg-primary"

@@ -18,6 +18,7 @@ const Editais = lazy(() => import("./paginas/Editais"));
 const Compatibilidade = lazy(() => import("./paginas/Compatibilidade"));
 const GestaoAcademica = lazy(() => import("./paginas/GestaoAcademica"));
 const About = lazy(() => import("./paginas/About"));
+const Privacidade = lazy(() => import("./paginas/Privacidade"));
 const Login = lazy(() => import("./paginas/Login"));
 const Register = lazy(() => import("./paginas/Register"));
 const MinhasPropostas = lazy(() => import("./paginas/MinhasPropostas"));
@@ -50,6 +51,7 @@ function getRouteTitle(pathname: string) {
     "/notificacoes": "Notificações",
     "/perfil": "Meu perfil",
     "/pesquisadores": "Pesquisadores",
+    "/privacidade": "Privacidade e LGPD",
     "/projetos": "Projetos",
     "/projetos/novo": "Novo projeto",
     "/recuperar-senha": "Recuperar senha",
@@ -92,6 +94,7 @@ function Router() {
         <Route path="/"><Home /></Route>
         <Route path="/projetos"><Projects /></Route>
         <Route path="/sobre"><About /></Route>
+        <Route path="/privacidade"><Privacidade /></Route>
         <Route path="/editais"><Editais /></Route>
         <Route path="/pesquisadores"><Pesquisadores /></Route>
         <Route path="/pesquisadores/:id"><PesquisadorPublico /></Route>

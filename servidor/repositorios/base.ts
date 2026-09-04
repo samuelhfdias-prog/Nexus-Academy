@@ -831,8 +831,11 @@ export async function getProjectTimeline(projectId: number) {
     .orderBy(projectTimeline.eventDate);
 }
 
-export async function addTimelineEvent(data: InsertProjectTimeline) {
-  const db = await getDb();
+export async function addTimelineEvent(
+  data: InsertProjectTimeline,
+  executor?: DbExecutor
+) {
+  const db = await getExecutor(executor);
   await db.insert(projectTimeline).values(data);
 }
 

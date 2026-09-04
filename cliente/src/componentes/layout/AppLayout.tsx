@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
+import { ConsentimentoDados } from "@cliente/componentes/comuns/ConsentimentoDados";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -16,6 +17,7 @@ export function AppLayout({ children, transparentNav = false, hideFooter = false
         {children}
       </main>
       {!hideFooter && <Footer />}
+      <ConsentimentoDados />
     </div>
   );
 }

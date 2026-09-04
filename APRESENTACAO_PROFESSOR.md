@@ -47,6 +47,8 @@ A interface foi ajustada para não colocar a parte administrativa no caminho pri
 - Página inicial com narrativa mais humana, foto de estudante e chamada clara para participação.
 - Vitrine `/editais` para alunos com bolsas, eventos, oficinas, editais e equipes abertas.
 - Inscrição de interesse do aluno com revisão professoral, notificação e auditoria.
+- Página pública de privacidade, aviso de consentimento e plano de piloto para discutir LGPD com o professor.
+- Área operacional com tarefas, diário de bordo, anexos, relatórios e histórico auditável do projeto.
 - Listagem de projetos focada em equipes, linhas de pesquisa e orientação.
 - Dashboard com chamadas diferentes para aluno e professor.
 - Área de propostas do aluno com caminho de aprovação claro.

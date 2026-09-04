@@ -231,3 +231,23 @@ Data da medição: 2026-09-04.
 - `docs/Nexus_Academic_Pitch.pptx`: apresentação para o professor com problema, solução, fluxo, telas reais, arquitetura, segurança, antes/depois, qualidade, roadmap e pedido de validação.
 - `docs/ROTEIRO_APRESENTACAO.md`: fala sugerida por slide, roteiro de demonstração com usuários demo e respostas para perguntas prováveis.
 - `servidor/seeds/demo.ts`: seed local idempotente para carregar projetos, chamadas, proposta de aluno, anexos, relatório, tarefas, grupo de pesquisa e competências.
+
+## Verificação final das Fases 8 a 12
+
+Data da medição: 2026-09-04.
+
+| Comando ou verificação | Resultado | Observações |
+|---|---|---|
+| Página `/privacidade` | Passou | Rota pública adicionada ao app, com texto de piloto acadêmico e LGPD sem exigir autenticação. |
+| Aviso de consentimento | Passou | Componente testado no cliente; o aceite é salvo apenas em `localStorage`. |
+| Diário de bordo | Passou | Registro de evento usa o fluxo real de projeto e gera auditoria na mesma transação. |
+| Auditoria institucional | Passou | A página `/gestao` mostra ações com rótulos humanizados, autor, entidade, data e detalhe resumido. |
+| `pnpm verificar` | Passou | Executou lint, checagem de tipos e 138 testes em 19 arquivos. |
+| `pnpm build` | Passou | Build de produção gerado com frontend e backend empacotados. |
+
+## Regressões cobertas nas Fases 8 a 12
+
+- Aviso de privacidade aparece até o usuário confirmar e não reaparece após consentimento local.
+- Registro de diário de bordo gera `audit_log` para rastreabilidade institucional.
+- A criação de tarefas e registros operacionais foi integrada aos formulários reais da área do projeto.
+- A documentação de apresentação diferencia o que está pronto para piloto do que ainda exige decisão institucional antes de produção.

@@ -109,3 +109,36 @@
 - Gerado `docs/Nexus_Academic_Pitch.pptx` com 19 slides, notas do apresentador e tabela nativa editável.
 - Criado `docs/ROTEIRO_APRESENTACAO.md` com fala por slide, roteiro de demonstração e respostas para perguntas prováveis.
 - O PPTX passou por validação estrutural, validação de layout, checagem de fontes e reimportação pela ferramenta de apresentação.
+
+## Fase 8
+
+- Criada a rota pública `/privacidade` com linguagem voltada a piloto acadêmico e LGPD.
+- Adicionado aviso de consentimento no layout, persistido apenas em `localStorage` e sem envio de dado pessoal ao servidor.
+- Rodapé passou a apontar para a política de privacidade.
+- Criado `docs/PLANO_PILOTO.md` com escopo, roteiro, indicadores e riscos do piloto.
+
+## Fase 9
+
+- A seção de atividade recente em `/gestao` foi transformada em trilha de auditoria institucional.
+- Ações técnicas da auditoria passaram a ter rótulos humanizados em português.
+- Payloads conhecidos da auditoria passaram a aparecer como detalhes simples para professor/coordenação.
+
+## Fase 10
+
+- A área operacional do projeto passou a criar tarefas diretamente no Kanban.
+- Professor/admin pode escolher responsável, prazo e descrição da tarefa sem sair do projeto.
+- Cronograma visual virou diário de bordo, com formulário para registrar marco, entrega, reunião, publicação ou outro evento.
+- Registro de diário de bordo agora gera `audit_log` dentro da mesma transação do evento.
+
+## Fase 11
+
+- Adicionado teste de componente para o aviso de consentimento de privacidade.
+- Teste de domínio atualizado para garantir auditoria ao registrar diário de bordo.
+- `pnpm verificar` passou com 19 arquivos de teste e 138 testes aprovados.
+- `pnpm build` passou após as mudanças das Fases 8 a 12.
+
+## Fase 12
+
+- Criado `docs/FASES_8_A_12.md` documentando a continuação das fases além do prompt original.
+- `docs/ARQUITETURA.md` recebeu decisões sobre privacidade pública, auditoria humanizada, diário de bordo e qualidade sem dependência pesada.
+- README e relatório de testes foram atualizados para refletir o pacote de maturidade pós-apresentação.

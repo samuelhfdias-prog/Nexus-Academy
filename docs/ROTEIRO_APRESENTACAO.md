@@ -161,7 +161,7 @@ O professor ganha uma fila de revisão, controle de chamadas, acompanhamento de 
 
 ### 9. E a LGPD?
 
-O protótipo já evita exposição desnecessária, não retorna hash de senha para o cliente e separa permissões. Para produção, seria necessário formalizar política de privacidade, retenção de dados, base legal, consentimento e rotina de exclusão/exportação de dados pessoais.
+O protótipo já evita exposição desnecessária, não retorna hash de senha para o cliente, separa permissões e agora possui a rota `/privacidade` com linguagem de piloto acadêmico. Para produção institucional, ainda é necessário validar base legal, retenção de dados, canal de atendimento e rotina formal de exclusão/exportação com o professor responsável.
 
 ### 10. Qual seria o primeiro piloto ideal?
 

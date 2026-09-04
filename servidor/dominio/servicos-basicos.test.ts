@@ -739,7 +739,17 @@ describe("serviços básicos de domínio", () => {
       expect.objectContaining({
         createdBy: professor.id,
         eventType: "entrega",
-      })
+      }),
+      "tx"
+    );
+    expect(repos.createAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "projeto.diario.registrado",
+        actorId: professor.id,
+        entity: "project",
+        entityId: projeto.project.id,
+      }),
+      "tx"
     );
     expect(repos.updateProject).toHaveBeenCalledWith(
       projeto.project.id,

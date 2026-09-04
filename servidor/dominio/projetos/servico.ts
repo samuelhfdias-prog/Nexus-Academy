@@ -491,13 +491,31 @@ export async function adicionarEventoCronogramaProjeto(
   const project = exigirProjetoEncontrado(await getProjectById(input.projectId));
   assertCanEditProject(usuario, project.project);
 
-  await addTimelineEvent({
-    projectId: input.projectId,
-    title: input.title,
-    description: input.description,
-    eventDate: new Date(input.eventDate).toISOString(),
-    eventType: input.eventType,
-    createdBy: usuario.id,
+  await withTransaction(async tx => {
+    await addTimelineEvent(
+      {
+        projectId: input.projectId,
+        title: input.title,
+        description: input.description,
+        eventDate: new Date(input.eventDate).toISOString(),
+        eventType: input.eventType,
+        createdBy: usuario.id,
+      },
+      tx
+    );
+    await createAuditLog(
+      {
+        entity: "project",
+        entityId: input.projectId,
+        action: "projeto.diario.registrado",
+        actorId: usuario.id,
+        payload: JSON.stringify({
+          eventType: input.eventType,
+          title: input.title,
+        }),
+      },
+      tx
+    );
   });
 
   return { success: true };

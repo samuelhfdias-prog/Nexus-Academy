@@ -11,6 +11,7 @@ const FOOTER_LINKS = {
     { href: "/dashboard", label: "Dashboard" },
     { href: "/gestao", label: "Gestão acadêmica" },
     { href: "/sobre", label: "Sobre o Nexus" },
+    { href: "/privacidade", label: "Privacidade e LGPD" },
   ],
   recursos: [
     { href: "/compatibilidade", label: "Matching aluno-projeto" },

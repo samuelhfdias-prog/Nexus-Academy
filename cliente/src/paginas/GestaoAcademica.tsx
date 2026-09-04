@@ -36,6 +36,74 @@ function formatDate(value: string | null | undefined) {
   return new Date(value).toLocaleDateString("pt-BR");
 }
 
+function formatDateTime(value: string | null | undefined) {
+  if (!value) return "Sem data";
+  return new Date(value).toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+}
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  "fase4.anexo.criado": "Anexo adicionado ao projeto",
+  "fase4.anexo.removido": "Anexo removido do projeto",
+  "fase4.convite.aceito": "Convite aceito por aluno",
+  "fase4.convite.enviado": "Convite enviado para aluno",
+  "fase4.convite.recusado": "Convite recusado por aluno",
+  "fase4.grupo.criado": "Grupo de pesquisa criado",
+  "fase4.relatorio.avaliado": "Relatório avaliado",
+  "fase4.relatorio.enviado": "Relatório enviado",
+  "fase4.relatorio.planejado": "Relatório planejado",
+  "fase4.senha.redefinida": "Senha redefinida",
+  "projeto.aprovado": "Projeto aprovado",
+  "projeto.criado": "Projeto criado",
+  "projeto.diario.registrado": "Diário de bordo atualizado",
+  "projeto.excluido": "Projeto removido logicamente",
+  "projeto.orientador_alterado": "Orientador alterado",
+  "projeto.rejeitado": "Projeto rejeitado",
+  "projeto.retornado_para_edicao": "Projeto devolvido para edição",
+  "projeto.submetido": "Projeto submetido para aprovação",
+  "tarefa.excluida": "Tarefa removida",
+  "usuario.alterou_papel": "Papel de usuário alterado",
+};
+
+const ENTITY_LABELS: Record<string, string> = {
+  call: "chamada",
+  call_application: "inscrição",
+  project: "projeto",
+  project_task: "tarefa",
+  report: "relatório",
+  research_group: "grupo de pesquisa",
+  student_project: "proposta discente",
+  user: "usuário",
+};
+
+function humanizeAuditAction(action: string) {
+  return AUDIT_ACTION_LABELS[action] ?? action.replace(/\./g, " · ");
+}
+
+function humanizeEntity(entity: string) {
+  return ENTITY_LABELS[entity] ?? entity;
+}
+
+function summarizePayload(payload: string | null | undefined) {
+  if (!payload) return null;
+  try {
+    const parsed = JSON.parse(payload) as Record<string, unknown>;
+    const values = [
+      typeof parsed.title === "string" ? parsed.title : null,
+      typeof parsed.eventType === "string" ? `tipo ${parsed.eventType}` : null,
+      typeof parsed.kind === "string" ? `documento ${parsed.kind}` : null,
+      typeof parsed.status === "string" ? `status ${parsed.status}` : null,
+      typeof parsed.email === "string" ? parsed.email : null,
+      typeof parsed.lineName === "string" ? `linha ${parsed.lineName}` : null,
+    ].filter(Boolean);
+    return values.length > 0 ? values.join(" · ") : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function GestaoAcademica() {
   const utils = trpc.useUtils();
   const [groupName, setGroupName] = useState("");
@@ -229,8 +297,12 @@ export default function GestaoAcademica() {
               <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
                 <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
                   <Activity className="h-5 w-5 text-primary" />
-                  Atividade recente
+                  Trilha de auditoria institucional
                 </h2>
+                <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
+                  Decisões sensíveis ficam visíveis para professor e coordenação,
+                  com autor, tipo de registro e horário aproximado.
+                </p>
                 {coordinationQuery.isLoading && <div className="h-40 animate-pulse rounded-xl bg-muted" />}
                 {!coordinationQuery.isLoading && coordinationQuery.data?.feed.length === 0 && (
                   <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
@@ -238,17 +310,36 @@ export default function GestaoAcademica() {
                   </p>
                 )}
                 <div className="space-y-3">
-                  {coordinationQuery.data?.feed.map(({ log, actor }) => (
+                  {coordinationQuery.data?.feed.map(({ log, actor }) => {
+                    const payloadSummary = summarizePayload(log.payload);
+                    return (
                     <article key={log.id} className="rounded-xl border border-border p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-900 text-foreground">{log.action}</p>
-                        <span className="text-xs text-muted-foreground/70">{formatDate(log.createdAt)}</span>
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <h3 className="font-900 text-foreground">
+                            {humanizeAuditAction(log.action)}
+                          </h3>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {actor?.name ?? "Sistema"} registrou em {humanizeEntity(log.entity)}.
+                          </p>
+                        </div>
+                        <div className="flex flex-col items-start gap-2 sm:items-end">
+                          <Badge variant="outline" className="rounded-full">
+                            {humanizeEntity(log.entity)}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground/70">
+                            {formatDateTime(log.createdAt)}
+                          </span>
+                        </div>
                       </div>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {actor?.name ?? "Sistema"} em {log.entity}
-                      </p>
+                      {payloadSummary && (
+                        <p className="mt-3 rounded-xl bg-background p-3 text-xs font-700 text-muted-foreground">
+                          Detalhe: {payloadSummary}
+                        </p>
+                      )}
                     </article>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             </div>

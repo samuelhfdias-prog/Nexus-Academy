@@ -126,3 +126,37 @@ As regras seguem o padrão já adotado nas fases anteriores:
 A interface foi ajustada para deixar o aluno no caminho de participação: oportunidades, projetos, compatibilidade, perfil, notificações e colaboração operacional. A parte administrativa fica reservada ao professor/admin em `/gestao` e nas ações de gestão de cada projeto.
 
 Essa separação ajuda a apresentar o produto como uma plataforma institucional, não apenas como um conjunto de telas: o aluno encontra motivos para participar, enquanto o professor mantém controle sobre decisão, registro, acompanhamento e prestação de contas.
+
+## Decisões das Fases 8 a 12
+
+### Privacidade como rota pública
+
+A página `/privacidade` foi adicionada como rota pública para explicar o tratamento de dados em contexto de piloto acadêmico. A decisão foi manter o texto em linguagem simples, separado da tela de cadastro, para que aluno, professor e banca possam consultar a política sem autenticação.
+
+O aviso de consentimento grava apenas uma chave local de aceite no navegador. Ele não cria novo dado pessoal, não envia evento para o servidor e não substitui a política institucional definitiva exigida antes de produção.
+
+**Troca feita:** a implementação atual cobre transparência do protótipo e piloto. Produção institucional ainda exige governança formal de LGPD, canal de atendimento, política de retenção e revisão jurídica.
+
+### Auditoria humanizada na gestão
+
+O painel `/gestao` já recebia eventos de `audit_log`, mas os nomes eram técnicos. As Fases 8 a 12 passaram a apresentar esses eventos com rótulos compreensíveis para professor e coordenação.
+
+**Troca feita:** a camada visual traduz ações conhecidas, mantendo a ação original no banco. Assim, a auditoria continua tecnicamente rastreável e a interface fica mais clara.
+
+### Diário de bordo com auditoria
+
+O cronograma operacional ganhou registro direto pela tela do projeto. Cada marco adicionado pelo professor/admin passa a gerar evento em `project_timeline` e registro em `audit_log` dentro da mesma transação.
+
+**Troca feita:** integrantes do projeto continuam podendo acompanhar o histórico, mas a criação de marco permanece administrativa para reduzir ruído e preservar responsabilidade professoral.
+
+### Tarefas no fluxo operacional
+
+O Kanban já permitia mudança de status, mas não criação de tarefa pela tela operacional. A interface agora usa a procedure existente de tarefas para criar item com título, descrição, responsável e prazo.
+
+**Troca feita:** a Fase 10 não criou uma tela separada de Kanban. A escolha foi concentrar o trabalho no contexto do projeto, onde professor e equipe já acompanham anexos e relatórios.
+
+### Qualidade sem dependência pesada nesta rodada
+
+As Fases 8 a 12 adicionam testes de componente e regressão de domínio, mantendo `pnpm verificar` e `pnpm build` como portas finais. Playwright, axe automatizado e teste de carga seguem como próximos incrementos porque exigem dependências e ambiente maiores.
+
+**Troca feita:** a rodada melhora a rede de segurança sem inflar a promessa. O projeto fica mais pronto para piloto, mas ainda não deve ser vendido como produção institucional final.

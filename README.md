@@ -50,7 +50,7 @@ Este projeto foi desenvolvido para:
 
 ## Aprimoramentos para Apresentação
 
-Esta versão consolida as **Fases 0 a 7**, combinando fundação técnica, segurança, reorganização arquitetural, fortalecimento do modelo de dados, funcionalidades acadêmicas completas, revisão visual, bateria ampliada de testes e material de apresentação para o professor responsável.
+Esta versão consolida as **Fases 0 a 12**, combinando fundação técnica, segurança, reorganização arquitetural, fortalecimento do modelo de dados, funcionalidades acadêmicas completas, revisão visual, bateria ampliada de testes, material de apresentação, plano de piloto, privacidade/LGPD, auditoria humanizada e operação diária dos projetos.
 
 Melhorias entregues:
 
@@ -83,9 +83,14 @@ Melhorias entregues:
 - perfis públicos de pesquisadores, ORCID, Lattes, ResearchGate e preferência de resumo semanal foram adicionados;
 - a interface passou a contar com PWA, tema claro/escuro e central de notificações.
 - a experiência visual foi revisada com tokens de tema, rotas sob demanda, estados de carregamento/erro/vazio e validação visual em navegador;
-- a suíte automatizada chegou a 136 testes, com 90,30% de cobertura em `servidor/dominio/`;
+- a suíte automatizada chegou a 138 testes, com cobertura de domínio acima da meta definida para apresentação;
 - o comando `pnpm seed:demo` cria uma base local com perfis de aluno, professor e admin para demonstração;
 - a apresentação `docs/Nexus_Academic_Pitch.pptx` e o roteiro `docs/ROTEIRO_APRESENTACAO.md` foram preparados para defesa da proposta ao professor.
+- a rota pública `/privacidade` apresenta, em português simples, o tratamento de dados do protótipo e os cuidados necessários antes de produção;
+- o layout exibe aviso de consentimento, armazenado apenas no navegador para não repetir a mensagem;
+- a trilha de auditoria em `/gestao` mostra ações institucionais com rótulos compreensíveis para professor e coordenação;
+- a área operacional do projeto permite criar tarefas, escolher responsável, definir prazo e registrar diário de bordo com auditoria;
+- `docs/PLANO_PILOTO.md` e `docs/FASES_8_A_12.md` documentam a continuação do roadmap e apoiam a conversa de validação com o professor.
 
 Resultado: o projeto fica mais defensável para apresentação porque deixa claro que a plataforma não é apenas uma tela bonita; ela protege consistência, permissões e histórico de dados desde a base.
 
@@ -140,7 +145,7 @@ nexus_academic/
 ├── drizzle/                    # Schema e migrations versionadas do banco
 ├── servidor/                   # Backend Express e tRPC
 ├── compartilhado/              # Constantes, tipos e validações compartilhadas
-├── docs/                       # Arquitetura, convenções, testes, melhorias e modelo de dados
+├── docs/                       # Arquitetura, convenções, testes, melhorias, piloto, roteiro e apresentação
 ├── APRESENTACAO_PROFESSOR.md   # Roteiro curto para defesa do projeto
 ├── package.json                # Scripts e dependências
 ├── tsconfig.json               # Configuração TypeScript
@@ -364,7 +369,8 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 ### Operação do Projeto
 
 - Participantes autorizados acessam `/projetos/:id/operacional`.
-- O projeto passa a reunir anexos, relatório parcial/final, comentários de revisão, avaliadores, convites e certificado.
+- O projeto reúne anexos, relatório parcial/final, comentários de revisão, avaliadores, convites, certificado, tarefas e diário de bordo.
+- Professor/admin cria tarefas, define responsável e prazo, registra marcos, reuniões, entregas e publicações no cronograma.
 - Professor/admin mantém as decisões administrativas; aluno participa do envio de materiais, acompanhamento e produção acadêmica.
 
 ### Matching e Portfólio
@@ -375,7 +381,13 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 
 ### Gestão Acadêmica
 
-- Professor/admin acessa `/gestao` para acompanhar indicadores, exportar relatórios CSV/PDF, consultar atividades recentes, revisar digest semanal e organizar grupos e linhas de pesquisa.
+- Professor/admin acessa `/gestao` para acompanhar indicadores, exportar relatórios CSV/PDF, consultar a trilha de auditoria institucional, revisar digest semanal e organizar grupos e linhas de pesquisa.
+
+### Privacidade e Piloto
+
+- Visitantes, alunos e professores podem acessar `/privacidade` sem login.
+- O aviso de consentimento explica o uso de dados no protótipo e fica salvo apenas no navegador.
+- `docs/PLANO_PILOTO.md` orienta um teste controlado de 4 a 6 semanas, com métricas, riscos e decisões esperadas do professor.
 
 ### Proteção de Rotas
 
