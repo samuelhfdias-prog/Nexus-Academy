@@ -72,7 +72,7 @@ export default function GestaoAcademica() {
       label: "Projetos ativos",
       value: overview?.activeProjects ?? 0,
       icon: FolderKanban,
-      tone: "text-[#24B68E]",
+      tone: "text-primary",
     },
     {
       label: "Relatórios pendentes",
@@ -96,18 +96,18 @@ export default function GestaoAcademica() {
 
   return (
     <AppLayout>
-      <main className="min-h-screen bg-[#F9FAFB] pt-28 pb-16">
+      <main className="min-h-screen bg-background pt-28 pb-16">
         <div className="container max-w-7xl">
-          <section className="mb-6 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-sm">
+          <section className="mb-6 rounded-2xl border border-border bg-white p-6 shadow-sm">
             <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
               <div>
-                <p className="text-sm font-900 uppercase text-[#24B68E]">
+                <p className="text-sm font-900 uppercase text-primary">
                   Professor e coordenação
                 </p>
-                <h1 className="mt-2 text-3xl font-900 text-[#1F2937]">
+                <h1 className="mt-2 text-3xl font-900 text-foreground">
                   Painel de gestão acadêmica
                 </h1>
-                <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#6B7280]">
+                <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
                   Acompanhamento administrativo dos projetos: relatórios,
                   editais, grupos, pareceres, convites, indicadores e
                   exportações.
@@ -124,6 +124,8 @@ export default function GestaoAcademica() {
                         result.data.contentType,
                         result.data.data
                       );
+                    } else if (result.error) {
+                      toast.error("Não foi possível exportar o CSV agora. Atualize o painel e tente novamente.");
                     }
                   }}
                   className="rounded-xl"
@@ -140,9 +142,11 @@ export default function GestaoAcademica() {
                         result.data.contentType,
                         result.data.base64
                       );
+                    } else if (result.error) {
+                      toast.error("Não foi possível exportar o PDF agora. Atualize o painel e tente novamente.");
                     }
                   }}
-                  className="rounded-xl bg-[#24B68E] font-900 text-white hover:bg-[#1E9A78]"
+                  className="rounded-xl bg-primary font-900 text-white hover:bg-primary/90"
                 >
                   <Download className="mr-2 h-4 w-4" />
                   Exportar PDF
@@ -153,7 +157,11 @@ export default function GestaoAcademica() {
 
           {coordinationQuery.error && (
             <div className="mb-6 rounded-2xl border border-red-100 bg-red-50 p-5 text-sm text-red-700">
-              Não foi possível carregar o painel de coordenação.
+              <p className="font-800">Não foi possível carregar o painel de coordenação.</p>
+              <p className="mt-1">Tente atualizar os dados antes de apresentar os indicadores.</p>
+              <Button variant="outline" className="mt-4 rounded-xl" onClick={() => coordinationQuery.refetch()}>
+                Tentar novamente
+              </Button>
             </div>
           )}
 
@@ -161,13 +169,13 @@ export default function GestaoAcademica() {
             {stats.map(stat => {
               const Icon = stat.icon;
               return (
-                <article key={stat.label} className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
+                <article key={stat.label} className="rounded-2xl border border-border bg-white p-5 shadow-sm">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-sm font-800 text-[#6B7280]">{stat.label}</p>
-                      <p className="mt-2 text-3xl font-900 text-[#1F2937]">{stat.value}</p>
+                      <p className="text-sm font-800 text-muted-foreground">{stat.label}</p>
+                      <p className="mt-2 text-3xl font-900 text-foreground">{stat.value}</p>
                     </div>
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F9FAFB]">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-background">
                       <Icon className={`h-6 w-6 ${stat.tone}`} />
                     </div>
                   </div>
@@ -178,10 +186,10 @@ export default function GestaoAcademica() {
 
           <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
             <div className="space-y-6">
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <h2 className="flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                    <CalendarClock className="h-5 w-5 text-[#24B68E]" />
+                  <h2 className="flex items-center gap-2 text-base font-900 text-foreground">
+                    <CalendarClock className="h-5 w-5 text-primary" />
                     Relatórios próximos
                   </h2>
                   <Badge variant="outline" className="rounded-full">
@@ -189,9 +197,9 @@ export default function GestaoAcademica() {
                   </Badge>
                 </div>
 
-                {coordinationQuery.isLoading && <div className="h-36 rounded-xl bg-[#F3F4F6]" />}
+                {coordinationQuery.isLoading && <div className="h-36 animate-pulse rounded-xl bg-muted" />}
                 {!coordinationQuery.isLoading && overview?.upcomingReports.length === 0 && (
-                  <p className="rounded-xl bg-[#F9FAFB] p-4 text-sm text-[#6B7280]">
+                  <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
                     Nenhum relatório pendente no momento.
                   </p>
                 )}
@@ -199,17 +207,17 @@ export default function GestaoAcademica() {
                 <div className="space-y-3">
                   {overview?.upcomingReports.map(({ report, project }) => (
                     <Link key={report.id} href={`/projetos/${project.id}/operacional`}>
-                      <article className="rounded-xl border border-[#E5E7EB] p-4 transition hover:border-[#24B68E]/40">
+                      <article className="rounded-xl border border-border p-4 transition hover:border-primary/40">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <h3 className="font-900 text-[#1F2937]">{report.title}</h3>
-                            <p className="text-sm text-[#6B7280]">{project.title}</p>
+                            <h3 className="font-900 text-foreground">{report.title}</h3>
+                            <p className="text-sm text-muted-foreground">{project.title}</p>
                           </div>
                           <Badge variant="outline" className="rounded-full">
                             {report.status}
                           </Badge>
                         </div>
-                        <p className="mt-2 text-xs font-800 text-[#24B68E]">
+                        <p className="mt-2 text-xs font-800 text-primary">
                           Prazo: {formatDate(report.dueDate)}
                         </p>
                       </article>
@@ -218,25 +226,25 @@ export default function GestaoAcademica() {
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                  <Activity className="h-5 w-5 text-[#24B68E]" />
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
+                  <Activity className="h-5 w-5 text-primary" />
                   Atividade recente
                 </h2>
-                {coordinationQuery.isLoading && <div className="h-40 rounded-xl bg-[#F3F4F6]" />}
+                {coordinationQuery.isLoading && <div className="h-40 animate-pulse rounded-xl bg-muted" />}
                 {!coordinationQuery.isLoading && coordinationQuery.data?.feed.length === 0 && (
-                  <p className="rounded-xl bg-[#F9FAFB] p-4 text-sm text-[#6B7280]">
+                  <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
                     A atividade aparecerá conforme os fluxos forem utilizados.
                   </p>
                 )}
                 <div className="space-y-3">
                   {coordinationQuery.data?.feed.map(({ log, actor }) => (
-                    <article key={log.id} className="rounded-xl border border-[#E5E7EB] p-4">
+                    <article key={log.id} className="rounded-xl border border-border p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-900 text-[#1F2937]">{log.action}</p>
-                        <span className="text-xs text-[#9CA3AF]">{formatDate(log.createdAt)}</span>
+                        <p className="font-900 text-foreground">{log.action}</p>
+                        <span className="text-xs text-muted-foreground/70">{formatDate(log.createdAt)}</span>
                       </div>
-                      <p className="mt-1 text-sm text-[#6B7280]">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         {actor?.name ?? "Sistema"} em {log.entity}
                       </p>
                     </article>
@@ -246,14 +254,14 @@ export default function GestaoAcademica() {
             </div>
 
             <aside className="space-y-6">
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                  <Layers3 className="h-5 w-5 text-[#24B68E]" />
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
+                  <Layers3 className="h-5 w-5 text-primary" />
                   Grupos e linhas de pesquisa
                 </h2>
 
                 <form
-                  className="space-y-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4"
+                  className="space-y-3 rounded-xl border border-border bg-background p-4"
                   onSubmit={(event) => {
                     event.preventDefault();
                     createGroup.mutate({
@@ -326,7 +334,7 @@ export default function GestaoAcademica() {
                   </Select>
                   <Button
                     disabled={createGroup.isPending}
-                    className="w-full rounded-xl bg-[#24B68E] font-900 text-white hover:bg-[#1E9A78]"
+                    className="w-full rounded-xl bg-primary font-900 text-white hover:bg-primary/90"
                   >
                     <Plus className="mr-2 h-4 w-4" />
                     Criar grupo e linha
@@ -335,22 +343,22 @@ export default function GestaoAcademica() {
 
                 <div className="mt-4 space-y-3">
                   {groupsQuery.data?.length === 0 && (
-                    <p className="rounded-xl bg-[#F9FAFB] p-4 text-sm text-[#6B7280]">
+                    <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
                       Nenhum grupo criado.
                     </p>
                   )}
                   {groupsQuery.data?.map(({ group, coordinator, lines }) => (
-                    <article key={group.id} className="rounded-xl border border-[#E5E7EB] p-4">
-                      <h3 className="font-900 text-[#1F2937]">{group.name}</h3>
-                      <p className="text-xs text-[#6B7280]">
+                    <article key={group.id} className="rounded-xl border border-border p-4">
+                      <h3 className="font-900 text-foreground">{group.name}</h3>
+                      <p className="text-xs text-muted-foreground">
                         Coordenação: {coordinator?.name ?? "não definida"}
                       </p>
                       {group.description && (
-                        <p className="mt-2 text-sm text-[#6B7280]">{group.description}</p>
+                        <p className="mt-2 text-sm text-muted-foreground">{group.description}</p>
                       )}
                       <div className="mt-3 flex flex-wrap gap-2">
                         {lines.map(line => (
-                          <span key={line.id} className="rounded-full bg-[#F3F9F6] px-3 py-1 text-xs font-800 text-[#24B68E]">
+                          <span key={line.id} className="rounded-full bg-secondary px-3 py-1 text-xs font-800 text-primary">
                             {line.name}
                           </span>
                         ))}
@@ -360,56 +368,56 @@ export default function GestaoAcademica() {
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                  <BarChart3 className="h-5 w-5 text-[#24B68E]" />
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
+                  <BarChart3 className="h-5 w-5 text-primary" />
                   Editais e inscrições
                 </h2>
                 <div className="grid gap-3 sm:grid-cols-3">
                   {overview?.callsSummary.map(item => (
-                    <div key={item.status} className="rounded-xl border border-[#E5E7EB] p-3 text-center">
-                      <p className="text-2xl font-900 text-[#1F2937]">{item.count}</p>
-                      <p className="text-xs font-800 text-[#6B7280]">{item.status}</p>
+                    <div key={item.status} className="rounded-xl border border-border p-3 text-center">
+                      <p className="text-2xl font-900 text-foreground">{item.count}</p>
+                      <p className="text-xs font-800 text-muted-foreground">{item.status}</p>
                     </div>
                   ))}
                 </div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-[#E5E7EB] p-3">
-                    <p className="text-2xl font-900 text-[#1F2937]">
+                  <div className="rounded-xl border border-border p-3">
+                    <p className="text-2xl font-900 text-foreground">
                       {overview?.pendingApplications ?? 0}
                     </p>
-                    <p className="text-xs font-800 text-[#6B7280]">
+                    <p className="text-xs font-800 text-muted-foreground">
                       inscrições em análise
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#E5E7EB] p-3">
-                    <p className="text-2xl font-900 text-[#1F2937]">
+                  <div className="rounded-xl border border-border p-3">
+                    <p className="text-2xl font-900 text-foreground">
                       {overview?.pendingProposals ?? 0}
                     </p>
-                    <p className="text-xs font-800 text-[#6B7280]">
+                    <p className="text-xs font-800 text-muted-foreground">
                       propostas pendentes
                     </p>
                   </div>
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                  <Inbox className="h-5 w-5 text-[#24B68E]" />
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
+                  <Inbox className="h-5 w-5 text-primary" />
                   Resumo semanal
                 </h2>
-                <p className="text-sm leading-relaxed text-[#6B7280]">
+                <p className="text-sm leading-relaxed text-muted-foreground">
                   Prévia do digest que resume notificações e projetos recentes.
                 </p>
                 <div className="mt-4 space-y-3">
                   {digestQuery.data?.recentNotifications.slice(0, 4).map(notification => (
-                    <article key={notification.id} className="rounded-xl border border-[#E5E7EB] p-3">
-                      <p className="font-900 text-[#1F2937]">{notification.title}</p>
-                      <p className="line-clamp-2 text-sm text-[#6B7280]">{notification.message}</p>
+                    <article key={notification.id} className="rounded-xl border border-border p-3">
+                      <p className="font-900 text-foreground">{notification.title}</p>
+                      <p className="line-clamp-2 text-sm text-muted-foreground">{notification.message}</p>
                     </article>
                   ))}
                   {digestQuery.data?.recentNotifications.length === 0 && (
-                    <p className="rounded-xl bg-[#F9FAFB] p-3 text-sm text-[#6B7280]">
+                    <p className="rounded-xl bg-background p-3 text-sm text-muted-foreground">
                       Sem notificações recentes para compor o digest.
                     </p>
                   )}

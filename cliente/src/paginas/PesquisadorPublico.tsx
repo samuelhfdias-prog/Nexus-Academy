@@ -28,11 +28,11 @@ export default function PesquisadorPublico() {
 
   return (
     <AppLayout>
-      <main className="min-h-screen bg-[#F9FAFB] pt-28 pb-16">
+      <main className="min-h-screen bg-background pt-28 pb-16">
         <div className="container max-w-5xl">
           <Link
             href="/pesquisadores"
-            className="mb-6 inline-flex items-center gap-2 text-sm font-800 text-[#24B68E]"
+            className="mb-6 inline-flex items-center gap-2 text-sm font-800 text-primary"
           >
             <ArrowLeft className="h-4 w-4" />
             Voltar aos pesquisadores
@@ -48,28 +48,28 @@ export default function PesquisadorPublico() {
 
           {data && (
             <div className="space-y-6">
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-sm">
+              <section className="rounded-2xl border border-border bg-white p-6 shadow-sm">
                 <div className="flex flex-col gap-6 md:flex-row md:items-start">
-                  <Avatar className="h-24 w-24 border-4 border-[#24B68E]/20">
-                    <AvatarFallback className="bg-[#24B68E] text-2xl font-900 text-white">
+                  <Avatar className="h-24 w-24 border-4 border-primary/20">
+                    <AvatarFallback className="bg-primary text-2xl font-900 text-white">
                       {initials(data.user.name)}
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
-                    <Badge className="rounded-full bg-[#F3F9F6] text-[#24B68E] hover:bg-[#F3F9F6]">
+                    <Badge className="rounded-full bg-secondary text-primary hover:bg-secondary">
                       {data.user.role === "admin" ? "Coordenação" : "Professor pesquisador"}
                     </Badge>
-                    <h1 className="mt-3 text-3xl font-900 text-[#1F2937]">
+                    <h1 className="mt-3 text-3xl font-900 text-foreground">
                       {data.user.name ?? "Pesquisador"}
                     </h1>
-                    <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#4B5563]">
+                    <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
                       {data.user.bio ||
                         "Perfil público em construção para apresentação das linhas de pesquisa e projetos orientados."}
                     </p>
                     <div className="mt-4 flex flex-wrap gap-2">
                       {data.user.institution && (
-                        <span className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] px-3 py-1 text-xs font-800 text-[#6B7280]">
-                          <GraduationCap className="h-3.5 w-3.5 text-[#24B68E]" />
+                        <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-800 text-muted-foreground">
+                          <GraduationCap className="h-3.5 w-3.5 text-primary" />
                           {data.user.institution}
                         </span>
                       )}
@@ -78,7 +78,7 @@ export default function PesquisadorPublico() {
                           href={`https://orcid.org/${data.user.orcid}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] px-3 py-1 text-xs font-800 text-[#6B7280] hover:text-[#24B68E]"
+                          className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-800 text-muted-foreground hover:text-primary"
                         >
                           <Link2 className="h-3.5 w-3.5" />
                           ORCID
@@ -89,7 +89,7 @@ export default function PesquisadorPublico() {
                           href={data.user.lattesUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] px-3 py-1 text-xs font-800 text-[#6B7280] hover:text-[#24B68E]"
+                          className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-800 text-muted-foreground hover:text-primary"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                           Lattes
@@ -100,7 +100,7 @@ export default function PesquisadorPublico() {
                           href={data.user.researchGateUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] px-3 py-1 text-xs font-800 text-[#6B7280] hover:text-[#24B68E]"
+                          className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-800 text-muted-foreground hover:text-primary"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                           ResearchGate
@@ -112,13 +112,13 @@ export default function PesquisadorPublico() {
               </section>
 
               <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-                <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                  <h2 className="flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                    <Microscope className="h-5 w-5 text-[#24B68E]" />
+                <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                  <h2 className="flex items-center gap-2 text-base font-900 text-foreground">
+                    <Microscope className="h-5 w-5 text-primary" />
                     Competências
                   </h2>
                   {data.skills.length === 0 ? (
-                    <p className="mt-4 text-sm text-[#6B7280]">
+                    <p className="mt-4 text-sm text-muted-foreground">
                       Nenhuma competência pública registrada.
                     </p>
                   ) : (
@@ -126,7 +126,7 @@ export default function PesquisadorPublico() {
                       {data.skills.map(({ skill, userSkill }) => (
                         <span
                           key={skill.id}
-                          className="rounded-full border border-[#24B68E]/20 bg-[#F3F9F6] px-3 py-1 text-xs font-800 text-[#24B68E]"
+                          className="rounded-full border border-primary/20 bg-secondary px-3 py-1 text-xs font-800 text-primary"
                         >
                           {skill.name} · {userSkill.level}
                         </span>
@@ -135,30 +135,30 @@ export default function PesquisadorPublico() {
                   )}
                 </section>
 
-                <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                  <h2 className="flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                    <BookOpen className="h-5 w-5 text-[#24B68E]" />
+                <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                  <h2 className="flex items-center gap-2 text-base font-900 text-foreground">
+                    <BookOpen className="h-5 w-5 text-primary" />
                     Projetos orientados
                   </h2>
                   {data.projects.length === 0 ? (
-                    <p className="mt-4 text-sm text-[#6B7280]">
+                    <p className="mt-4 text-sm text-muted-foreground">
                       Ainda não há projetos públicos vinculados.
                     </p>
                   ) : (
                     <div className="mt-4 space-y-3">
                       {data.projects.map(project => (
                         <Link key={project.id} href={`/projetos/${project.id}`}>
-                          <article className="rounded-xl border border-[#E5E7EB] p-4 transition hover:border-[#24B68E]/40">
+                          <article className="rounded-xl border border-border p-4 transition hover:border-primary/40">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <h3 className="font-900 text-[#1F2937]">
+                              <h3 className="font-900 text-foreground">
                                 {project.title}
                               </h3>
                               <StatusBadge status={project.status} />
                             </div>
-                            <p className="mt-1 text-xs font-800 text-[#24B68E]">
+                            <p className="mt-1 text-xs font-800 text-primary">
                               {project.thematicArea}
                             </p>
-                            <p className="mt-2 line-clamp-2 text-sm text-[#6B7280]">
+                            <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
                               {project.description}
                             </p>
                           </article>
@@ -169,12 +169,12 @@ export default function PesquisadorPublico() {
                 </section>
               </div>
 
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                <h2 className="text-base font-900 text-[#1F2937]">
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <h2 className="text-base font-900 text-foreground">
                   Grupos e linhas de pesquisa
                 </h2>
                 {data.groups.length === 0 ? (
-                  <p className="mt-4 text-sm text-[#6B7280]">
+                  <p className="mt-4 text-sm text-muted-foreground">
                     Nenhum grupo coordenado publicado no momento.
                   </p>
                 ) : (
@@ -182,11 +182,11 @@ export default function PesquisadorPublico() {
                     {data.groups.map(group => (
                       <div
                         key={group.id}
-                        className="rounded-xl border border-[#E5E7EB] p-4"
+                        className="rounded-xl border border-border p-4"
                       >
-                        <h3 className="font-900 text-[#1F2937]">{group.name}</h3>
+                        <h3 className="font-900 text-foreground">{group.name}</h3>
                         {group.description && (
-                          <p className="mt-1 text-sm text-[#6B7280]">
+                          <p className="mt-1 text-sm text-muted-foreground">
                             {group.description}
                           </p>
                         )}
@@ -197,7 +197,7 @@ export default function PesquisadorPublico() {
               </section>
 
               <Link href={`/projetos?orientador=${data.user.id}`}>
-                <Button className="rounded-xl bg-[#24B68E] font-900 text-white hover:bg-[#1E9A78]">
+                <Button className="rounded-xl bg-primary font-900 text-white hover:bg-primary/90">
                   Ver projetos desse pesquisador
                   <ExternalLink className="ml-2 h-4 w-4" />
                 </Button>

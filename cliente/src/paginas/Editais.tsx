@@ -281,8 +281,8 @@ export default function Editais() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
-        <section className="bg-[#111827] text-white">
+      <div className="min-h-screen bg-background">
+        <section className="bg-nexus-deep text-white">
           <div className="container py-12 lg:py-16">
             <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-8 items-end">
               <div>
@@ -310,11 +310,11 @@ export default function Editais() {
                   >
                     <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center mb-3">
                       {item === "bolsa" ? (
-                        <Award className="w-5 h-5 text-[#6EE7C5]" />
+                        <Award className="w-5 h-5 text-accent" />
                       ) : item === "evento" ? (
-                        <CalendarDays className="w-5 h-5 text-[#6EE7C5]" />
+                        <CalendarDays className="w-5 h-5 text-accent" />
                       ) : (
-                        <Users className="w-5 h-5 text-[#6EE7C5]" />
+                        <Users className="w-5 h-5 text-accent" />
                       )}
                     </div>
                     <p className="font-800 text-sm">{categoryLabels[item]}</p>
@@ -329,10 +329,10 @@ export default function Editais() {
         </section>
 
         <div className="container py-8 lg:py-10 space-y-8">
-          <section className="bg-white border border-[#E5E7EB] rounded-2xl p-4 lg:p-5">
+          <section className="bg-white border border-border rounded-2xl p-4 lg:p-5">
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_220px_220px] gap-3">
               <label className="relative block">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
                 <Input
                   value={search}
                   onChange={event => setSearch(event.target.value)}
@@ -379,14 +379,14 @@ export default function Editais() {
           <section>
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
               <div>
-                <p className="text-sm font-800 text-[#24B68E] mb-1">
+                <p className="text-sm font-800 text-primary mb-1">
                   Chamadas abertas
                 </p>
-                <h2 className="text-2xl font-900 text-[#1F2937]">
+                <h2 className="text-2xl font-900 text-foreground">
                   Oportunidades para participar
                 </h2>
               </div>
-              <p className="text-sm text-[#6B7280]">
+              <p className="text-sm text-muted-foreground">
                 {publicCallsQuery.data?.total ?? 0} oportunidade(s) encontrada(s)
               </p>
             </div>
@@ -396,17 +396,17 @@ export default function Editais() {
                 {Array.from({ length: 6 }).map((_, index) => (
                   <div
                     key={index}
-                    className="h-64 rounded-2xl bg-white border border-[#E5E7EB] skeleton"
+                    className="h-64 rounded-2xl bg-white border border-border skeleton"
                   />
                 ))}
               </div>
             ) : publicCallsQuery.isError ? (
               <div className="bg-white border border-red-100 rounded-2xl p-8 text-center">
                 <XCircle className="w-10 h-10 text-red-500 mx-auto mb-3" />
-                <h3 className="font-800 text-[#1F2937] mb-2">
+                <h3 className="font-800 text-foreground mb-2">
                   Não foi possível carregar as chamadas
                 </h3>
-                <p className="text-sm text-[#6B7280] mb-4">
+                <p className="text-sm text-muted-foreground mb-4">
                   Tente novamente para atualizar a vitrine de oportunidades.
                 </p>
                 <Button onClick={() => publicCallsQuery.refetch()}>
@@ -414,12 +414,12 @@ export default function Editais() {
                 </Button>
               </div>
             ) : publicCallsQuery.data?.data.length === 0 ? (
-              <div className="bg-white border border-[#E5E7EB] rounded-2xl p-8 text-center">
-                <FileText className="w-10 h-10 text-[#24B68E]/40 mx-auto mb-3" />
-                <h3 className="font-800 text-[#1F2937] mb-2">
+              <div className="bg-white border border-border rounded-2xl p-8 text-center">
+                <FileText className="w-10 h-10 text-primary/40 mx-auto mb-3" />
+                <h3 className="font-800 text-foreground mb-2">
                   Nenhuma chamada publicada com esses filtros
                 </h3>
-                <p className="text-sm text-[#6B7280] max-w-md mx-auto">
+                <p className="text-sm text-muted-foreground max-w-md mx-auto">
                   O professor pode publicar bolsas, eventos, editais ou vagas
                   para movimentar a entrada dos alunos no projeto.
                 </p>
@@ -438,12 +438,12 @@ export default function Editais() {
                   return (
                     <article
                       key={call.id}
-                      className="bg-white rounded-2xl border border-[#E5E7EB] p-5 flex flex-col gap-4 shadow-sm"
+                      className="bg-white rounded-2xl border border-border p-5 flex flex-col gap-4 shadow-sm"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <Badge
                           variant="outline"
-                          className="border-[#D8EFE7] bg-[#F3F9F6] text-[#1E9A78]"
+                          className="border-primary/20 bg-secondary text-primary/90"
                         >
                           {categoryLabels[call.category]}
                         </Badge>
@@ -453,37 +453,37 @@ export default function Editais() {
                       </div>
 
                       <div>
-                        <h3 className="text-lg font-900 text-[#1F2937] leading-snug mb-2">
+                        <h3 className="text-lg font-900 text-foreground leading-snug mb-2">
                           {call.title}
                         </h3>
-                        <p className="text-sm text-[#6B7280] leading-relaxed">
+                        <p className="text-sm text-muted-foreground leading-relaxed">
                           {call.summary}
                         </p>
                       </div>
 
-                      <div className="space-y-2 text-sm text-[#4B5563]">
+                      <div className="space-y-2 text-sm text-muted-foreground">
                         <p className="flex items-center gap-2">
-                          <CalendarDays className="w-4 h-4 text-[#24B68E]" />
+                          <CalendarDays className="w-4 h-4 text-primary" />
                           {formatDate(call.startsAt)} até {formatDate(call.endsAt)}
                         </p>
                         {call.thematicArea && (
                           <p className="flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-[#24B68E]" />
+                            <FileText className="w-4 h-4 text-primary" />
                             {call.thematicArea}
                           </p>
                         )}
                         <p className="flex items-center gap-2">
-                          <ShieldCheck className="w-4 h-4 text-[#24B68E]" />
+                          <ShieldCheck className="w-4 h-4 text-primary" />
                           {creator?.name ?? "Professor responsável"}
                         </p>
                       </div>
 
-                      <p className="text-sm text-[#6B7280] leading-relaxed line-clamp-3">
+                      <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">
                         {call.description}
                       </p>
 
                       {call.maxSlots && (
-                        <div className="rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] px-3 py-2 text-sm text-[#4B5563]">
+                        <div className="rounded-xl bg-background border border-border px-3 py-2 text-sm text-muted-foreground">
                           Até {call.maxSlots} vaga(s) aprovada(s)
                         </div>
                       )}
@@ -506,7 +506,7 @@ export default function Editais() {
                             Tenho interesse
                           </Button>
                         ) : applicationStatus ? (
-                          <Badge className="bg-[#111827] text-white border-[#111827]">
+                          <Badge className="bg-nexus-deep text-white border-nexus-deep">
                             <CheckCircle className="w-3.5 h-3.5" />
                             {applicationStatusLabels[applicationStatus]}
                           </Badge>
@@ -541,28 +541,28 @@ export default function Editais() {
 
           {isProfessorOrAdmin && (
             <section className="grid grid-cols-1 xl:grid-cols-[0.96fr_1.04fr] gap-6">
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 lg:p-6">
+              <div className="bg-white rounded-2xl border border-border p-5 lg:p-6">
                 <div className="flex items-start justify-between gap-4 mb-5">
                   <div>
-                    <Badge className="mb-3 bg-[#F3F9F6] text-[#24B68E] border-[#D8EFE7]">
+                    <Badge className="mb-3 bg-secondary text-primary border-primary/20">
                       <ShieldCheck className="w-3.5 h-3.5" />
                       Professor/Admin
                     </Badge>
-                    <h2 className="text-xl font-900 text-[#1F2937]">
+                    <h2 className="text-xl font-900 text-foreground">
                       Publicar chamada
                     </h2>
-                    <p className="text-sm text-[#6B7280] mt-1">
+                    <p className="text-sm text-muted-foreground mt-1">
                       Crie bolsas, eventos, editais ou vagas com período
                       definido para os alunos.
                     </p>
                   </div>
-                  <Plus className="w-5 h-5 text-[#24B68E]" />
+                  <Plus className="w-5 h-5 text-primary" />
                 </div>
 
                 <form onSubmit={handleCreateCall} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <label className="space-y-1.5">
-                      <span className="text-sm font-700 text-[#374151]">Título</span>
+                      <span className="text-sm font-700 text-muted-foreground">Título</span>
                       <Input
                         value={form.title}
                         onChange={event => updateForm("title", event.target.value)}
@@ -571,7 +571,7 @@ export default function Editais() {
                       />
                     </label>
                     <label className="space-y-1.5">
-                      <span className="text-sm font-700 text-[#374151]">Tipo</span>
+                      <span className="text-sm font-700 text-muted-foreground">Tipo</span>
                       <Select
                         value={form.category}
                         onValueChange={value =>
@@ -593,7 +593,7 @@ export default function Editais() {
                   </div>
 
                   <label className="space-y-1.5 block">
-                    <span className="text-sm font-700 text-[#374151]">
+                    <span className="text-sm font-700 text-muted-foreground">
                       Resumo para a vitrine
                     </span>
                     <Input
@@ -606,7 +606,7 @@ export default function Editais() {
                   </label>
 
                   <label className="space-y-1.5 block">
-                    <span className="text-sm font-700 text-[#374151]">
+                    <span className="text-sm font-700 text-muted-foreground">
                       Descrição e critérios
                     </span>
                     <Textarea
@@ -622,7 +622,7 @@ export default function Editais() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <label className="space-y-1.5">
-                      <span className="text-sm font-700 text-[#374151]">
+                      <span className="text-sm font-700 text-muted-foreground">
                         Início
                       </span>
                       <Input
@@ -633,7 +633,7 @@ export default function Editais() {
                       />
                     </label>
                     <label className="space-y-1.5">
-                      <span className="text-sm font-700 text-[#374151]">
+                      <span className="text-sm font-700 text-muted-foreground">
                         Encerramento
                       </span>
                       <Input
@@ -647,7 +647,7 @@ export default function Editais() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <label className="space-y-1.5">
-                      <span className="text-sm font-700 text-[#374151]">Área</span>
+                      <span className="text-sm font-700 text-muted-foreground">Área</span>
                       <Select
                         value={form.thematicArea || ALL_AREAS}
                         onValueChange={value =>
@@ -669,7 +669,7 @@ export default function Editais() {
                     </label>
 
                     <label className="space-y-1.5">
-                      <span className="text-sm font-700 text-[#374151]">
+                      <span className="text-sm font-700 text-muted-foreground">
                         Vagas aprováveis
                       </span>
                       <Input
@@ -685,7 +685,7 @@ export default function Editais() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <label className="space-y-1.5">
-                      <span className="text-sm font-700 text-[#374151]">
+                      <span className="text-sm font-700 text-muted-foreground">
                         Link externo
                       </span>
                       <Input
@@ -698,7 +698,7 @@ export default function Editais() {
                       />
                     </label>
                     <label className="space-y-1.5">
-                      <span className="text-sm font-700 text-[#374151]">
+                      <span className="text-sm font-700 text-muted-foreground">
                         E-mail de contato
                       </span>
                       <Input
@@ -742,17 +742,17 @@ export default function Editais() {
                 </form>
               </div>
 
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 lg:p-6">
+              <div className="bg-white rounded-2xl border border-border p-5 lg:p-6">
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-5">
                   <div>
-                    <Badge className="mb-3 bg-[#111827] text-white border-[#111827]">
+                    <Badge className="mb-3 bg-nexus-deep text-white border-nexus-deep">
                       <UserCheck className="w-3.5 h-3.5" />
                       Revisão
                     </Badge>
-                    <h2 className="text-xl font-900 text-[#1F2937]">
+                    <h2 className="text-xl font-900 text-foreground">
                       Inscrições recebidas
                     </h2>
-                    <p className="text-sm text-[#6B7280] mt-1">
+                    <p className="text-sm text-muted-foreground mt-1">
                       Aprove ou recuse interesses enviados pelos alunos.
                     </p>
                   </div>
@@ -781,17 +781,17 @@ export default function Editais() {
                     {Array.from({ length: 3 }).map((_, index) => (
                       <div
                         key={index}
-                        className="h-20 rounded-xl bg-[#F9FAFB] skeleton"
+                        className="h-20 rounded-xl bg-background skeleton"
                       />
                     ))}
                   </div>
                 ) : manageableCallsQuery.data?.data.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-[#D1D5DB] p-8 text-center">
-                    <Clock className="w-10 h-10 text-[#24B68E]/40 mx-auto mb-3" />
-                    <h3 className="font-800 text-[#1F2937] mb-2">
+                  <div className="rounded-2xl border border-dashed border-border p-8 text-center">
+                    <Clock className="w-10 h-10 text-primary/40 mx-auto mb-3" />
+                    <h3 className="font-800 text-foreground mb-2">
                       Nenhuma chamada criada
                     </h3>
-                    <p className="text-sm text-[#6B7280]">
+                    <p className="text-sm text-muted-foreground">
                       Publique a primeira chamada para começar a receber alunos.
                     </p>
                   </div>
@@ -801,12 +801,12 @@ export default function Editais() {
                       {manageableCallsQuery.data?.data.slice(0, 4).map(({ call }) => (
                         <div
                           key={call.id}
-                          className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4"
+                          className="rounded-xl border border-border bg-background p-4"
                         >
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
-                              <p className="font-800 text-[#1F2937]">{call.title}</p>
-                              <p className="text-xs text-[#6B7280]">
+                              <p className="font-800 text-foreground">{call.title}</p>
+                              <p className="text-xs text-muted-foreground">
                                 {categoryLabels[call.category]} · {statusLabels[call.status]}
                               </p>
                             </div>
@@ -846,22 +846,22 @@ export default function Editais() {
                       ))}
                     </div>
 
-                    <div className="border-t border-[#E5E7EB] pt-5">
+                    <div className="border-t border-border pt-5">
                       {callApplicationsQuery.isLoading ? (
                         <div className="space-y-3">
                           {Array.from({ length: 2 }).map((_, index) => (
                             <div
                               key={index}
-                              className="h-24 rounded-xl bg-[#F9FAFB] skeleton"
+                              className="h-24 rounded-xl bg-background skeleton"
                             />
                           ))}
                         </div>
                       ) : callApplicationsQuery.data?.length === 0 ? (
-                        <div className="rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] p-5 text-center">
-                          <p className="text-sm font-700 text-[#1F2937]">
+                        <div className="rounded-xl bg-background border border-border p-5 text-center">
+                          <p className="text-sm font-700 text-foreground">
                             Ainda não há inscrições nesta chamada.
                           </p>
-                          <p className="text-sm text-[#6B7280] mt-1">
+                          <p className="text-sm text-muted-foreground mt-1">
                             Quando um aluno demonstrar interesse, ele aparecerá aqui.
                           </p>
                         </div>
@@ -870,19 +870,19 @@ export default function Editais() {
                           {callApplicationsQuery.data?.map(({ application, user: applicant }) => (
                             <div
                               key={application.id}
-                              className="rounded-xl border border-[#E5E7EB] p-4"
+                              className="rounded-xl border border-border p-4"
                             >
                               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                                 <div>
-                                  <p className="font-800 text-[#1F2937]">
+                                  <p className="font-800 text-foreground">
                                     {applicant.name ?? applicant.email ?? "Aluno"}
                                   </p>
-                                  <p className="text-xs text-[#6B7280] mt-0.5">
+                                  <p className="text-xs text-muted-foreground mt-0.5">
                                     {applicationStatusLabels[application.status]} · enviada em{" "}
                                     {formatDate(application.createdAt)}
                                   </p>
                                   {application.message && (
-                                    <p className="text-sm text-[#4B5563] leading-relaxed mt-3">
+                                    <p className="text-sm text-muted-foreground leading-relaxed mt-3">
                                       {application.message}
                                     </p>
                                   )}

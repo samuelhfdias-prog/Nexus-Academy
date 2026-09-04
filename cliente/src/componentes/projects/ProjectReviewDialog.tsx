@@ -39,14 +39,17 @@ export function ProjectReviewDialog({
   const [rejectionReason, setRejectionReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const getErrorMessage = (error: unknown, fallback: string) =>
+    error instanceof Error && error.message ? error.message : fallback;
+
   const handleApprove = async () => {
     setIsSubmitting(true);
     try {
       await onApprove();
-      toast.success("Projeto aprovado com sucesso!");
+      toast.success("Projeto aprovado. O aluno será avisado sobre a decisão.");
       handleClose();
     } catch (error) {
-      toast.error("Erro ao aprovar projeto");
+      toast.error(getErrorMessage(error, "Não foi possível aprovar o projeto agora. Confira os dados e tente novamente."));
     } finally {
       setIsSubmitting(false);
     }
@@ -54,17 +57,17 @@ export function ProjectReviewDialog({
 
   const handleReject = async () => {
     if (!rejectionReason.trim()) {
-      toast.error("Forneça um motivo para a rejeição");
+      toast.error("Informe o motivo da rejeição para orientar a próxima revisão do aluno.");
       return;
     }
 
     setIsSubmitting(true);
     try {
       await onReject(rejectionReason);
-      toast.success("Projeto rejeitado");
+      toast.success("Projeto rejeitado. O aluno receberá sua orientação para ajustar a proposta.");
       handleClose();
     } catch (error) {
-      toast.error("Erro ao rejeitar projeto");
+      toast.error(getErrorMessage(error, "Não foi possível rejeitar o projeto agora. Confira o motivo informado e tente novamente."));
     } finally {
       setIsSubmitting(false);
     }
@@ -143,7 +146,7 @@ export function ProjectReviewDialog({
                 className="bg-green-500 hover:bg-green-600 text-white"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Processando..." : "Confirmar Aprovação"}
+                {isSubmitting ? "Processando..." : "Confirmar aprovação"}
               </Button>
             </DialogFooter>
           </div>
@@ -189,7 +192,7 @@ export function ProjectReviewDialog({
                 className="bg-red-500 hover:bg-red-600 text-white"
                 disabled={isSubmitting || rejectionReason.trim().length < 5}
               >
-                {isSubmitting ? "Processando..." : "Confirmar Rejeição"}
+                {isSubmitting ? "Processando..." : "Confirmar rejeição"}
               </Button>
             </DialogFooter>
           </div>

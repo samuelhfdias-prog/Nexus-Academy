@@ -12,7 +12,7 @@ import { Logo } from "@cliente/componentes/Logo";
 
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -99,7 +99,7 @@ function PasswordStrengthIndicator({ password, score, label, errors }: PasswordS
             <div
               key={i}
               className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
-                i < score ? barColor : "bg-[#E5E7EB]"
+                i < score ? barColor : "bg-border"
               }`}
             />
           ))}
@@ -148,15 +148,15 @@ export default function Register() {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
     defaultValues: { role: "aluno" },
   });
 
-  const passwordValue = watch("password") ?? "";
-  const selectedRole = watch("role");
+  const passwordValue = useWatch({ control, name: "password" }) ?? "";
+  const selectedRole = useWatch({ control, name: "role" });
 
   // Verificar força da senha em tempo real via API do servidor
   const checkStrengthMutation = trpc.auth.checkPasswordStrength.useMutation({
@@ -168,6 +168,7 @@ export default function Register() {
       });
     },
   });
+  const checkPasswordStrength = checkStrengthMutation.mutate;
 
   // Debounce da verificação de força de senha
   useEffect(() => {
@@ -176,10 +177,10 @@ export default function Register() {
       return;
     }
     const timer = setTimeout(() => {
-      checkStrengthMutation.mutate({ password: passwordValue });
+      checkPasswordStrength({ password: passwordValue });
     }, 300);
     return () => clearTimeout(timer);
-  }, [passwordValue]);
+  }, [checkPasswordStrength, passwordValue]);
 
   const registerMutation = trpc.auth.register.useMutation({
     onSuccess: async () => {
@@ -207,29 +208,29 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F3F9F6] to-[#E8F5F0] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-secondary to-secondary/70 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2.5 group">
-            <div className="w-12 h-12 rounded-2xl bg-[#24B68E] flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+            <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
               <Logo className="w-6 h-6 text-white" />
             </div>
-            <span className="font-black text-2xl text-[#1F2937]">
-              Nexus<span className="text-[#6B7280]">_</span>
-              <span className="text-[#24B68E]">Academic</span>
+            <span className="font-black text-2xl text-foreground">
+              Nexus<span className="text-muted-foreground">_</span>
+              <span className="text-primary">Academic</span>
             </span>
           </Link>
-          <p className="mt-3 text-[#6B7280] text-sm">
+          <p className="mt-3 text-muted-foreground text-sm">
             FATEC Pompéia · Plataforma de PD&I
           </p>
         </div>
 
         {/* Card de Registro */}
-        <div className="bg-white rounded-2xl shadow-xl border border-[#E5E7EB] p-8">
+        <div className="bg-white rounded-2xl shadow-xl border border-border p-8">
           <div className="mb-6">
-            <h1 className="text-2xl font-800 text-[#1F2937]">Criar nova conta</h1>
-            <p className="text-[#6B7280] text-sm mt-1">
+            <h1 className="text-2xl font-800 text-foreground">Criar nova conta</h1>
+            <p className="text-muted-foreground text-sm mt-1">
               Junte-se à comunidade acadêmica do Nexus
             </p>
           </div>
@@ -245,21 +246,21 @@ export default function Register() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
             {/* Campo Nome */}
             <div>
-              <label htmlFor="name" className="block text-sm font-600 text-[#374151] mb-1.5">
+              <label htmlFor="name" className="block text-sm font-600 text-muted-foreground mb-1.5">
                 Nome completo
               </label>
               <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
                 <input
                   id="name"
                   type="text"
                   autoComplete="name"
                   placeholder="Seu nome completo"
                   {...register("name")}
-                  className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-[#24B68E]/30 ${
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-primary/30 ${
                     errors.name
                       ? "border-red-300 bg-red-50 focus:border-red-400"
-                      : "border-[#D1D5DB] bg-white focus:border-[#24B68E]"
+                      : "border-border bg-white focus:border-primary"
                   }`}
                 />
               </div>
@@ -273,21 +274,21 @@ export default function Register() {
 
             {/* Campo Email */}
             <div>
-              <label htmlFor="email" className="block text-sm font-600 text-[#374151] mb-1.5">
+              <label htmlFor="email" className="block text-sm font-600 text-muted-foreground mb-1.5">
                 Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
                 <input
                   id="email"
                   type="email"
                   autoComplete="email"
                   placeholder="seu.email@fatec.sp.gov.br"
                   {...register("email")}
-                  className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-[#24B68E]/30 ${
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-primary/30 ${
                     errors.email
                       ? "border-red-300 bg-red-50 focus:border-red-400"
-                      : "border-[#D1D5DB] bg-white focus:border-[#24B68E]"
+                      : "border-border bg-white focus:border-primary"
                   }`}
                 />
               </div>
@@ -301,18 +302,18 @@ export default function Register() {
 
             {/* Campo Data de Nascimento */}
             <div>
-              <label htmlFor="birthDate" className="block text-sm font-600 text-[#374151] mb-1.5">
-                Data de nascimento <span className="text-[#9CA3AF] font-400">(opcional)</span>
+              <label htmlFor="birthDate" className="block text-sm font-600 text-muted-foreground mb-1.5">
+                Data de nascimento <span className="text-muted-foreground/70 font-400">(opcional)</span>
               </label>
               <div className="relative">
-                <CalendarDays className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF] pointer-events-none" />
+                <CalendarDays className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70 pointer-events-none" />
                 <input
                   id="birthDate"
                   type="date"
                   max={new Date().toISOString().split("T")[0]}
                   min="1920-01-01"
                   {...register("birthDate")}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#D1D5DB] bg-white text-sm text-[#1F2937] transition-colors outline-none focus:ring-2 focus:ring-[#24B68E]/30 focus:border-[#24B68E] [color-scheme:light]"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-border bg-white text-sm text-foreground transition-colors outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary [color-scheme:light]"
                 />
               </div>
               {errors.birthDate && (
@@ -325,7 +326,7 @@ export default function Register() {
 
             {/* Seleção de Papel */}
             <div>
-              <label className="block text-sm font-600 text-[#374151] mb-2">
+              <label className="block text-sm font-600 text-muted-foreground mb-2">
                 Perfil na instituição
               </label>
               <div className="grid grid-cols-2 gap-3">
@@ -337,8 +338,8 @@ export default function Register() {
                     key={value}
                     className={`relative flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
                       selectedRole === value
-                        ? "border-[#24B68E] bg-[#F3F9F6]"
-                        : "border-[#E5E7EB] hover:border-[#24B68E]/40"
+                        ? "border-primary bg-secondary"
+                        : "border-border hover:border-primary/40"
                     }`}
                   >
                     <input
@@ -347,11 +348,11 @@ export default function Register() {
                       {...register("role")}
                       className="sr-only"
                     />
-                    <Icon className={`w-5 h-5 ${selectedRole === value ? "text-[#24B68E]" : "text-[#9CA3AF]"}`} />
-                    <span className={`text-sm font-700 ${selectedRole === value ? "text-[#24B68E]" : "text-[#374151]"}`}>
+                    <Icon className={`w-5 h-5 ${selectedRole === value ? "text-primary" : "text-muted-foreground/70"}`} />
+                    <span className={`text-sm font-700 ${selectedRole === value ? "text-primary" : "text-muted-foreground"}`}>
                       {label}
                     </span>
-                    <span className="text-xs text-[#9CA3AF] text-center">{desc}</span>
+                    <span className="text-xs text-muted-foreground/70 text-center">{desc}</span>
                   </label>
                 ))}
               </div>
@@ -359,27 +360,27 @@ export default function Register() {
 
             {/* Campo Senha com Indicador de Força */}
             <div>
-              <label htmlFor="password" className="block text-sm font-600 text-[#374151] mb-1.5">
+              <label htmlFor="password" className="block text-sm font-600 text-muted-foreground mb-1.5">
                 Senha
               </label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
                   placeholder="Mínimo 8 caracteres"
                   {...register("password")}
-                  className={`w-full pl-10 pr-12 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-[#24B68E]/30 ${
+                  className={`w-full pl-10 pr-12 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-primary/30 ${
                     errors.password
                       ? "border-red-300 bg-red-50 focus:border-red-400"
-                      : "border-[#D1D5DB] bg-white focus:border-[#24B68E]"
+                      : "border-border bg-white focus:border-primary"
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#6B7280] transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-muted-foreground transition-colors"
                   aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -404,9 +405,9 @@ export default function Register() {
 
               {/* Requisitos de senha */}
               {!passwordValue && (
-                <div className="mt-2 p-3 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB]">
-                  <p className="text-xs font-600 text-[#6B7280] mb-1.5">Requisitos de segurança:</p>
-                  <ul className="space-y-1 text-xs text-[#9CA3AF]">
+                <div className="mt-2 p-3 rounded-lg bg-background border border-border">
+                  <p className="text-xs font-600 text-muted-foreground mb-1.5">Requisitos de segurança:</p>
+                  <ul className="space-y-1 text-xs text-muted-foreground/70">
                     {[
                       "Mínimo 8 caracteres",
                       "Pelo menos 1 letra maiúscula (A-Z)",
@@ -415,7 +416,7 @@ export default function Register() {
                       "Pelo menos 1 caractere especial (!@#$...)",
                     ].map((req) => (
                       <li key={req} className="flex items-center gap-1.5">
-                        <div className="w-1.5 h-1.5 rounded-full bg-[#D1D5DB]" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-border" />
                         {req}
                       </li>
                     ))}
@@ -426,27 +427,27 @@ export default function Register() {
 
             {/* Campo Confirmar Senha */}
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-600 text-[#374151] mb-1.5">
+              <label htmlFor="confirmPassword" className="block text-sm font-600 text-muted-foreground mb-1.5">
                 Confirmar senha
               </label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
                 <input
                   id="confirmPassword"
                   type={showConfirm ? "text" : "password"}
                   autoComplete="new-password"
                   placeholder="Repita a senha"
                   {...register("confirmPassword")}
-                  className={`w-full pl-10 pr-12 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-[#24B68E]/30 ${
+                  className={`w-full pl-10 pr-12 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-primary/30 ${
                     errors.confirmPassword
                       ? "border-red-300 bg-red-50 focus:border-red-400"
-                      : "border-[#D1D5DB] bg-white focus:border-[#24B68E]"
+                      : "border-border bg-white focus:border-primary"
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#6B7280] transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-muted-foreground transition-colors"
                   aria-label={showConfirm ? "Ocultar senha" : "Mostrar senha"}
                 >
                   {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -464,7 +465,7 @@ export default function Register() {
             <button
               type="submit"
               disabled={isSubmitting || registerMutation.isPending}
-              className="w-full py-3 px-6 rounded-xl bg-[#24B68E] text-white font-700 text-sm transition-all duration-200 hover:bg-[#1E9A78] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+              className="w-full py-3 px-6 rounded-xl bg-primary text-white font-700 text-sm transition-all duration-200 hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
             >
               {registerMutation.isPending ? (
                 <span className="flex items-center justify-center gap-2">
@@ -483,24 +484,24 @@ export default function Register() {
           {/* Divisor */}
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#E5E7EB]" />
+              <div className="w-full border-t border-border" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-3 text-[#9CA3AF]">Já tem uma conta?</span>
+              <span className="bg-white px-3 text-muted-foreground/70">Já tem uma conta?</span>
             </div>
           </div>
 
           {/* Link para Login */}
           <Link
             href="/login"
-            className="w-full flex items-center justify-center py-3 px-6 rounded-xl border-2 border-[#24B68E] text-[#24B68E] font-700 text-sm transition-all duration-200 hover:bg-[#F3F9F6] active:scale-[0.98]"
+            className="w-full flex items-center justify-center py-3 px-6 rounded-xl border-2 border-primary text-primary font-700 text-sm transition-all duration-200 hover:bg-secondary active:scale-[0.98]"
           >
             Entrar na conta existente
           </Link>
         </div>
 
         {/* Nota de segurança */}
-        <p className="text-center text-xs text-[#9CA3AF] mt-6">
+        <p className="text-center text-xs text-muted-foreground/70 mt-6">
           <ShieldCheck className="w-3 h-3 inline mr-1" />
           Senhas protegidas com bcrypt · Dados seguros
         </p>

@@ -66,7 +66,7 @@ describe("rotas protegidas", () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe("/login");
     });
-    expect(screen.getByText("Login")).toBeInTheDocument();
+    expect(await screen.findByText("Login")).toBeInTheDocument();
     expect(screen.queryByText("Formulário de projeto")).not.toBeInTheDocument();
   });
 });

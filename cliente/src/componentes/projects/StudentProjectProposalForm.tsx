@@ -49,7 +49,7 @@ export function StudentProjectProposalForm({
       onSuccess?.();
     },
     onError: (err) => {
-      toast.error(err.message || "Erro ao criar proposta");
+      toast.error(err.message || "Não foi possível criar a proposta agora. Revise os campos e tente novamente.");
     },
   });
 
@@ -77,15 +77,15 @@ export function StudentProjectProposalForm({
   const handleSubmit = async () => {
     // Validations
     if (!title.trim() || title.length < 3) {
-      toast.error("Título deve ter no mínimo 3 caracteres");
+      toast.error("Escreva um título com pelo menos 3 caracteres para identificar sua proposta.");
       return;
     }
     if (!description.trim() || description.length < 10) {
-      toast.error("Descrição deve ter no mínimo 10 caracteres");
+      toast.error("Descreva sua ideia com pelo menos 10 caracteres para o professor entender o objetivo.");
       return;
     }
     if (!thematicArea) {
-      toast.error("Selecione uma área temática");
+      toast.error("Escolha uma área temática para direcionar a proposta ao professor certo.");
       return;
     }
 
@@ -114,7 +114,7 @@ export function StudentProjectProposalForm({
             Proponha um novo projeto e um professor poderá aprová-lo para a plataforma.
           </p>
           <Button
-            onClick={() => navigate("/meus-projetos/propor")}
+            onClick={() => navigate("/minhas-propostas")}
             className="bg-blue-500 hover:bg-blue-600 text-white"
           >
             <Plus className="w-4 h-4 mr-2" />
@@ -201,7 +201,7 @@ export function StudentProjectProposalForm({
               placeholder="Adicione uma tag e pressione + ou Enter"
               value={tagInput}
               onChange={(e) => setTagInput(e.target.value)}
-              onKeyPress={(e) => {
+              onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
                   handleAddTag();
@@ -272,7 +272,7 @@ export function StudentProjectProposalForm({
             ) : (
               <>
                 <Send className="w-4 h-4 mr-2" />
-                Criar Proposta
+                Criar proposta
               </>
             )}
           </Button>

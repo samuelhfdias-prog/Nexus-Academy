@@ -28,26 +28,26 @@ export default function RedefinirSenha() {
 
   return (
     <AppLayout>
-      <main className="min-h-screen bg-[#F9FAFB] pt-28 pb-16">
+      <main className="min-h-screen bg-background pt-28 pb-16">
         <div className="container max-w-lg">
-          <section className="rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-sm sm:p-8">
-            <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F3F9F6] text-[#24B68E]">
+          <section className="rounded-2xl border border-border bg-white p-6 shadow-sm sm:p-8">
+            <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
               {done ? <CheckCircle2 className="h-6 w-6" /> : <KeyRound className="h-6 w-6" />}
             </div>
-            <h1 className="text-2xl font-800 text-[#1F2937]">
+            <h1 className="text-2xl font-800 text-foreground">
               Nova senha
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Defina uma senha forte para voltar a acessar sua conta no Nexus.
             </p>
 
             {done ? (
               <div className="mt-6 space-y-4">
-                <p className="rounded-xl border border-[#24B68E]/20 bg-[#F3F9F6] p-4 text-sm font-700 text-[#1F2937]">
+                <p className="rounded-xl border border-primary/20 bg-secondary p-4 text-sm font-700 text-foreground">
                   Sua senha foi atualizada. Você já pode iniciar sessão.
                 </p>
                 <Link href="/login">
-                  <Button className="w-full rounded-xl bg-[#24B68E] font-800 text-white hover:bg-[#1E9A78]">
+                  <Button className="w-full rounded-xl bg-primary font-800 text-white hover:bg-primary/90">
                     Ir para o login
                   </Button>
                 </Link>
@@ -85,7 +85,7 @@ export default function RedefinirSenha() {
                 <Button
                   type="submit"
                   disabled={mutation.isPending}
-                  className="w-full rounded-xl bg-[#24B68E] font-800 text-white hover:bg-[#1E9A78]"
+                  className="w-full rounded-xl bg-primary font-800 text-white hover:bg-primary/90"
                 >
                   {mutation.isPending ? "Atualizando..." : "Redefinir senha"}
                 </Button>

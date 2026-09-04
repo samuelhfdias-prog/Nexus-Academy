@@ -14,8 +14,24 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell, Legend
 } from "recharts";
+import { useEffect, useState, type ElementType } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@cliente/componentes/ui/dialog";
+import { Button } from "@cliente/componentes/ui/button";
 
-const COLORS = ["#24B68E", "#38C69F", "#1E9A78", "#6EE7C5", "#0F8A6A", "#A7F3D0"];
+const COLORS = [
+  "var(--color-chart-1)",
+  "var(--color-chart-2)",
+  "var(--color-chart-3)",
+  "var(--color-chart-4)",
+  "var(--color-chart-5)",
+  "var(--success)",
+];
 
 const STUDENT_OPPORTUNITIES = [
   {
@@ -47,9 +63,9 @@ const PROFESSOR_FLOW = [
 ];
 
 function StatCard({
-  icon: Icon, label, value, sub, color = "#24B68E", bgColor = "#F3F9F6"
+  icon: Icon, label, value, sub, color = "var(--primary)", bgColor = "var(--secondary)"
 }: {
-  icon: React.ElementType;
+  icon: ElementType;
   label: string;
   value: number | string;
   sub?: string;
@@ -57,21 +73,74 @@ function StatCard({
   bgColor?: string;
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 flex items-center gap-4 card-hover">
+    <div className="bg-white rounded-2xl border border-border p-5 flex items-center gap-4 card-hover">
       <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: bgColor }}>
         <Icon className="w-6 h-6" style={{ color }} />
       </div>
       <div>
-        <p className="text-2xl font-800 text-[#1F2937]">{value}</p>
-        <p className="text-sm font-600 text-[#4B5563]">{label}</p>
-        {sub && <p className="text-xs text-[#9CA3AF] mt-0.5">{sub}</p>}
+        <p className="text-2xl font-800 text-foreground">{value}</p>
+        <p className="text-sm font-600 text-muted-foreground">{label}</p>
+        {sub && <p className="text-xs text-muted-foreground/70 mt-0.5">{sub}</p>}
       </div>
     </div>
   );
 }
 
+const ONBOARDING_BY_ROLE = {
+  aluno: {
+    title: "Comece encontrando uma oportunidade",
+    description: "O Nexus Academic mostra bolsas, eventos, equipes abertas e projetos compatíveis com suas competências.",
+    steps: [
+      "Atualize suas competências no perfil.",
+      "Veja chamadas abertas em Editais.",
+      "Envie uma proposta ou solicite entrada em um projeto.",
+    ],
+  },
+  professor: {
+    title: "Organize o ciclo do projeto",
+    description: "Sua área concentra revisão de propostas, equipe, cronograma, tarefas, anexos, relatórios e indicadores.",
+    steps: [
+      "Revise propostas pendentes.",
+      "Cadastre chamadas para atrair alunos.",
+      "Acompanhe entregas e relatórios no projeto.",
+    ],
+  },
+  admin: {
+    title: "Acompanhe a visão institucional",
+    description: "O painel administrativo ajuda a validar usuários, auditar projetos e observar gargalos do fluxo acadêmico.",
+    steps: [
+      "Revise perfis e papéis de usuários.",
+      "Acompanhe solicitações pendentes.",
+      "Use os indicadores para apresentar evolução ao professor responsável.",
+    ],
+  },
+} as const;
+
+function DashboardLoadingState() {
+  return (
+    <AppLayout>
+      <div className="min-h-screen bg-background px-4 pt-28">
+        <div className="container space-y-5" role="status" aria-live="polite">
+          <div className="h-28 animate-pulse rounded-2xl bg-primary/20" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((item) => (
+              <div key={item} className="h-28 animate-pulse rounded-2xl border border-border bg-card" />
+            ))}
+          </div>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="h-64 animate-pulse rounded-2xl border border-border bg-card" />
+            <div className="h-64 animate-pulse rounded-2xl border border-border bg-card" />
+          </div>
+          <span className="sr-only">Carregando seu painel.</span>
+        </div>
+      </div>
+    </AppLayout>
+  );
+}
+
 export default function Dashboard() {
   const { user, isAuthenticated, loading } = useAuth();
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const { data: stats, isLoading } = trpc.dashboard.stats.useQuery(undefined, {
     enabled: isAuthenticated,
   });
@@ -87,27 +156,37 @@ export default function Dashboard() {
     enabled: isAuthenticated && (user?.role === "professor" || user?.role === "admin"),
   });
 
+  useEffect(() => {
+    if (!user?.role) return;
+
+    const storageKey = `nexus-onboarding-${user.role}`;
+    if (window.localStorage.getItem(storageKey) !== "visto") {
+      setShowOnboarding(true);
+    }
+  }, [user?.role]);
+
+  const closeOnboarding = () => {
+    if (user?.role) {
+      window.localStorage.setItem(`nexus-onboarding-${user.role}`, "visto");
+    }
+    setShowOnboarding(false);
+  };
+
   if (loading) {
-    return (
-      <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
-          <div className="w-8 h-8 border-3 border-[#24B68E] border-t-transparent rounded-full animate-spin" />
-        </div>
-      </AppLayout>
-    );
+    return <DashboardLoadingState />;
   }
 
   if (!isAuthenticated) {
     return (
       <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
+        <div className="min-h-screen bg-background flex items-center justify-center">
           <div className="text-center max-w-md">
-            <div className="w-20 h-20 rounded-2xl bg-[#F3F9F6] flex items-center justify-center mx-auto mb-4">
-              <BarChart2 className="w-10 h-10 text-[#24B68E]/40" />
+            <div className="w-20 h-20 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-4">
+              <BarChart2 className="w-10 h-10 text-primary/40" />
             </div>
-            <h2 className="text-xl font-700 text-[#1F2937] mb-2">Acesso Restrito</h2>
-            <p className="text-[#6B7280] text-sm mb-6">Faça login para aceder ao dashboard analítico.</p>
-            <a href={getLoginUrl()} className="inline-flex items-center gap-2 px-6 py-3 bg-[#24B68E] text-white rounded-full font-700 text-sm hover:bg-[#1E9A78] transition-colors">
+            <h2 className="text-xl font-700 text-foreground mb-2">Acesso restrito</h2>
+            <p className="text-muted-foreground text-sm mb-6">Faça login para acessar ao dashboard analítico.</p>
+            <a href={getLoginUrl()} className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-full font-700 text-sm hover:bg-primary/90 transition-colors">
               Entrar na Plataforma <ArrowRight className="w-4 h-4" />
             </a>
           </div>
@@ -119,6 +198,7 @@ export default function Dashboard() {
   const isAluno = user?.role === "aluno";
   const isProfessorOrAdmin = user?.role === "professor" || user?.role === "admin";
   const canCreate = isProfessorOrAdmin;
+  const onboarding = user?.role ? ONBOARDING_BY_ROLE[user.role] : undefined;
 
   const pendingCount = pendingProposals?.length ?? 0;
   const myDraftCount = myProposals?.filter((p) => p.project.status === "rascunho").length ?? 0;
@@ -126,9 +206,9 @@ export default function Dashboard() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-background">
         {/* Header */}
-        <div style={{ backgroundColor: "#24B68E" }} className="pt-8 pb-20 relative overflow-hidden">
+        <div className="bg-primary pt-8 pb-20 relative overflow-hidden">
           <div className="container relative z-10">
                     <div className="flex items-center justify-between">
               <div>
@@ -141,17 +221,17 @@ export default function Dashboard() {
               <div className="flex gap-2">
                 {canCreate && (
                   <Link href="/projetos/novo">
-                    <button className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-[#24B68E] rounded-full font-700 text-sm shadow-md hover:bg-[#F9FAFB] transition-all active:scale-[0.97]">
+                    <button className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-primary rounded-full font-700 text-sm shadow-md hover:bg-background transition-all active:scale-[0.97]">
                       <Plus className="w-4 h-4" /> Novo Projeto
                     </button>
                   </Link>
                 )}
                 {isAluno && (
                   <Link href="/minhas-propostas">
-                    <button className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-[#24B68E] rounded-full font-700 text-sm shadow-md hover:bg-[#F9FAFB] transition-all active:scale-[0.97]">
+                    <button className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-primary rounded-full font-700 text-sm shadow-md hover:bg-background transition-all active:scale-[0.97]">
                       <FileEdit className="w-4 h-4" /> Minhas Propostas
                       {(myDraftCount + myPendingCount) > 0 && (
-                        <span className="ml-1 bg-[#24B68E] text-white text-xs rounded-full px-1.5 py-0.5">
+                        <span className="ml-1 bg-primary text-white text-xs rounded-full px-1.5 py-0.5">
                           {myDraftCount + myPendingCount}
                         </span>
                       )}
@@ -162,8 +242,8 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="absolute bottom-0 left-0 w-full">
-            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10">
-              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#F9FAFB" />
+            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10 text-background">
+              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="currentColor" />
             </svg>
           </div>
         </div>
@@ -173,31 +253,31 @@ export default function Dashboard() {
           {isAluno && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Link href="/minhas-propostas">
-                <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 flex items-center gap-4 card-hover cursor-pointer hover:border-[#24B68E]/40 transition-all">
-                  <div className="w-12 h-12 rounded-xl bg-[#F3F9F6] flex items-center justify-center shrink-0">
-                    <FileEdit className="w-6 h-6 text-[#24B68E]" />
+                <div className="bg-white rounded-2xl border border-border p-5 flex items-center gap-4 card-hover cursor-pointer hover:border-primary/40 transition-all">
+                  <div className="w-12 h-12 rounded-xl bg-secondary flex items-center justify-center shrink-0">
+                    <FileEdit className="w-6 h-6 text-primary" />
                   </div>
                   <div className="flex-1">
-                    <p className="font-700 text-[#1F2937]">Minhas Propostas</p>
-                    <p className="text-sm text-[#6B7280]">
+                    <p className="font-700 text-foreground">Minhas Propostas</p>
+                    <p className="text-sm text-muted-foreground">
                       {myDraftCount > 0 ? `${myDraftCount} rascunho(s) para enviar` :
                        myPendingCount > 0 ? `${myPendingCount} aguardando revisão` :
                        "Proponha um novo projeto"}
                     </p>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#9CA3AF]" />
+                  <ArrowRight className="w-4 h-4 text-muted-foreground/70" />
                 </div>
               </Link>
               <Link href="/projetos">
-                <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 flex items-center gap-4 card-hover cursor-pointer hover:border-[#24B68E]/40 transition-all">
-                  <div className="w-12 h-12 rounded-xl bg-[#EEF2FF] flex items-center justify-center shrink-0">
+                <div className="bg-white rounded-2xl border border-border p-5 flex items-center gap-4 card-hover cursor-pointer hover:border-primary/40 transition-all">
+                  <div className="w-12 h-12 rounded-xl bg-info/10 flex items-center justify-center shrink-0">
                     <GraduationCap className="w-6 h-6 text-indigo-500" />
                   </div>
                   <div className="flex-1">
-                    <p className="font-700 text-[#1F2937]">Explorar Projetos</p>
-                    <p className="text-sm text-[#6B7280]">Encontre projetos para participar</p>
+                    <p className="font-700 text-foreground">Explorar Projetos</p>
+                    <p className="text-sm text-muted-foreground">Encontre projetos para participar</p>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#9CA3AF]" />
+                  <ArrowRight className="w-4 h-4 text-muted-foreground/70" />
                 </div>
               </Link>
             </div>
@@ -205,10 +285,10 @@ export default function Dashboard() {
 
           {isAluno && (
             <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-5">
-              <div className="bg-[#111827] rounded-2xl border border-[#111827] p-6 text-white">
+              <div className="bg-nexus-deep rounded-2xl border border-nexus-deep p-6 text-white">
                 <div className="flex items-start justify-between gap-4 mb-5">
                   <div>
-                    <p className="text-xs font-800 uppercase tracking-wide text-[#6EE7C5] mb-2">
+                    <p className="text-xs font-800 uppercase tracking-wide text-accent mb-2">
                       Chamariz do projeto
                     </p>
                     <h2 className="text-xl font-800 mb-2">Oportunidades para você entrar em pesquisa</h2>
@@ -218,7 +298,7 @@ export default function Dashboard() {
                     </p>
                   </div>
                   <div className="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                    <Sparkles className="w-5 h-5 text-[#6EE7C5]" />
+                    <Sparkles className="w-5 h-5 text-accent" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -228,7 +308,7 @@ export default function Dashboard() {
                       href={item.href}
                       className="group bg-white/10 rounded-xl border border-white/10 p-4 transition-all hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                     >
-                      <item.icon className="w-5 h-5 text-[#6EE7C5] mb-3" />
+                      <item.icon className="w-5 h-5 text-accent mb-3" />
                       <p className="font-800 text-sm mb-1 flex items-center gap-1">
                         {item.title}
                         <ArrowRight className="w-3.5 h-3.5 opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
@@ -239,11 +319,11 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
-                <p className="text-xs font-800 uppercase tracking-wide text-[#24B68E] mb-2">
+              <div className="bg-white rounded-2xl border border-border p-6">
+                <p className="text-xs font-800 uppercase tracking-wide text-primary mb-2">
                   Próximos passos
                 </p>
-                <h3 className="font-800 text-[#1F2937] text-lg mb-4">
+                <h3 className="font-800 text-foreground text-lg mb-4">
                   Prepare seu perfil para ser encontrado
                 </h3>
                 <div className="space-y-3">
@@ -253,10 +333,10 @@ export default function Dashboard() {
                     "Transforme uma ideia em proposta para avaliação do professor.",
                   ].map((item) => (
                     <div key={item} className="flex items-start gap-3">
-                      <div className="w-6 h-6 rounded-lg bg-[#F3F9F6] flex items-center justify-center shrink-0">
-                        <CheckCircle className="w-3.5 h-3.5 text-[#24B68E]" />
+                      <div className="w-6 h-6 rounded-lg bg-secondary flex items-center justify-center shrink-0">
+                        <CheckCircle className="w-3.5 h-3.5 text-primary" />
                       </div>
-                      <p className="text-sm text-[#4B5563] leading-relaxed">{item}</p>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{item}</p>
                     </div>
                   ))}
                 </div>
@@ -283,46 +363,46 @@ export default function Dashboard() {
 
           {isProfessorOrAdmin && pendingCount === 0 && (
             <Link href="/aprovacoes">
-              <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 flex items-center gap-4 cursor-pointer hover:border-[#24B68E]/40 transition-all">
-                <div className="w-12 h-12 rounded-xl bg-[#F3F9F6] flex items-center justify-center shrink-0">
-                  <CheckCircle className="w-6 h-6 text-[#24B68E]" />
+              <div className="bg-white border border-border rounded-2xl p-5 flex items-center gap-4 cursor-pointer hover:border-primary/40 transition-all">
+                <div className="w-12 h-12 rounded-xl bg-secondary flex items-center justify-center shrink-0">
+                  <CheckCircle className="w-6 h-6 text-primary" />
                 </div>
                 <div className="flex-1">
-                  <p className="font-700 text-[#1F2937]">Revisão de Propostas</p>
-                  <p className="text-sm text-[#6B7280]">Nenhuma proposta pendente no momento</p>
+                  <p className="font-700 text-foreground">Revisão de Propostas</p>
+                  <p className="text-sm text-muted-foreground">Nenhuma proposta pendente no momento</p>
                 </div>
-                <ArrowRight className="w-4 h-4 text-[#9CA3AF]" />
+                <ArrowRight className="w-4 h-4 text-muted-foreground/70" />
               </div>
             </Link>
           )}
 
           {isProfessorOrAdmin && (
-            <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
+            <div className="bg-white rounded-2xl border border-border p-6">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
                 <div className="max-w-2xl">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F3F9F6] text-[#24B68E] text-xs font-800 mb-3">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary text-primary text-xs font-800 mb-3">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     Painel do professor
                   </div>
-                  <h2 className="text-xl font-800 text-[#1F2937] mb-2">
+                  <h2 className="text-xl font-800 text-foreground mb-2">
                     Gestão administrativa separada da experiência do aluno
                   </h2>
-                  <p className="text-sm text-[#6B7280] leading-relaxed">
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     O fluxo do LMPP aparece aqui como apoio à orientação: cadastro, plano,
                     equipe, cronograma, diário, entregas, relatórios e indicadores.
                   </p>
                 </div>
                 <Link href="/aprovacoes">
-                  <button className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#24B68E] text-white rounded-full font-700 text-sm hover:bg-[#1E9A78] transition-colors">
+                  <button className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-white rounded-full font-700 text-sm hover:bg-primary/90 transition-colors">
                     Revisar fila <ArrowRight className="w-4 h-4" />
                   </button>
                 </Link>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-5">
                 {PROFESSOR_FLOW.map((item) => (
-                  <div key={item.label} className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4">
-                    <item.icon className="w-5 h-5 text-[#24B68E] mb-3" />
-                    <p className="text-sm font-700 text-[#1F2937] leading-snug">{item.label}</p>
+                  <div key={item.label} className="rounded-xl border border-border bg-background p-4">
+                    <item.icon className="w-5 h-5 text-primary mb-3" />
+                    <p className="text-sm font-700 text-foreground leading-snug">{item.label}</p>
                   </div>
                 ))}
               </div>
@@ -332,15 +412,15 @@ export default function Dashboard() {
           {isLoading ? (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="bg-white rounded-2xl border border-[#E5E7EB] p-5 h-24 skeleton" />
+                <div key={i} className="bg-white rounded-2xl border border-border p-5 h-24 skeleton" />
               ))}
             </div>
           ) : stats ? (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <StatCard icon={Logo} label="Total de Projetos" value={stats.totalProjects} sub="na plataforma" />
-              <StatCard icon={PlayCircle} label="Projetos Ativos" value={stats.activeProjects} sub="em andamento" color="#10B981" bgColor="#ECFDF5" />
-              <StatCard icon={Users} label="Membros" value={stats.totalMembers} sub="usuários registrados" color="#6366F1" bgColor="#EEF2FF" />
-              <StatCard icon={Zap} label="Competências" value={stats.totalSkills} sub="habilidades cadastradas" color="#F59E0B" bgColor="#FFFBEB" />
+              <StatCard icon={PlayCircle} label="Projetos Ativos" value={stats.activeProjects} sub="em andamento" color="var(--success)" bgColor="color-mix(in oklch, var(--success) 12%, transparent)" />
+              <StatCard icon={Users} label="Membros" value={stats.totalMembers} sub="usuários registrados" color="var(--info)" bgColor="color-mix(in oklch, var(--info) 12%, transparent)" />
+              <StatCard icon={Zap} label="Competências" value={stats.totalSkills} sub="habilidades cadastradas" color="var(--warning)" bgColor="color-mix(in oklch, var(--warning) 14%, transparent)" />
             </div>
           ) : null}
 
@@ -348,31 +428,31 @@ export default function Dashboard() {
           {stats && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* By Area */}
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
-                <h3 className="font-700 text-[#1F2937] text-base mb-5">Projetos por Área Temática</h3>
+              <div className="bg-white rounded-2xl border border-border p-6">
+                <h3 className="font-700 text-foreground text-base mb-5">Projetos por Área Temática</h3>
                 {stats.byArea.length > 0 ? (
                   <ResponsiveContainer width="100%" height={220}>
                     <BarChart data={stats.byArea} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
-                      <XAxis dataKey="area" tick={{ fontSize: 10, fill: "#6B7280" }} tickLine={false} axisLine={false} />
-                      <YAxis tick={{ fontSize: 10, fill: "#6B7280" }} tickLine={false} axisLine={false} allowDecimals={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--muted)" />
+                      <XAxis dataKey="area" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} />
+                      <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} allowDecimals={false} />
                       <Tooltip
-                        contentStyle={{ borderRadius: "12px", border: "1px solid #E5E7EB", fontSize: "12px" }}
+                        contentStyle={{ borderRadius: "12px", border: "1px solid var(--border)", fontSize: "12px" }}
                         formatter={(v) => [v, "Projetos"]}
                       />
-                      <Bar dataKey="count" fill="#24B68E" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-[220px] flex items-center justify-center text-sm text-[#6B7280]">
+                  <div className="h-[220px] flex items-center justify-center text-sm text-muted-foreground">
                     Nenhum dado disponível
                   </div>
                 )}
               </div>
 
               {/* By Status */}
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
-                <h3 className="font-700 text-[#1F2937] text-base mb-5">Distribuição por Status</h3>
+              <div className="bg-white rounded-2xl border border-border p-6">
+                <h3 className="font-700 text-foreground text-base mb-5">Distribuição por Status</h3>
                 {stats.byStatus.length > 0 ? (
                   <ResponsiveContainer width="100%" height={220}>
                     <PieChart>
@@ -393,13 +473,13 @@ export default function Dashboard() {
                         ))}
                       </Pie>
                       <Tooltip
-                        contentStyle={{ borderRadius: "12px", border: "1px solid #E5E7EB", fontSize: "12px" }}
+                        contentStyle={{ borderRadius: "12px", border: "1px solid var(--border)", fontSize: "12px" }}
                       />
                       <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: "12px" }} />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-[220px] flex items-center justify-center text-sm text-[#6B7280]">
+                  <div className="h-[220px] flex items-center justify-center text-sm text-muted-foreground">
                     Nenhum dado disponível
                   </div>
                 )}
@@ -409,19 +489,19 @@ export default function Dashboard() {
 
           {/* My Projects */}
           {myProjects && (
-            <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
+            <div className="bg-white rounded-2xl border border-border p-6">
               <div className="flex items-center justify-between mb-5">
-                <h3 className="font-700 text-[#1F2937] text-base">Meus Projetos</h3>
-                <Link href="/projetos" className="text-sm font-700 text-[#24B68E] hover:text-[#1E9A78] flex items-center gap-1">
+                <h3 className="font-700 text-foreground text-base">Meus Projetos</h3>
+                <Link href="/projetos" className="text-sm font-700 text-primary hover:text-primary/90 flex items-center gap-1">
                   Ver todos <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
               {'owned' in myProjects && myProjects.owned.length === 0 && 'memberOf' in myProjects && myProjects.memberOf.length === 0 ? (
                 <div className="text-center py-8">
-                  <p className="text-sm text-[#6B7280] mb-4">Você ainda não participa de nenhum projeto.</p>
+                  <p className="text-sm text-muted-foreground mb-4">Você ainda não participa de nenhum projeto.</p>
                   <Link href="/projetos">
-                    <button className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#F3F9F6] text-[#24B68E] rounded-full font-700 text-sm hover:bg-[#E6F5EF] transition-colors">
+                    <button className="inline-flex items-center gap-2 px-5 py-2.5 bg-secondary text-primary rounded-full font-700 text-sm hover:bg-secondary/80 transition-colors">
                       Explorar Projetos <ArrowRight className="w-4 h-4" />
                     </button>
                   </Link>
@@ -430,21 +510,21 @@ export default function Dashboard() {
                 <div className="space-y-3">
                   {'owned' in myProjects && 'memberOf' in myProjects && [...myProjects.owned.slice(0, 3), ...myProjects.memberOf.slice(0, 2)].map((project) => (
                     <Link key={project.id} href={`/projetos/${project.id}`}>
-                      <div className="flex items-center justify-between p-3 rounded-xl hover:bg-[#F9FAFB] transition-colors group cursor-pointer">
+                      <div className="flex items-center justify-between p-3 rounded-xl hover:bg-background transition-colors group cursor-pointer">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-[#F3F9F6] flex items-center justify-center shrink-0">
-                            <Logo className="w-4.5 h-4.5 text-[#24B68E]" />
+                          <div className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center shrink-0">
+                            <Logo className="w-4.5 h-4.5 text-primary" />
                           </div>
                           <div>
-                            <p className="text-sm font-700 text-[#1F2937] group-hover:text-[#24B68E] transition-colors line-clamp-1">
+                            <p className="text-sm font-700 text-foreground group-hover:text-primary transition-colors line-clamp-1">
                               {project.title}
                             </p>
-                            <p className="text-xs text-[#6B7280]">{project.thematicArea}</p>
+                            <p className="text-xs text-muted-foreground">{project.thematicArea}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
                           <StatusBadge status={project.status} />
-                          <ArrowRight className="w-4 h-4 text-[#9CA3AF] group-hover:text-[#24B68E] transition-colors" />
+                          <ArrowRight className="w-4 h-4 text-muted-foreground/70 group-hover:text-primary transition-colors" />
                         </div>
                       </div>
                     </Link>
@@ -456,26 +536,26 @@ export default function Dashboard() {
 
           {/* Recent Projects */}
           {stats?.recentProjects && stats.recentProjects.length > 0 && (
-            <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
+            <div className="bg-white rounded-2xl border border-border p-6">
               <div className="flex items-center justify-between mb-5">
-                <h3 className="font-700 text-[#1F2937] text-base">Projetos Recentes</h3>
-                <Link href="/projetos" className="text-sm font-700 text-[#24B68E] hover:text-[#1E9A78] flex items-center gap-1">
+                <h3 className="font-700 text-foreground text-base">Projetos Recentes</h3>
+                <Link href="/projetos" className="text-sm font-700 text-primary hover:text-primary/90 flex items-center gap-1">
                   Ver todos <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
               <div className="space-y-3">
                 {stats.recentProjects.map(({ project, owner }) => (
                   <Link key={project.id} href={`/projetos/${project.id}`}>
-                    <div className="flex items-center justify-between p-3 rounded-xl hover:bg-[#F9FAFB] transition-colors group cursor-pointer">
+                    <div className="flex items-center justify-between p-3 rounded-xl hover:bg-background transition-colors group cursor-pointer">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-[#F3F9F6] flex items-center justify-center shrink-0">
-                          <TrendingUp className="w-4.5 h-4.5 text-[#24B68E]" />
+                        <div className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center shrink-0">
+                          <TrendingUp className="w-4.5 h-4.5 text-primary" />
                         </div>
                         <div>
-                          <p className="text-sm font-700 text-[#1F2937] group-hover:text-[#24B68E] transition-colors line-clamp-1">
+                          <p className="text-sm font-700 text-foreground group-hover:text-primary transition-colors line-clamp-1">
                             {project.title}
                           </p>
-                          <p className="text-xs text-[#6B7280]">
+                          <p className="text-xs text-muted-foreground">
                             {owner?.name} · {new Date(project.createdAt).toLocaleDateString("pt-BR")}
                           </p>
                         </div>
@@ -489,6 +569,31 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+      <Dialog open={showOnboarding && !!onboarding} onOpenChange={(open) => !open && closeOnboarding()}>
+        <DialogContent className="rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-900 text-foreground">
+              {onboarding?.title}
+            </DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed">
+              {onboarding?.description}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            {onboarding?.steps.map((step, index) => (
+              <div key={step} className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-900 text-primary-foreground">
+                  {index + 1}
+                </span>
+                <p className="text-sm leading-relaxed text-muted-foreground">{step}</p>
+              </div>
+            ))}
+          </div>
+          <Button onClick={closeOnboarding} className="rounded-xl font-800">
+            Entendi, vamos começar
+          </Button>
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }

@@ -67,7 +67,7 @@ function statusClass(status: string) {
   if (status === "revisao" || status === "atrasado") {
     return "border-amber-200 bg-amber-50 text-amber-700";
   }
-  return "border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280]";
+  return "border-border bg-background text-muted-foreground";
 }
 
 export default function ProjetoOperacional() {
@@ -188,7 +188,7 @@ export default function ProjetoOperacional() {
   if (projectQuery.isLoading) {
     return (
       <AppLayout>
-        <main className="min-h-screen bg-[#F9FAFB] pt-28 pb-16">
+        <main className="min-h-screen bg-background pt-28 pb-16">
           <div className="container max-w-6xl">
             <div className="h-80 rounded-2xl bg-white shadow-sm" />
           </div>
@@ -200,7 +200,7 @@ export default function ProjetoOperacional() {
   if (!projectData || projectQuery.error) {
     return (
       <AppLayout>
-        <main className="min-h-screen bg-[#F9FAFB] pt-28 pb-16">
+        <main className="min-h-screen bg-background pt-28 pb-16">
           <div className="container max-w-4xl">
             <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-sm text-red-700">
               Não foi possível abrir a área operacional deste projeto.
@@ -215,26 +215,26 @@ export default function ProjetoOperacional() {
 
   return (
     <AppLayout>
-      <main className="min-h-screen bg-[#F9FAFB] pt-28 pb-16">
+      <main className="min-h-screen bg-background pt-28 pb-16">
         <div className="container max-w-7xl">
           <Link
             href={`/projetos/${projectId}`}
-            className="mb-6 inline-flex items-center gap-2 text-sm font-800 text-[#24B68E]"
+            className="mb-6 inline-flex items-center gap-2 text-sm font-800 text-primary"
           >
             <ArrowLeft className="h-4 w-4" />
             Voltar ao projeto
           </Link>
 
-          <section className="mb-6 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-sm">
+          <section className="mb-6 rounded-2xl border border-border bg-white p-6 shadow-sm">
             <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
               <div>
-                <Badge className="rounded-full bg-[#F3F9F6] text-[#24B68E] hover:bg-[#F3F9F6]">
+                <Badge className="rounded-full bg-secondary text-primary hover:bg-secondary">
                   Gestão operacional
                 </Badge>
-                <h1 className="mt-3 text-3xl font-900 text-[#1F2937]">
+                <h1 className="mt-3 text-3xl font-900 text-foreground">
                   {project.title}
                 </h1>
-                <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#6B7280]">
+                <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
                   Documentos, relatórios, tarefas, convites, pareceres e
                   cronograma em uma área de acompanhamento para professor e equipe.
                 </p>
@@ -262,10 +262,10 @@ export default function ProjetoOperacional() {
 
           <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
             <div className="space-y-6">
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <h2 className="flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                    <Paperclip className="h-5 w-5 text-[#24B68E]" />
+                  <h2 className="flex items-center gap-2 text-base font-900 text-foreground">
+                    <Paperclip className="h-5 w-5 text-primary" />
                     Anexos do projeto
                   </h2>
                   <Badge variant="outline" className="rounded-full">
@@ -275,7 +275,7 @@ export default function ProjetoOperacional() {
 
                 {(canManage || isMember) && (
                   <form
-                    className="mb-5 grid gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 md:grid-cols-[1fr_150px]"
+                    className="mb-5 grid gap-3 rounded-xl border border-border bg-background p-4 md:grid-cols-[1fr_150px]"
                     onSubmit={async (event) => {
                       event.preventDefault();
                       if (!attachmentFile) {
@@ -329,7 +329,7 @@ export default function ProjetoOperacional() {
                       <Button
                         type="submit"
                         disabled={createAttachment.isPending}
-                        className="mt-6 rounded-xl bg-[#24B68E] font-900 text-white hover:bg-[#1E9A78] md:mt-0"
+                        className="mt-6 rounded-xl bg-primary font-900 text-white hover:bg-primary/90 md:mt-0"
                       >
                         Salvar
                       </Button>
@@ -337,24 +337,24 @@ export default function ProjetoOperacional() {
                   </form>
                 )}
 
-                {attachmentsQuery.isLoading && <div className="h-28 rounded-xl bg-[#F3F4F6]" />}
+                {attachmentsQuery.isLoading && <div className="h-28 rounded-xl bg-muted" />}
                 {!attachmentsQuery.isLoading && attachmentsQuery.data?.length === 0 && (
-                  <p className="rounded-xl bg-[#F9FAFB] p-4 text-sm text-[#6B7280]">
+                  <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
                     Nenhum anexo registrado ainda.
                   </p>
                 )}
                 <div className="space-y-3">
                   {attachmentsQuery.data?.map(({ attachment, uploader }) => (
-                    <article key={attachment.id} className="rounded-xl border border-[#E5E7EB] p-4">
+                    <article key={attachment.id} className="rounded-xl border border-border p-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-900 text-[#1F2937]">{attachment.title}</h3>
+                            <h3 className="font-900 text-foreground">{attachment.title}</h3>
                             <Badge variant="outline" className="rounded-full">
                               {attachment.kind}
                             </Badge>
                           </div>
-                          <p className="mt-1 text-xs text-[#6B7280]">
+                          <p className="mt-1 text-xs text-muted-foreground">
                             {attachment.fileName} · {(attachment.fileSize / 1024).toFixed(1)} KB · enviado por {uploader.name ?? "usuário"}
                           </p>
                         </div>
@@ -390,15 +390,15 @@ export default function ProjetoOperacional() {
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                  <FileText className="h-5 w-5 text-[#24B68E]" />
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
+                  <FileText className="h-5 w-5 text-primary" />
                   Relatórios parciais e finais
                 </h2>
 
                 {canManage && (
                   <form
-                    className="mb-5 grid gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 sm:grid-cols-[1fr_150px_160px_auto]"
+                    className="mb-5 grid gap-3 rounded-xl border border-border bg-background p-4 sm:grid-cols-[1fr_150px_160px_auto]"
                     onSubmit={(event) => {
                       event.preventDefault();
                       createReport.mutate({
@@ -430,25 +430,25 @@ export default function ProjetoOperacional() {
                       onChange={(event) => setReportDueDate(event.target.value)}
                       className="rounded-xl bg-white"
                     />
-                    <Button disabled={createReport.isPending} className="rounded-xl bg-[#24B68E] font-900 text-white hover:bg-[#1E9A78]">
+                    <Button disabled={createReport.isPending} className="rounded-xl bg-primary font-900 text-white hover:bg-primary/90">
                       Planejar
                     </Button>
                   </form>
                 )}
 
-                {reportsQuery.isLoading && <div className="h-28 rounded-xl bg-[#F3F4F6]" />}
+                {reportsQuery.isLoading && <div className="h-28 rounded-xl bg-muted" />}
                 {!reportsQuery.isLoading && reportsQuery.data?.length === 0 && (
-                  <p className="rounded-xl bg-[#F9FAFB] p-4 text-sm text-[#6B7280]">
+                  <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
                     Nenhum relatório planejado.
                   </p>
                 )}
                 <div className="space-y-4">
                   {reportsQuery.data?.map(report => (
-                    <article key={report.id} className="rounded-xl border border-[#E5E7EB] p-4">
+                    <article key={report.id} className="rounded-xl border border-border p-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <h3 className="font-900 text-[#1F2937]">{report.title}</h3>
-                          <p className="text-xs text-[#6B7280]">
+                          <h3 className="font-900 text-foreground">{report.title}</h3>
+                          <p className="text-xs text-muted-foreground">
                             {report.kind === "final" ? "Relatório final" : "Relatório parcial"} · prazo {formatDate(report.dueDate)}
                           </p>
                         </div>
@@ -458,12 +458,12 @@ export default function ProjetoOperacional() {
                       </div>
 
                       {report.content && (
-                        <p className="mt-3 rounded-xl bg-[#F9FAFB] p-3 text-sm leading-relaxed text-[#4B5563]">
+                        <p className="mt-3 rounded-xl bg-background p-3 text-sm leading-relaxed text-muted-foreground">
                           {report.content}
                         </p>
                       )}
                       {report.reviewNote && (
-                        <p className="mt-3 rounded-xl border border-[#24B68E]/20 bg-[#F3F9F6] p-3 text-sm leading-relaxed text-[#1F2937]">
+                        <p className="mt-3 rounded-xl border border-primary/20 bg-secondary p-3 text-sm leading-relaxed text-foreground">
                           Parecer: {report.reviewNote}
                         </p>
                       )}
@@ -485,7 +485,7 @@ export default function ProjetoOperacional() {
                               })
                             }
                             disabled={submitReport.isPending}
-                            className="rounded-xl bg-[#24B68E] font-900 text-white hover:bg-[#1E9A78]"
+                            className="rounded-xl bg-primary font-900 text-white hover:bg-primary/90"
                           >
                             <Send className="mr-2 h-4 w-4" />
                             Enviar relatório
@@ -494,7 +494,7 @@ export default function ProjetoOperacional() {
                       )}
 
                       {canManage && report.status === "enviado" && (
-                        <div className="mt-4 space-y-2 border-t border-[#F3F4F6] pt-4">
+                        <div className="mt-4 space-y-2 border-t border-border pt-4">
                           <Textarea
                             value={reviewNotes[report.id] ?? ""}
                             onChange={(event) => setReviewNotes(prev => ({ ...prev, [report.id]: event.target.value }))}
@@ -538,38 +538,38 @@ export default function ProjetoOperacional() {
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                  <KanbanSquare className="h-5 w-5 text-[#24B68E]" />
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
+                  <KanbanSquare className="h-5 w-5 text-primary" />
                   Kanban de tarefas
                 </h2>
                 <div className="grid gap-3 lg:grid-cols-3">
                   {TASK_COLUMNS.map(column => {
                     const tasks = tasksQuery.data?.filter(({ task }) => task.status === column.status) ?? [];
                     return (
-                      <div key={column.status} className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3">
+                      <div key={column.status} className="rounded-xl border border-border bg-background p-3">
                         <div className="mb-3 flex items-center justify-between">
-                          <h3 className="text-sm font-900 text-[#1F2937]">{column.title}</h3>
+                          <h3 className="text-sm font-900 text-foreground">{column.title}</h3>
                           <Badge variant="outline" className="rounded-full bg-white">
                             {tasks.length}
                           </Badge>
                         </div>
                         <div className="space-y-2">
                           {tasks.length === 0 && (
-                            <p className="rounded-lg bg-white p-3 text-xs text-[#6B7280]">
+                            <p className="rounded-lg bg-white p-3 text-xs text-muted-foreground">
                               Sem tarefas nesta coluna.
                             </p>
                           )}
                           {tasks.map(({ task, assignee }) => (
-                            <article key={task.id} className="rounded-lg border border-[#E5E7EB] bg-white p-3">
-                              <p className="font-900 text-[#1F2937]">{task.title}</p>
+                            <article key={task.id} className="rounded-lg border border-border bg-white p-3">
+                              <p className="font-900 text-foreground">{task.title}</p>
                               {task.description && (
-                                <p className="mt-1 line-clamp-2 text-xs text-[#6B7280]">
+                                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                                   {task.description}
                                 </p>
                               )}
                               <div className="mt-3 flex items-center justify-between gap-2">
-                                <span className="text-[11px] text-[#6B7280]">
+                                <span className="text-[11px] text-muted-foreground">
                                   {assignee?.name ?? "Equipe"}
                                 </span>
                                 {task.status !== "concluido" && (
@@ -599,13 +599,13 @@ export default function ProjetoOperacional() {
             </div>
 
             <aside className="space-y-6">
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                  <CalendarClock className="h-5 w-5 text-[#24B68E]" />
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
+                  <CalendarClock className="h-5 w-5 text-primary" />
                   Cronograma visual
                 </h2>
                 {timeline.length === 0 ? (
-                  <p className="rounded-xl bg-[#F9FAFB] p-4 text-sm text-[#6B7280]">
+                  <p className="rounded-xl bg-background p-4 text-sm text-muted-foreground">
                     Nenhum marco registrado no cronograma.
                   </p>
                 ) : (
@@ -613,12 +613,12 @@ export default function ProjetoOperacional() {
                     {timeline.map(({ event }, index) => (
                       <div key={event.id}>
                         <div className="flex items-center justify-between gap-3 text-xs">
-                          <span className="font-900 text-[#1F2937]">{event.title}</span>
-                          <span className="text-[#6B7280]">{formatDate(event.eventDate)}</span>
+                          <span className="font-900 text-foreground">{event.title}</span>
+                          <span className="text-muted-foreground">{formatDate(event.eventDate)}</span>
                         </div>
-                        <div className="mt-2 h-3 rounded-full bg-[#F3F4F6]">
+                        <div className="mt-2 h-3 rounded-full bg-muted">
                           <div
-                            className="h-3 rounded-full bg-[#24B68E]"
+                            className="h-3 rounded-full bg-primary"
                             style={{ width: `${Math.max(12, Math.min(100, ((index + 1) / timeline.length) * 100))}%` }}
                           />
                         </div>
@@ -629,9 +629,9 @@ export default function ProjetoOperacional() {
               </section>
 
               {canManage && (
-                <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                  <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                    <UserPlus className="h-5 w-5 text-[#24B68E]" />
+                <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                  <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
+                    <UserPlus className="h-5 w-5 text-primary" />
                     Convite direto
                   </h2>
                   <div className="space-y-3">
@@ -651,18 +651,18 @@ export default function ProjetoOperacional() {
                     <Button
                       onClick={() => inviteStudent.mutate({ projectId, email: inviteEmail, message: inviteMessage || undefined })}
                       disabled={inviteStudent.isPending}
-                      className="w-full rounded-xl bg-[#24B68E] font-900 text-white hover:bg-[#1E9A78]"
+                      className="w-full rounded-xl bg-primary font-900 text-white hover:bg-primary/90"
                     >
                       Enviar convite
                     </Button>
                   </div>
                   <div className="mt-4 space-y-2">
                     {invitationsQuery.data?.slice(0, 4).map(({ invitation, invitedUser }) => (
-                      <div key={invitation.id} className="rounded-xl border border-[#E5E7EB] p-3 text-sm">
-                        <p className="font-800 text-[#1F2937]">
+                      <div key={invitation.id} className="rounded-xl border border-border p-3 text-sm">
+                        <p className="font-800 text-foreground">
                           {invitedUser?.name ?? invitation.invitedEmail}
                         </p>
-                        <p className="text-xs text-[#6B7280]">{invitation.status}</p>
+                        <p className="text-xs text-muted-foreground">{invitation.status}</p>
                       </div>
                     ))}
                   </div>
@@ -670,9 +670,9 @@ export default function ProjetoOperacional() {
               )}
 
               {canManage && (
-                <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                  <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                    <ShieldCheck className="h-5 w-5 text-[#24B68E]" />
+                <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                  <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
+                    <ShieldCheck className="h-5 w-5 text-primary" />
                     Avaliadores
                   </h2>
                   <div className="grid grid-cols-[1fr_auto] gap-2">
@@ -691,27 +691,27 @@ export default function ProjetoOperacional() {
                     <Button
                       onClick={() => assignReviewer.mutate({ projectId, reviewerId: Number(reviewerId) })}
                       disabled={!reviewerId || assignReviewer.isPending}
-                      className="rounded-xl bg-[#24B68E] font-900 text-white hover:bg-[#1E9A78]"
+                      className="rounded-xl bg-primary font-900 text-white hover:bg-primary/90"
                     >
                       Atribuir
                     </Button>
                   </div>
                   <div className="mt-4 space-y-2">
                     {reviewersQuery.data?.length === 0 && (
-                      <p className="rounded-xl bg-[#F9FAFB] p-3 text-sm text-[#6B7280]">
+                      <p className="rounded-xl bg-background p-3 text-sm text-muted-foreground">
                         Nenhum avaliador designado.
                       </p>
                     )}
                     {reviewersQuery.data?.map(({ reviewer, user: reviewerUser }) => (
-                      <div key={reviewer.id} className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] p-3">
+                      <div key={reviewer.id} className="flex items-center gap-3 rounded-xl border border-border p-3">
                         <Avatar className="h-8 w-8">
-                          <AvatarFallback className="bg-[#24B68E] text-xs font-900 text-white">
+                          <AvatarFallback className="bg-primary text-xs font-900 text-white">
                             {initials(reviewerUser.name)}
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="text-sm font-900 text-[#1F2937]">{reviewerUser.name}</p>
-                          <p className="text-xs text-[#6B7280]">{reviewerUser.email}</p>
+                          <p className="text-sm font-900 text-foreground">{reviewerUser.name}</p>
+                          <p className="text-xs text-muted-foreground">{reviewerUser.email}</p>
                         </div>
                       </div>
                     ))}
@@ -719,33 +719,33 @@ export default function ProjetoOperacional() {
                 </section>
               )}
 
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                  <UsersRound className="h-5 w-5 text-[#24B68E]" />
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
+                  <UsersRound className="h-5 w-5 text-primary" />
                   Equipe
                 </h2>
                 <div className="space-y-3">
                   {members.map(({ member, user: memberUser }) => (
                     <div key={member.id} className="flex items-center gap-3">
                       <Avatar className="h-9 w-9">
-                        <AvatarFallback className="bg-[#F3F9F6] text-xs font-900 text-[#24B68E]">
+                        <AvatarFallback className="bg-secondary text-xs font-900 text-primary">
                           {initials(memberUser.name)}
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-900 text-[#1F2937]">
+                        <p className="truncate text-sm font-900 text-foreground">
                           {memberUser.name}
                         </p>
-                        <p className="text-xs text-[#6B7280]">{member.memberRole ?? "membro"}</p>
+                        <p className="text-xs text-muted-foreground">{member.memberRole ?? "membro"}</p>
                       </div>
                     </div>
                   ))}
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-[#1F2937]">
-                  <MessageSquare className="h-5 w-5 text-[#24B68E]" />
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <h2 className="mb-4 flex items-center gap-2 text-base font-900 text-foreground">
+                  <MessageSquare className="h-5 w-5 text-primary" />
                   Comentários e feedback
                 </h2>
                 <div className="space-y-3">
@@ -765,21 +765,21 @@ export default function ProjetoOperacional() {
                       })
                     }
                     disabled={addComment.isPending || comment.length < 3}
-                    className="w-full rounded-xl bg-[#24B68E] font-900 text-white hover:bg-[#1E9A78]"
+                    className="w-full rounded-xl bg-primary font-900 text-white hover:bg-primary/90"
                   >
                     Registrar comentário
                   </Button>
                 </div>
                 <div className="mt-4 space-y-3">
                   {commentsQuery.data?.length === 0 && (
-                    <p className="rounded-xl bg-[#F9FAFB] p-3 text-sm text-[#6B7280]">
+                    <p className="rounded-xl bg-background p-3 text-sm text-muted-foreground">
                       Ainda não há comentários.
                     </p>
                   )}
                   {commentsQuery.data?.map(({ comment: item, author }) => (
-                    <article key={item.id} className="rounded-xl border border-[#E5E7EB] p-3">
-                      <p className="text-sm leading-relaxed text-[#4B5563]">{item.message}</p>
-                      <p className="mt-2 text-xs font-800 text-[#6B7280]">
+                    <article key={item.id} className="rounded-xl border border-border p-3">
+                      <p className="text-sm leading-relaxed text-muted-foreground">{item.message}</p>
+                      <p className="mt-2 text-xs font-800 text-muted-foreground">
                         {author.name ?? "Usuário"} · {formatDate(item.createdAt)}
                       </p>
                     </article>

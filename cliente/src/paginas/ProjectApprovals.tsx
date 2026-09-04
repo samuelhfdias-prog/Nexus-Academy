@@ -162,10 +162,10 @@ export default function ProjectApprovalsPage() {
   if (!isAuthenticated || (user?.role !== "professor" && user?.role !== "admin")) {
     return (
       <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
+        <div className="min-h-screen bg-background flex items-center justify-center">
           <div className="text-center">
-            <h2 className="text-xl font-700 text-[#1F2937] mb-2">Acesso Restrito</h2>
-            <p className="text-[#6B7280] text-sm mb-4">
+            <h2 className="text-xl font-700 text-foreground mb-2">Acesso restrito</h2>
+            <p className="text-muted-foreground text-sm mb-4">
               Esta área é reservada para professores e administradores revisarem propostas.
             </p>
             <Link href="/projetos">
@@ -184,7 +184,7 @@ export default function ProjectApprovalsPage() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-background">
         {/* Header */}
         <div className="bg-gradient-to-r from-purple-600 to-blue-600 pt-8 pb-16 relative overflow-hidden">
           <div className="absolute inset-0 opacity-10">
@@ -202,24 +202,24 @@ export default function ProjectApprovalsPage() {
             </div>
           </div>
           <div className="absolute bottom-0 left-0 w-full">
-            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10">
-              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#F9FAFB" />
+            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10 text-background">
+              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="currentColor" />
             </svg>
           </div>
         </div>
 
         <div className="container -mt-6 pb-16 relative z-10">
-          <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 mb-6 shadow-sm">
+          <div className="bg-white rounded-2xl border border-border p-5 mb-6 shadow-sm">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 text-xs font-800 mb-3">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   Revisão administrativa
                 </div>
-                <h2 className="text-xl font-800 text-[#1F2937] mb-2">
+                <h2 className="text-xl font-800 text-foreground mb-2">
                   A proposta entra como ideia e sai como projeto estruturado
                 </h2>
-                <p className="text-sm text-[#6B7280] leading-relaxed max-w-3xl">
+                <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
                   A avaliação considera aderência à linha de pesquisa, viabilidade, equipe,
                   cronograma e potencial de entrega antes de transformar a proposta em projeto oficial.
                 </p>
@@ -231,9 +231,9 @@ export default function ProjectApprovalsPage() {
                   { icon: FileText, label: "Entregas" },
                   { icon: BarChart3, label: "Indicadores" },
                 ].map((item) => (
-                  <div key={item.label} className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-center">
+                  <div key={item.label} className="rounded-xl border border-border bg-background p-3 text-center">
                     <item.icon className="w-4 h-4 text-purple-600 mx-auto mb-2" />
-                    <p className="text-xs font-800 text-[#1F2937]">{item.label}</p>
+                    <p className="text-xs font-800 text-foreground">{item.label}</p>
                   </div>
                 ))}
               </div>
@@ -247,7 +247,7 @@ export default function ProjectApprovalsPage() {
               ))}
             </div>
           ) : !pendingProposals || pendingProposals.length === 0 ? (
-            <Card className="p-12 text-center bg-white rounded-2xl border border-[#E5E7EB]">
+            <Card className="p-12 text-center bg-white rounded-2xl border border-border">
               <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-4" />
               <h3 className="text-lg font-700 text-gray-900 mb-2">
                 Nenhuma proposta pendente!

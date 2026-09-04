@@ -49,6 +49,8 @@ export function StudentProjectReviewDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const reviewMutation = trpc.studentProjects.review.useMutation();
+  const getErrorMessage = (error: unknown, fallback: string) =>
+    error instanceof Error && error.message ? error.message : fallback;
 
   const handleApprove = async () => {
     setIsSubmitting(true);
@@ -62,8 +64,8 @@ export function StudentProjectReviewDialog({
       toast.success(result.message);
       onReviewComplete?.();
       handleClose();
-    } catch (error: any) {
-      toast.error(error.message || "Erro ao aprovar proposta");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, "Não foi possível aprovar a proposta agora. Confira as informações e tente novamente."));
     } finally {
       setIsSubmitting(false);
     }
@@ -71,7 +73,7 @@ export function StudentProjectReviewDialog({
 
   const handleReject = async () => {
     if (!rejectionReason.trim() || rejectionReason.trim().length < 5) {
-      toast.error("Forneça um motivo com no mínimo 5 caracteres");
+      toast.error("Informe um motivo com pelo menos 5 caracteres para orientar o aluno.");
       return;
     }
     setIsSubmitting(true);
@@ -84,8 +86,8 @@ export function StudentProjectReviewDialog({
       toast.success("Proposta rejeitada. O aluno foi notificado.");
       onReviewComplete?.();
       handleClose();
-    } catch (error: any) {
-      toast.error(error.message || "Erro ao rejeitar proposta");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, "Não foi possível rejeitar a proposta agora. Revise o motivo informado e tente novamente."));
     } finally {
       setIsSubmitting(false);
     }
@@ -102,20 +104,20 @@ export function StudentProjectReviewDialog({
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="max-w-lg rounded-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-700 text-[#1F2937]">
+          <DialogTitle className="flex items-center gap-2 font-700 text-foreground">
             <AlertCircle className="w-5 h-5 text-amber-500" />
             Revisar Proposta de Aluno
           </DialogTitle>
         </DialogHeader>
 
         {/* Proposal summary always visible */}
-        <div className="bg-[#F9FAFB] rounded-xl border border-[#E5E7EB] p-4 space-y-1">
-          <p className="text-xs text-[#6B7280] font-600 uppercase tracking-wide">Proposta</p>
-          <p className="font-700 text-[#1F2937]">{proposal.title}</p>
+        <div className="bg-background rounded-xl border border-border p-4 space-y-1">
+          <p className="text-xs text-muted-foreground font-600 uppercase tracking-wide">Proposta</p>
+          <p className="font-700 text-foreground">{proposal.title}</p>
           <div className="flex items-center gap-2 flex-wrap">
             <Badge variant="secondary" className="text-xs">{proposal.thematicArea}</Badge>
             {proposal.studentName && (
-              <span className="text-xs text-[#6B7280]">por {proposal.studentName}</span>
+              <span className="text-xs text-muted-foreground">por {proposal.studentName}</span>
             )}
           </div>
         </div>
@@ -123,7 +125,7 @@ export function StudentProjectReviewDialog({
         {/* Step: Choose action */}
         {step === "choose" && (
           <div className="space-y-3 py-2">
-            <p className="text-sm text-[#6B7280]">
+            <p className="text-sm text-muted-foreground">
               Escolha uma ação para esta proposta.
             </p>
             <div className="grid grid-cols-2 gap-3">
@@ -157,27 +159,27 @@ export function StudentProjectReviewDialog({
             </Alert>
 
             {/* Become advisor option */}
-            <div className="rounded-xl border border-[#E5E7EB] p-4 space-y-4">
+            <div className="rounded-xl border border-border p-4 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <GraduationCap className="w-4 h-4 text-[#24B68E]" />
-                    <span className="font-700 text-[#1F2937] text-sm">Tornar-se Orientador</span>
+                    <GraduationCap className="w-4 h-4 text-primary" />
+                    <span className="font-700 text-foreground text-sm">Tornar-se Orientador</span>
                   </div>
-                  <p className="text-xs text-[#6B7280] leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     Cria um projeto oficial e você vira o orientador. O aluno entra como membro proponente.
                   </p>
                 </div>
                 <Switch
                   checked={becomeAdvisor}
                   onCheckedChange={setBecomeAdvisor}
-                  className="data-[state=checked]:bg-[#24B68E] shrink-0 mt-1"
+                  className="data-[state=checked]:bg-primary shrink-0 mt-1"
                 />
               </div>
 
               {becomeAdvisor && (
-                <div className="space-y-2 border-t border-[#E5E7EB] pt-3">
-                  <Label className="text-xs font-700 text-[#4B5563] flex items-center gap-1.5">
+                <div className="space-y-2 border-t border-border pt-3">
+                  <Label className="text-xs font-700 text-muted-foreground flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5" /> Máximo de Membros
                   </Label>
                   <Input
@@ -186,9 +188,9 @@ export function StudentProjectReviewDialog({
                     max={100}
                     value={maxMembers}
                     onChange={(e) => setMaxMembers(parseInt(e.target.value) || 10)}
-                    className="rounded-lg border-[#E5E7EB] h-9 text-sm"
+                    className="rounded-lg border-border h-9 text-sm"
                   />
-                  <p className="text-xs text-[#9CA3AF]">
+                  <p className="text-xs text-muted-foreground/70">
                     Sugestão do aluno: {proposal.suggestedMaxMembers ?? 5} membros
                   </p>
                 </div>
@@ -213,7 +215,7 @@ export function StudentProjectReviewDialog({
                   ? "Processando..."
                   : becomeAdvisor
                   ? "Aprovar e Orientar"
-                  : "Confirmar Aprovação"}
+                  : "Confirmar aprovação"}
               </Button>
             </DialogFooter>
           </div>
@@ -230,7 +232,7 @@ export function StudentProjectReviewDialog({
             </Alert>
 
             <div className="space-y-2">
-              <Label htmlFor="rejection-reason" className="text-sm font-700 text-[#1F2937]">
+              <Label htmlFor="rejection-reason" className="text-sm font-700 text-foreground">
                 Motivo da Rejeição *
               </Label>
               <Textarea
@@ -241,9 +243,9 @@ export function StudentProjectReviewDialog({
                 minLength={5}
                 maxLength={500}
                 rows={4}
-                className="resize-none rounded-xl border-[#E5E7EB] focus:border-[#24B68E]"
+                className="resize-none rounded-xl border-border focus:border-primary"
               />
-              <p className="text-xs text-[#9CA3AF]">{rejectionReason.length}/500</p>
+              <p className="text-xs text-muted-foreground/70">{rejectionReason.length}/500</p>
             </div>
 
             <DialogFooter className="gap-2">
@@ -260,7 +262,7 @@ export function StudentProjectReviewDialog({
                 disabled={isSubmitting || rejectionReason.trim().length < 5}
                 className="bg-red-500 hover:bg-red-600 text-white rounded-xl font-700"
               >
-                {isSubmitting ? "Processando..." : "Confirmar Rejeição"}
+                {isSubmitting ? "Processando..." : "Confirmar rejeição"}
               </Button>
             </DialogFooter>
           </div>

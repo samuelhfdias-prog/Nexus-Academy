@@ -18,8 +18,8 @@ function formatDate(value: string) {
 
 export default function Notificacoes() {
   const utils = trpc.useUtils();
-  const { data, isLoading, error } = trpc.notifications.listMine.useQuery();
-  const { data: invitations, isLoading: loadingInvites } =
+  const { data, isLoading, error, refetch } = trpc.notifications.listMine.useQuery();
+  const { data: invitations, isLoading: loadingInvites, error: invitesError, refetch: refetchInvites } =
     trpc.phase4.myInvitations.useQuery();
   const markRead = trpc.notifications.markAsRead.useMutation({
     onSuccess: () => utils.notifications.listMine.invalidate(),
@@ -35,17 +35,17 @@ export default function Notificacoes() {
 
   return (
     <AppLayout>
-      <main className="min-h-screen bg-[#F9FAFB] pt-28 pb-16">
+      <main className="min-h-screen bg-background pt-28 pb-16">
         <div className="container max-w-5xl">
           <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-sm font-800 uppercase text-[#24B68E]">
+              <p className="text-sm font-800 uppercase text-primary">
                 Central do usuário
               </p>
-              <h1 className="mt-2 text-3xl font-900 text-[#1F2937]">
+              <h1 className="mt-2 text-3xl font-900 text-foreground">
                 Notificações
               </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#6B7280]">
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
                 Histórico de avisos, pareceres, convites e movimentos importantes
                 dos projetos.
               </p>
@@ -53,7 +53,7 @@ export default function Notificacoes() {
             <Button
               onClick={() => markRead.mutate()}
               disabled={markRead.isPending || !data?.length}
-              className="rounded-xl bg-[#24B68E] font-800 text-white hover:bg-[#1E9A78]"
+              className="rounded-xl bg-primary font-800 text-white hover:bg-primary/90"
             >
               <MailCheck className="mr-2 h-4 w-4" />
               Marcar como lidas
@@ -61,9 +61,9 @@ export default function Notificacoes() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
-            <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
+            <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-base font-800 text-[#1F2937]">
+                <h2 className="text-base font-800 text-foreground">
                   Histórico completo
                 </h2>
                 <Badge variant="outline" className="rounded-full">
@@ -74,24 +74,28 @@ export default function Notificacoes() {
               {isLoading && (
                 <div className="space-y-3">
                   {[1, 2, 3].map(item => (
-                    <div key={item} className="h-20 rounded-xl bg-[#F3F4F6]" />
+                    <div key={item} className="h-20 rounded-xl bg-muted" />
                   ))}
                 </div>
               )}
 
               {error && (
                 <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
-                  Não foi possível carregar as notificações.
+                  <p className="font-800">Não foi possível carregar as notificações.</p>
+                  <p className="mt-1">Tente atualizar para buscar os avisos mais recentes.</p>
+                  <Button variant="outline" className="mt-4 rounded-xl" onClick={() => refetch()}>
+                    Tentar novamente
+                  </Button>
                 </div>
               )}
 
               {!isLoading && !error && data?.length === 0 && (
                 <div className="py-12 text-center">
-                  <Inbox className="mx-auto h-10 w-10 text-[#9CA3AF]" />
-                  <p className="mt-3 text-sm font-700 text-[#1F2937]">
+                  <Inbox className="mx-auto h-10 w-10 text-muted-foreground/70" />
+                  <p className="mt-3 text-sm font-700 text-foreground">
                     Nada por aqui ainda.
                   </p>
-                  <p className="text-sm text-[#6B7280]">
+                  <p className="text-sm text-muted-foreground">
                     Quando houver pareceres, convites ou avisos, eles aparecerão
                     nesta página.
                   </p>
@@ -104,29 +108,29 @@ export default function Notificacoes() {
                     key={notification.id}
                     className={`rounded-xl border p-4 ${
                       notification.read
-                        ? "border-[#E5E7EB] bg-white"
-                        : "border-[#24B68E]/30 bg-[#F3F9F6]"
+                        ? "border-border bg-white"
+                        : "border-primary/30 bg-secondary"
                     }`}
                   >
                     <div className="flex gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#24B68E] shadow-sm">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-sm">
                         <Bell className="h-4 w-4" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-800 text-[#1F2937]">
+                          <h3 className="font-800 text-foreground">
                             {notification.title}
                           </h3>
                           {!notification.read && (
-                            <span className="rounded-full bg-[#24B68E] px-2 py-0.5 text-[11px] font-800 text-white">
+                            <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-800 text-white">
                               nova
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-sm leading-relaxed text-[#4B5563]">
+                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                           {notification.message}
                         </p>
-                        <p className="mt-2 flex items-center gap-1 text-xs text-[#9CA3AF]">
+                        <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground/70">
                           <Clock className="h-3.5 w-3.5" />
                           {formatDate(notification.createdAt)}
                         </p>
@@ -138,20 +142,30 @@ export default function Notificacoes() {
             </section>
 
             <aside className="space-y-6">
-              <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-                <h2 className="text-base font-800 text-[#1F2937]">
+              <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <h2 className="text-base font-800 text-foreground">
                   Convites de projeto
                 </h2>
-                <p className="mt-1 text-sm text-[#6B7280]">
+                <p className="mt-1 text-sm text-muted-foreground">
                   Responda aos convites enviados por professores.
                 </p>
 
                 {loadingInvites && (
-                  <div className="mt-4 h-28 rounded-xl bg-[#F3F4F6]" />
+                  <div className="mt-4 h-28 animate-pulse rounded-xl bg-muted" />
                 )}
 
-                {!loadingInvites && invitations?.length === 0 && (
-                  <p className="mt-5 rounded-xl bg-[#F9FAFB] p-4 text-sm text-[#6B7280]">
+                {invitesError && (
+                  <div className="mt-4 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+                    <p className="font-800">Não foi possível carregar os convites.</p>
+                    <p className="mt-1">Tente novamente para responder os convites pendentes.</p>
+                    <Button variant="outline" className="mt-4 rounded-xl" onClick={() => refetchInvites()}>
+                      Tentar novamente
+                    </Button>
+                  </div>
+                )}
+
+                {!loadingInvites && !invitesError && invitations?.length === 0 && (
+                  <p className="mt-5 rounded-xl bg-background p-4 text-sm text-muted-foreground">
                     Nenhum convite recebido.
                   </p>
                 )}
@@ -160,17 +174,17 @@ export default function Notificacoes() {
                   {invitations?.map(({ invitation, project, inviter }) => (
                     <div
                       key={invitation.id}
-                      className="rounded-xl border border-[#E5E7EB] p-4"
+                      className="rounded-xl border border-border p-4"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <Link
                             href={`/projetos/${project.id}`}
-                            className="font-800 text-[#1F2937] hover:text-[#24B68E]"
+                            className="font-800 text-foreground hover:text-primary"
                           >
                             {project.title}
                           </Link>
-                          <p className="text-xs text-[#6B7280]">
+                          <p className="text-xs text-muted-foreground">
                             Enviado por {inviter.name ?? "professor"}
                           </p>
                         </div>
@@ -179,7 +193,7 @@ export default function Notificacoes() {
                         </Badge>
                       </div>
                       {invitation.message && (
-                        <p className="mt-3 text-sm text-[#4B5563]">
+                        <p className="mt-3 text-sm text-muted-foreground">
                           {invitation.message}
                         </p>
                       )}
@@ -193,7 +207,7 @@ export default function Notificacoes() {
                                 accept: true,
                               })
                             }
-                            className="rounded-xl bg-[#24B68E] font-800 text-white hover:bg-[#1E9A78]"
+                            className="rounded-xl bg-primary font-800 text-white hover:bg-primary/90"
                           >
                             <CheckCircle2 className="mr-1 h-4 w-4" />
                             Aceitar

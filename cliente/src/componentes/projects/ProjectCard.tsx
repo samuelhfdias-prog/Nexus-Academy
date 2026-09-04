@@ -31,7 +31,7 @@ const AREA_COLORS: Record<string, string> = {
 };
 
 export function ProjectCard({ project, owner, memberCount = 0, className }: ProjectCardProps) {
-  const areaColor = AREA_COLORS[project.thematicArea] ?? "bg-[#F3F9F6] text-[#24B68E]";
+  const areaColor = AREA_COLORS[project.thematicArea] ?? "bg-secondary text-primary";
   const startDate = new Date(project.startDate).toLocaleDateString("pt-BR", {
     month: "short",
     year: "numeric",
@@ -40,9 +40,9 @@ export function ProjectCard({ project, owner, memberCount = 0, className }: Proj
   const tags = project.tags ? JSON.parse(project.tags) as string[] : [];
 
   return (
-    <Card className={`group border border-[#E5E7EB] hover:border-[#24B68E]/30 transition-all duration-200 card-hover overflow-hidden ${className}`}>
+    <Card className={`group border border-border hover:border-primary/30 transition-all duration-200 card-hover overflow-hidden ${className}`}>
       {/* Top accent bar */}
-      <div className="h-1 bg-gradient-to-r from-[#24B68E] to-[#38C69F]" />
+      <div className="h-1 bg-gradient-to-r from-primary to-accent" />
       
       <CardContent className="p-5">
         {/* Header */}
@@ -55,12 +55,12 @@ export function ProjectCard({ project, owner, memberCount = 0, className }: Proj
         </div>
 
         {/* Title */}
-        <h3 className="font-700 text-[#1F2937] text-base leading-snug mb-2 line-clamp-2 group-hover:text-[#24B68E] transition-colors duration-200">
+        <h3 className="font-700 text-foreground text-base leading-snug mb-2 line-clamp-2 group-hover:text-primary transition-colors duration-200">
           {project.title}
         </h3>
 
         {/* Description */}
-        <p className="text-sm text-[#6B7280] leading-relaxed line-clamp-2 mb-4">
+        <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2 mb-4">
           {project.description}
         </p>
 
@@ -68,12 +68,12 @@ export function ProjectCard({ project, owner, memberCount = 0, className }: Proj
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-4">
             {tags.slice(0, 3).map((tag: string) => (
-              <span key={tag} className="px-2 py-0.5 bg-[#F3F4F6] text-[#6B7280] text-xs rounded-md font-500">
+              <span key={tag} className="px-2 py-0.5 bg-muted text-muted-foreground text-xs rounded-md font-500">
                 {tag}
               </span>
             ))}
             {tags.length > 3 && (
-              <span className="px-2 py-0.5 bg-[#F3F4F6] text-[#6B7280] text-xs rounded-md font-500">
+              <span className="px-2 py-0.5 bg-muted text-muted-foreground text-xs rounded-md font-500">
                 +{tags.length - 3}
               </span>
             )}
@@ -81,8 +81,8 @@ export function ProjectCard({ project, owner, memberCount = 0, className }: Proj
         )}
 
         {/* Footer */}
-        <div className="flex items-center justify-between pt-3 border-t border-[#F3F4F6]">
-          <div className="flex items-center gap-3 text-xs text-[#6B7280]">
+        <div className="flex items-center justify-between pt-3 border-t border-border">
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <Calendar className="w-3.5 h-3.5" />
               {startDate}
@@ -94,7 +94,7 @@ export function ProjectCard({ project, owner, memberCount = 0, className }: Proj
           </div>
           <Link
             href={`/projetos/${project.id}`}
-            className="flex items-center gap-1 text-xs font-700 text-[#24B68E] hover:text-[#1E9A78] transition-colors group/link"
+            className="flex items-center gap-1 text-xs font-700 text-primary hover:text-primary/90 transition-colors group/link"
           >
             Ver mais
             <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/link:translate-x-0.5" />
@@ -103,7 +103,7 @@ export function ProjectCard({ project, owner, memberCount = 0, className }: Proj
 
         {/* Owner */}
         {owner?.name && (
-          <p className="text-xs text-[#6B7280] mt-2">
+          <p className="text-xs text-muted-foreground mt-2">
             <span className="font-500">Responsável:</span> {owner.name}
           </p>
         )}

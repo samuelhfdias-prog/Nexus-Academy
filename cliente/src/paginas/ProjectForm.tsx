@@ -35,7 +35,7 @@ export default function ProjectForm() {
   const [tags, setTags] = useState<string[]>([]);
 
   const { data: existingProject } = trpc.projects.byId.useQuery(
-    { id: projectId! },
+    { id: projectId ?? 0 },
     { enabled: isEdit && !!projectId }
   );
 
@@ -85,10 +85,10 @@ export default function ProjectForm() {
   if (!canAccess) {
     return (
       <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
+        <div className="min-h-screen bg-background flex items-center justify-center">
           <div className="text-center">
-            <h2 className="text-xl font-700 text-[#1F2937] mb-2">Acesso Restrito</h2>
-            <p className="text-[#6B7280] text-sm mb-4">Você não tem permissão para editar este projeto.</p>
+            <h2 className="text-xl font-700 text-foreground mb-2">Acesso restrito</h2>
+            <p className="text-muted-foreground text-sm mb-4">Você não tem permissão para editar este projeto.</p>
             <Link href="/projetos"><Button variant="outline" className="rounded-full">Voltar</Button></Link>
           </div>
         </div>
@@ -124,8 +124,8 @@ export default function ProjectForm() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
-        <div style={{ backgroundColor: "#24B68E" }} className="pt-8 pb-16 relative overflow-hidden">
+      <div className="min-h-screen bg-background">
+        <div className="bg-primary pt-8 pb-16 relative overflow-hidden">
           <div className="container relative z-10">
             <Link href="/projetos" className="inline-flex items-center gap-2 text-white/80 hover:text-white text-sm font-600 mb-6 transition-colors">
               <ArrowLeft className="w-4 h-4" /> Voltar
@@ -138,15 +138,15 @@ export default function ProjectForm() {
             </p>
           </div>
           <div className="absolute bottom-0 left-0 w-full">
-            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10">
-              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#F9FAFB" />
+            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10 text-background">
+              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="currentColor" />
             </svg>
           </div>
         </div>
 
         <div className="container max-w-3xl -mt-6 pb-16">
-          <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm mb-5">
-            <p className="text-xs font-800 uppercase tracking-wide text-[#24B68E] mb-3">
+          <div className="bg-white rounded-2xl border border-border p-5 shadow-sm mb-5">
+            <p className="text-xs font-800 uppercase tracking-wide text-primary mb-3">
               Cadastro geral do projeto
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -156,45 +156,45 @@ export default function ProjectForm() {
                 { icon: CalendarDays, label: "Cronograma" },
                 { icon: FileText, label: "Entregas" },
               ].map((item) => (
-                <div key={item.label} className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-center">
-                  <item.icon className="w-4 h-4 text-[#24B68E] mx-auto mb-2" />
-                  <p className="text-xs font-800 text-[#1F2937]">{item.label}</p>
+                <div key={item.label} className="rounded-xl border border-border bg-background p-3 text-center">
+                  <item.icon className="w-4 h-4 text-primary mx-auto mb-2" />
+                  <p className="text-xs font-800 text-foreground">{item.label}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-[#E5E7EB] p-8 shadow-sm space-y-6">
+          <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-border p-8 shadow-sm space-y-6">
             {/* Title */}
             <div className="space-y-2">
-              <Label className="text-sm font-700 text-[#1F2937]">Título do Projeto *</Label>
+              <Label className="text-sm font-700 text-foreground">Título do Projeto *</Label>
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ex: Sistema de Monitoramento Ambiental com IoT"
                 required
-                className="rounded-xl border-[#E5E7EB] focus:border-[#24B68E]"
+                className="rounded-xl border-border focus:border-primary"
               />
             </div>
 
             {/* Description */}
             <div className="space-y-2">
-              <Label className="text-sm font-700 text-[#1F2937]">Descrição *</Label>
+              <Label className="text-sm font-700 text-foreground">Descrição *</Label>
               <Textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Descreva os objetivos, metodologia e resultados esperados do projeto..."
                 required
-                className="min-h-[140px] rounded-xl border-[#E5E7EB] focus:border-[#24B68E]"
+                className="min-h-[140px] rounded-xl border-border focus:border-primary"
               />
             </div>
 
             {/* Area & Status */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-sm font-700 text-[#1F2937]">Área Temática *</Label>
+                <Label className="text-sm font-700 text-foreground">Área Temática *</Label>
                 <Select value={thematicArea} onValueChange={setThematicArea} required>
-                  <SelectTrigger className="rounded-xl border-[#E5E7EB]">
+                  <SelectTrigger className="rounded-xl border-border">
                     <SelectValue placeholder="Selecione a área" />
                   </SelectTrigger>
                   <SelectContent>
@@ -205,9 +205,9 @@ export default function ProjectForm() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label className="text-sm font-700 text-[#1F2937]">Status</Label>
+                <Label className="text-sm font-700 text-foreground">Status</Label>
                 <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
-                  <SelectTrigger className="rounded-xl border-[#E5E7EB]">
+                  <SelectTrigger className="rounded-xl border-border">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -222,22 +222,22 @@ export default function ProjectForm() {
             {/* Dates */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-sm font-700 text-[#1F2937]">Data de Início *</Label>
+                <Label className="text-sm font-700 text-foreground">Data de Início *</Label>
                 <Input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                   required
-                  className="rounded-xl border-[#E5E7EB]"
+                  className="rounded-xl border-border"
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm font-700 text-[#1F2937]">Previsão de Término</Label>
+                <Label className="text-sm font-700 text-foreground">Previsão de Término</Label>
                 <Input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="rounded-xl border-[#E5E7EB]"
+                  className="rounded-xl border-border"
                 />
               </div>
             </div>
@@ -245,48 +245,48 @@ export default function ProjectForm() {
             {/* Max Members & Public */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-sm font-700 text-[#1F2937]">Máximo de Membros</Label>
+                <Label className="text-sm font-700 text-foreground">Máximo de Membros</Label>
                 <Input
                   type="number"
                   min={1}
                   max={100}
                   value={maxMembers}
                   onChange={(e) => setMaxMembers(parseInt(e.target.value))}
-                  className="rounded-xl border-[#E5E7EB]"
+                  className="rounded-xl border-border"
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm font-700 text-[#1F2937]">Visibilidade</Label>
+                <Label className="text-sm font-700 text-foreground">Visibilidade</Label>
                 <div className="flex items-center gap-3 h-10">
                   <Switch
                     checked={isPublic}
                     onCheckedChange={setIsPublic}
-                    className="data-[state=checked]:bg-[#24B68E]"
+                    className="data-[state=checked]:bg-primary"
                   />
-                  <span className="text-sm text-[#4B5563]">{isPublic ? "Público" : "Privado"}</span>
+                  <span className="text-sm text-muted-foreground">{isPublic ? "Público" : "Privado"}</span>
                 </div>
               </div>
             </div>
 
             {/* Tags */}
             <div className="space-y-2">
-              <Label className="text-sm font-700 text-[#1F2937]">Tags (opcional)</Label>
+              <Label className="text-sm font-700 text-foreground">Tags (opcional)</Label>
               <div className="flex gap-2">
                 <Input
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddTag(); } }}
                   placeholder="Ex: machine-learning, python..."
-                  className="rounded-xl border-[#E5E7EB] flex-1"
+                  className="rounded-xl border-border flex-1"
                 />
-                <Button type="button" onClick={handleAddTag} variant="outline" className="rounded-xl border-[#E5E7EB]">
+                <Button type="button" onClick={handleAddTag} variant="outline" className="rounded-xl border-border">
                   <Plus className="w-4 h-4" />
                 </Button>
               </div>
               {tags.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-2">
                   {tags.map((tag) => (
-                    <span key={tag} className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F3F9F6] text-[#24B68E] text-xs rounded-lg font-600 border border-[#24B68E]/20">
+                    <span key={tag} className="inline-flex items-center gap-1 px-2.5 py-1 bg-secondary text-primary text-xs rounded-lg font-600 border border-primary/20">
                       {tag}
                       <button type="button" onClick={() => setTags(tags.filter((t) => t !== tag))}>
                         <X className="w-3 h-3 hover:text-red-500" />
@@ -302,7 +302,7 @@ export default function ProjectForm() {
               <Button
                 type="submit"
                 disabled={isPending || !title || !description || !thematicArea}
-                className="flex-1 bg-[#24B68E] hover:bg-[#1E9A78] text-white rounded-xl font-700 h-11"
+                className="flex-1 bg-primary hover:bg-primary/90 text-white rounded-xl font-700 h-11"
               >
                 <Save className="w-4 h-4 mr-2" />
                 {isPending ? "Salvando..." : isEdit ? "Salvar Alterações" : "Criar Projeto"}

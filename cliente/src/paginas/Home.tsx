@@ -31,11 +31,11 @@ function HeroSection() {
 
   return (
     <section
-      className="relative overflow-hidden"
-      style={{ backgroundColor: "#24B68E", paddingTop: "1.5rem", paddingBottom: "8rem" }}
+      className="relative overflow-hidden bg-primary"
+      style={{ paddingTop: "1.5rem", paddingBottom: "8rem" }}
     >
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute inset-0 bg-[linear-gradient(120deg,rgba(36,182,142,0.95),rgba(30,154,120,0.9))]" />
+        <div className="absolute inset-0 bg-[linear-gradient(120deg,var(--primary),var(--nexus-primary-dark))] opacity-95" />
         <div className="absolute right-0 top-0 h-full w-1/2 bg-white/5" />
         <div className="absolute bottom-0 left-0 h-24 w-full bg-black/5" />
       </div>
@@ -60,7 +60,7 @@ function HeroSection() {
             <div className="flex flex-wrap gap-3 mb-10">
               <a
                 href={isAuthenticated ? "/projetos" : "/registro"}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-white text-[#1E9A78] rounded-full font-700 text-sm shadow-lg hover:bg-[#F9FAFB] transition-all duration-200 active:scale-[0.97]"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-white text-primary/90 rounded-full font-700 text-sm shadow-lg hover:bg-background transition-all duration-200 active:scale-[0.97]"
               >
                 {isAuthenticated ? "Explorar projetos" : "Quero participar"}
                 <ArrowRight className="w-4 h-4" />
@@ -104,12 +104,12 @@ function HeroSection() {
               </div>
               <div className="absolute right-0 top-8 bg-white rounded-xl p-4 shadow-xl w-40">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-lg bg-[#F3F9F6] flex items-center justify-center">
-                    <ClipboardList className="w-4 h-4 text-[#24B68E]" />
+                  <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center">
+                    <ClipboardList className="w-4 h-4 text-primary" />
                   </div>
-                  <span className="text-sm font-800 text-[#1F2937]">Fluxo claro</span>
+                  <span className="text-sm font-800 text-foreground">Fluxo claro</span>
                 </div>
-                <p className="text-xs text-[#6B7280] leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   Proposta, revisão, projeto ativo e relatório final.
                 </p>
               </div>
@@ -118,9 +118,9 @@ function HeroSection() {
                   <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center">
                     <BarChart3 className="w-4 h-4 text-amber-600" />
                   </div>
-                  <span className="text-sm font-800 text-[#1F2937]">Indicadores</span>
+                  <span className="text-sm font-800 text-foreground">Indicadores</span>
                 </div>
-                <p className="text-xs text-[#6B7280] leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   Status, participação, entregas e evolução.
                 </p>
               </div>
@@ -130,8 +130,8 @@ function HeroSection() {
       </div>
 
       <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none">
-        <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="w-full h-24 lg:h-28">
-          <path d="M0,58 C330,112 1020,6 1440,62 L1440,120 L0,120 Z" fill="#F9FAFB" />
+        <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="w-full h-24 text-background lg:h-28">
+          <path d="M0,58 C330,112 1020,6 1440,62 L1440,120 L0,120 Z" fill="currentColor" />
         </svg>
       </div>
     </section>
@@ -167,24 +167,24 @@ function StudentAttractionSection() {
   ];
 
   return (
-    <section className="section-padding bg-[#F9FAFB]">
+    <section className="section-padding bg-background">
       <div className="container">
         <div className="grid grid-cols-1 lg:grid-cols-[0.82fr_1.18fr] gap-10 items-start">
           <div>
-            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#24B68E]/10 text-[#24B68E] text-sm font-700 mb-4">
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-700 mb-4">
               <GraduationCap className="w-3.5 h-3.5" />
               Para o aluno
             </span>
-            <h2 className="text-3xl lg:text-4xl font-800 text-[#1F2937] mb-4">
+            <h2 className="text-3xl lg:text-4xl font-800 text-foreground mb-4">
               Um motivo visível para entrar no projeto
             </h2>
-            <p className="text-[#6B7280] text-base leading-relaxed mb-6">
+            <p className="text-muted-foreground text-base leading-relaxed mb-6">
               A tela inicial apresenta oportunidades concretas antes da burocracia: bolsas, eventos,
               equipes abertas e caminhos para publicar, testar protótipos e criar portfólio acadêmico.
             </p>
             <Link
               href="/editais"
-              className="inline-flex items-center gap-2 text-sm font-800 text-[#24B68E] hover:text-[#1E9A78]"
+              className="inline-flex items-center gap-2 text-sm font-800 text-primary hover:text-primary/90"
             >
               Ver projetos disponíveis <ArrowRight className="w-4 h-4" />
             </Link>
@@ -195,16 +195,16 @@ function StudentAttractionSection() {
               <Link
                 key={item.title}
                 href={item.href}
-                className={`group bg-white rounded-xl border ${item.border} p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24B68E]/40`}
+                className={`group bg-white rounded-xl border ${item.border} p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40`}
               >
                 <div className={`w-11 h-11 rounded-xl border ${item.badge} flex items-center justify-center mb-4`}>
                   <item.icon className="w-5 h-5" />
                 </div>
-                <h3 className="font-800 text-[#1F2937] text-base mb-2 flex items-center gap-1">
+                <h3 className="font-800 text-foreground text-base mb-2 flex items-center gap-1">
                   {item.title}
-                  <ArrowRight className="w-3.5 h-3.5 text-[#24B68E] opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
+                  <ArrowRight className="w-3.5 h-3.5 text-primary opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
                 </h3>
-                <p className="text-sm text-[#6B7280] leading-relaxed">{item.description}</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
               </Link>
             ))}
           </div>
@@ -252,14 +252,14 @@ function ResearchFlowSection() {
     <section className="section-padding bg-white">
       <div className="container">
         <div className="text-center mb-12">
-          <span className="inline-flex max-w-full items-center justify-center gap-2 px-3 py-1.5 rounded-xl sm:rounded-full bg-[#24B68E]/10 text-[#24B68E] text-sm font-700 mb-4 whitespace-normal">
+          <span className="inline-flex max-w-full items-center justify-center gap-2 px-3 py-1.5 rounded-xl sm:rounded-full bg-primary/10 text-primary text-sm font-700 mb-4 whitespace-normal">
             <Logo className="w-3.5 h-3.5" />
             Fluxo LMPP
           </span>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-800 text-[#1F2937] mb-4 break-words">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-800 text-foreground mb-4 break-words">
             Da proposta ao encerramento, tudo fica rastreável
           </h2>
-          <p className="text-[#6B7280] text-lg max-w-2xl mx-auto leading-relaxed">
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto leading-relaxed">
             O site apresenta o fluxo de pesquisa com linguagem simples para alunos e profundidade suficiente
             para o professor enxergar controle, histórico e indicadores.
           </p>
@@ -267,12 +267,12 @@ function ResearchFlowSection() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {flow.map((item) => (
-            <div key={item.title} className="bg-[#F9FAFB] rounded-xl border border-[#E5E7EB] p-5">
-              <div className="w-11 h-11 rounded-xl bg-white border border-[#E5E7EB] flex items-center justify-center mb-4">
-                <item.icon className="w-5 h-5 text-[#24B68E]" />
+            <div key={item.title} className="bg-background rounded-xl border border-border p-5">
+              <div className="w-11 h-11 rounded-xl bg-white border border-border flex items-center justify-center mb-4">
+                <item.icon className="w-5 h-5 text-primary" />
               </div>
-              <h3 className="font-800 text-[#1F2937] text-base mb-2">{item.title}</h3>
-              <p className="text-sm text-[#6B7280] leading-relaxed">{item.description}</p>
+              <h3 className="font-800 text-foreground text-base mb-2">{item.title}</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
             </div>
           ))}
         </div>
@@ -291,7 +291,7 @@ function ProfessorSection() {
   ];
 
   return (
-    <section className="section-padding bg-[#111827]">
+    <section className="section-padding bg-nexus-deep">
       <div className="container">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
           <div>
@@ -312,23 +312,23 @@ function ProfessorSection() {
             <div className="space-y-4">
               {items.map((item) => (
                 <div key={item} className="flex items-start gap-3">
-                  <div className="w-7 h-7 rounded-lg bg-[#F3F9F6] flex items-center justify-center shrink-0">
-                    <CheckCircle className="w-4 h-4 text-[#24B68E]" />
+                  <div className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center shrink-0">
+                    <CheckCircle className="w-4 h-4 text-primary" />
                   </div>
-                  <p className="text-sm font-600 text-[#1F2937] leading-relaxed">{item}</p>
+                  <p className="text-sm font-600 text-foreground leading-relaxed">{item}</p>
                 </div>
               ))}
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 href={isAuthenticated ? "/aprovacoes" : "/login"}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#24B68E] text-white rounded-full font-700 text-sm hover:bg-[#1E9A78] transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-full font-700 text-sm hover:bg-primary/90 transition-colors"
               >
                 {isAuthenticated ? "Revisar propostas" : "Entrar como professor"} <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href={isAuthenticated ? "/dashboard" : "/sobre"}
-                className="inline-flex items-center gap-2 px-5 py-2.5 border border-[#E5E7EB] text-[#1F2937] rounded-full font-700 text-sm hover:bg-[#F9FAFB] transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 border border-border text-foreground rounded-full font-700 text-sm hover:bg-background transition-colors"
               >
                 {isAuthenticated ? "Ver indicadores" : "Ver estrutura"}
               </Link>
@@ -349,17 +349,17 @@ function HowItWorksSection() {
   ];
 
   return (
-    <section className="section-padding bg-[#F3F9F6]">
+    <section className="section-padding bg-secondary">
       <div className="container">
         <div className="text-center mb-12">
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white text-[#24B68E] text-sm font-700 mb-4">
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white text-primary text-sm font-700 mb-4">
             <Lightbulb className="w-3.5 h-3.5" />
             Jornada simples
           </span>
-          <h2 className="text-3xl lg:text-4xl font-800 text-[#1F2937] mb-4">
+          <h2 className="text-3xl lg:text-4xl font-800 text-foreground mb-4">
             Completo para a gestão, leve para participar
           </h2>
-          <p className="text-[#6B7280] text-lg max-w-xl mx-auto">
+          <p className="text-muted-foreground text-lg max-w-xl mx-auto">
             A complexidade fica organizada no sistema; a experiência do aluno continua direta e convidativa.
           </p>
         </div>
@@ -367,12 +367,12 @@ function HowItWorksSection() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           {steps.map((step, i) => (
             <div key={step.number} className={`relative fade-up stagger-${i + 1}`}>
-              <div className="bg-white rounded-xl border border-[#D8EFE7] p-5 h-full">
-                <div className="w-12 h-12 rounded-xl bg-[#24B68E] text-white font-900 text-lg flex items-center justify-center mb-4">
+              <div className="bg-white rounded-xl border border-primary/20 p-5 h-full">
+                <div className="w-12 h-12 rounded-xl bg-primary text-white font-900 text-lg flex items-center justify-center mb-4">
                   {step.number}
                 </div>
-                <h3 className="font-800 text-[#1F2937] text-base mb-2">{step.title}</h3>
-                <p className="text-sm text-[#6B7280] leading-relaxed">{step.description}</p>
+                <h3 className="font-800 text-foreground text-base mb-2">{step.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{step.description}</p>
               </div>
             </div>
           ))}
@@ -386,7 +386,7 @@ function CTASection() {
   const { isAuthenticated } = useAuth();
 
   return (
-    <section className="section-padding" style={{ backgroundColor: "#24B68E" }}>
+    <section className="section-padding bg-primary">
       <div className="container text-center">
         <div className="max-w-2xl mx-auto">
           <h2 className="text-3xl lg:text-4xl font-800 text-white mb-4">
@@ -399,7 +399,7 @@ function CTASection() {
           <div className="flex flex-wrap justify-center gap-4">
             <a
               href={isAuthenticated ? "/projetos" : "/registro"}
-              className="inline-flex items-center gap-2 px-8 py-3.5 bg-white text-[#24B68E] rounded-full font-700 text-sm shadow-lg hover:bg-[#F9FAFB] transition-all duration-200 active:scale-[0.97]"
+              className="inline-flex items-center gap-2 px-8 py-3.5 bg-white text-primary rounded-full font-700 text-sm shadow-lg hover:bg-background transition-all duration-200 active:scale-[0.97]"
             >
               {isAuthenticated ? "Ver projetos" : "Criar conta"}
               <ArrowRight className="w-4 h-4" />

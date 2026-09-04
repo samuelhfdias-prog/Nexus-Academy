@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 type Theme = "light" | "dark";
+const THEME_STORAGE_KEY = "nexus-academic-theme";
 
 interface ThemeContextType {
   theme: Theme;
@@ -21,12 +22,23 @@ export function ThemeProvider({
   defaultTheme = "light",
   switchable = false,
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (switchable) {
-      const stored = localStorage.getItem("theme");
-      return (stored as Theme) || defaultTheme;
+  const getPreferredTheme = (): Theme => {
+    if (typeof window === "undefined") {
+      return defaultTheme;
     }
-    return defaultTheme;
+
+    const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY) ?? window.localStorage.getItem("theme");
+    if (storedTheme === "light" || storedTheme === "dark") {
+      return storedTheme;
+    }
+
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : defaultTheme;
+  };
+
+  const [theme, setTheme] = useState<Theme>(() => {
+    return switchable ? getPreferredTheme() : defaultTheme;
   });
 
   useEffect(() => {
@@ -38,9 +50,22 @@ export function ThemeProvider({
     }
 
     if (switchable) {
-      localStorage.setItem("theme", theme);
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
     }
   }, [theme, switchable]);
+
+  useEffect(() => {
+    if (!switchable || typeof window === "undefined") return;
+    if (window.localStorage.getItem(THEME_STORAGE_KEY)) return;
+
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleChange = (event: MediaQueryListEvent) => {
+      setTheme(event.matches ? "dark" : "light");
+    };
+
+    media.addEventListener("change", handleChange);
+    return () => media.removeEventListener("change", handleChange);
+  }, [switchable]);
 
   const toggleTheme = switchable
     ? () => {

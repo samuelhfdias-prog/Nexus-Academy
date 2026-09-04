@@ -32,6 +32,18 @@ const loginSchema = z.object({
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
+type LoginErrorData = {
+  remainingAttempts?: number;
+  lockedUntil?: string;
+};
+
+function getLoginErrorData(error: unknown) {
+  if (typeof error !== "object" || error === null || !("data" in error)) {
+    return undefined;
+  }
+
+  return (error as { data?: LoginErrorData }).data;
+}
 
 // ─── Componente Principal ─────────────────────────────────────────────────────
 export default function Login() {
@@ -62,7 +74,7 @@ export default function Login() {
       setServerError(error.message || "Credenciais inválidas. Verifique o email e a senha.");
 
       // Extrair metadados de segurança da resposta se disponíveis
-      const data = (error as any)?.data;
+      const data = getLoginErrorData(error);
       if (data?.remainingAttempts !== undefined) {
         setRemainingAttempts(data.remainingAttempts);
       }
@@ -85,29 +97,29 @@ export default function Login() {
     : null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F3F9F6] to-[#E8F5F0] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-secondary to-secondary/70 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2.5 group">
-            <div className="w-12 h-12 rounded-2xl bg-[#24B68E] flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+            <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
               <Logo className="w-6 h-6 text-white" />
             </div>
-            <span className="font-black text-2xl text-[#1F2937]">
-              Nexus<span className="text-[#6B7280]">_</span>
-              <span className="text-[#24B68E]">Academic</span>
+            <span className="font-black text-2xl text-foreground">
+              Nexus<span className="text-muted-foreground">_</span>
+              <span className="text-primary">Academic</span>
             </span>
           </Link>
-          <p className="mt-3 text-[#6B7280] text-sm">
+          <p className="mt-3 text-muted-foreground text-sm">
             FATEC Pompéia · Plataforma de PD&I
           </p>
         </div>
 
         {/* Card de Login */}
-        <div className="bg-white rounded-2xl shadow-xl border border-[#E5E7EB] p-8">
+        <div className="bg-white rounded-2xl shadow-xl border border-border p-8">
           <div className="mb-6">
-            <h1 className="text-2xl font-800 text-[#1F2937]">Entrar na conta</h1>
-            <p className="text-[#6B7280] text-sm mt-1">
+            <h1 className="text-2xl font-800 text-foreground">Entrar na conta</h1>
+            <p className="text-muted-foreground text-sm mt-1">
               Acesse a plataforma com seu email institucional
             </p>
           </div>
@@ -144,21 +156,21 @@ export default function Login() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
             {/* Campo Email */}
             <div>
-              <label htmlFor="email" className="block text-sm font-600 text-[#374151] mb-1.5">
+              <label htmlFor="email" className="block text-sm font-600 text-muted-foreground mb-1.5">
                 Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
                 <input
                   id="email"
                   type="email"
                   autoComplete="email"
                   placeholder="seu.email@fatec.sp.gov.br"
                   {...register("email")}
-                  className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-[#24B68E]/30 ${
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-primary/30 ${
                     errors.email
                       ? "border-red-300 bg-red-50 focus:border-red-400"
-                      : "border-[#D1D5DB] bg-white focus:border-[#24B68E]"
+                      : "border-border bg-white focus:border-primary"
                   }`}
                 />
               </div>
@@ -172,27 +184,27 @@ export default function Login() {
 
             {/* Campo Senha */}
             <div>
-              <label htmlFor="password" className="block text-sm font-600 text-[#374151] mb-1.5">
+              <label htmlFor="password" className="block text-sm font-600 text-muted-foreground mb-1.5">
                 Senha
               </label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder="••••••••"
                   {...register("password")}
-                  className={`w-full pl-10 pr-12 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-[#24B68E]/30 ${
+                  className={`w-full pl-10 pr-12 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-primary/30 ${
                     errors.password
                       ? "border-red-300 bg-red-50 focus:border-red-400"
-                      : "border-[#D1D5DB] bg-white focus:border-[#24B68E]"
+                      : "border-border bg-white focus:border-primary"
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#6B7280] transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-muted-foreground transition-colors"
                   aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -209,7 +221,7 @@ export default function Login() {
             <div className="flex justify-end">
               <Link
                 href="/recuperar-senha"
-                className="text-xs font-800 text-[#24B68E] hover:text-[#1E9A78]"
+                className="text-xs font-800 text-primary hover:text-primary/90"
               >
                 Esqueci minha senha
               </Link>
@@ -219,7 +231,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={isSubmitting || loginMutation.isPending || (lockoutMinutes !== null && lockoutMinutes > 0)}
-              className="w-full py-3 px-6 rounded-xl bg-[#24B68E] text-white font-700 text-sm transition-all duration-200 hover:bg-[#1E9A78] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+              className="w-full py-3 px-6 rounded-xl bg-primary text-white font-700 text-sm transition-all duration-200 hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
             >
               {loginMutation.isPending ? (
                 <span className="flex items-center justify-center gap-2">
@@ -238,24 +250,24 @@ export default function Login() {
           {/* Divisor */}
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#E5E7EB]" />
+              <div className="w-full border-t border-border" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-3 text-[#9CA3AF]">Não tem uma conta?</span>
+              <span className="bg-white px-3 text-muted-foreground/70">Não tem uma conta?</span>
             </div>
           </div>
 
           {/* Link para Registro */}
           <Link
             href="/registro"
-            className="w-full flex items-center justify-center py-3 px-6 rounded-xl border-2 border-[#24B68E] text-[#24B68E] font-700 text-sm transition-all duration-200 hover:bg-[#F3F9F6] active:scale-[0.98]"
+            className="w-full flex items-center justify-center py-3 px-6 rounded-xl border-2 border-primary text-primary font-700 text-sm transition-all duration-200 hover:bg-secondary active:scale-[0.98]"
           >
             Criar nova conta
           </Link>
         </div>
 
         {/* Nota de segurança */}
-        <p className="text-center text-xs text-[#9CA3AF] mt-6">
+        <p className="text-center text-xs text-muted-foreground/70 mt-6">
           <Lock className="w-3 h-3 inline mr-1" />
           Conexão segura · Senhas protegidas com bcrypt
         </p>

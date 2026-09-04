@@ -1,5 +1,4 @@
 import { useAuth } from "@cliente/funcionalidades/autenticacao/useAuth";
-import { Loader2 } from "lucide-react";
 import React from "react";
 import { Redirect } from "wouter";
 
@@ -32,10 +31,15 @@ export function ProtectedRoute({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F9FAFB]">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 text-[#24B68E] animate-spin" />
-          <p className="text-sm text-[#6B7280] font-600">A verificar acesso...</p>
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-full max-w-md space-y-4 px-6" role="status" aria-live="polite">
+          <div className="h-7 w-40 animate-pulse rounded-xl bg-muted" />
+          <div className="rounded-2xl border border-border bg-card p-5">
+            <div className="mb-4 h-4 w-4/5 animate-pulse rounded bg-muted" />
+            <div className="mb-2 h-3 w-full animate-pulse rounded bg-muted" />
+            <div className="h-3 w-2/3 animate-pulse rounded bg-muted" />
+          </div>
+          <span className="sr-only">Verificando seu acesso.</span>
         </div>
       </div>
     );

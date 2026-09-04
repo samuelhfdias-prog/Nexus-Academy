@@ -104,4 +104,20 @@ export default tseslint.config(
       globals: globalsVitest,
     },
   },
+  {
+    files: ["cliente/src/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Literal[value=/#[0-9A-Fa-f]{3,8}/]",
+          message: "Use os tokens semânticos do tema em vez de cores hexadecimais em telas React.",
+        },
+        {
+          selector: "TemplateElement[value.raw=/#[0-9A-Fa-f]{3,8}/]",
+          message: "Use os tokens semânticos do tema em vez de cores hexadecimais em telas React.",
+        },
+      ],
+    },
+  },
 );

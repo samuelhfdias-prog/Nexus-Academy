@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import {
   Users,  CheckCircle, XCircle, Clock,
-  Shield, ArrowRight, RefreshCw, ChevronRight, Settings
+  Shield, ArrowRight, ChevronRight, Settings
 } from "lucide-react";
 import { AppLayout } from "@cliente/componentes/layout/AppLayout";
 import { trpc } from "@cliente/biblioteca/trpc";
@@ -27,7 +27,7 @@ const ROLE_LABELS: Record<string, string> = {
 const ROLE_COLORS: Record<string, string> = {
   aluno: "bg-blue-50 text-blue-700 border-blue-200",
   professor: "bg-purple-50 text-purple-700 border-purple-200",
-  admin: "bg-[#F3F9F6] text-[#24B68E] border-[#24B68E]/20",
+  admin: "bg-secondary text-primary border-primary/20",
 };
 
 export default function Admin() {
@@ -70,8 +70,8 @@ export default function Admin() {
   if (loading) {
     return (
       <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
-          <div className="w-8 h-8 border-3 border-[#24B68E] border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
         </div>
       </AppLayout>
     );
@@ -80,15 +80,15 @@ export default function Admin() {
   if (!isAuthenticated || user?.role !== "admin") {
     return (
       <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
+        <div className="min-h-screen bg-background flex items-center justify-center">
           <div className="text-center">
-            <div className="w-20 h-20 rounded-2xl bg-[#F3F9F6] flex items-center justify-center mx-auto mb-4">
-              <Shield className="w-10 h-10 text-[#24B68E]/40" />
+            <div className="w-20 h-20 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-4">
+              <Shield className="w-10 h-10 text-primary/40" />
             </div>
-            <h2 className="text-xl font-700 text-[#1F2937] mb-2">Acesso Restrito</h2>
-            <p className="text-[#6B7280] text-sm mb-4">Apenas administradores podem aceder a este painel.</p>
+            <h2 className="text-xl font-700 text-foreground mb-2">Acesso restrito</h2>
+            <p className="text-muted-foreground text-sm mb-4">Apenas administradores podem acessar a este painel.</p>
             {!isAuthenticated ? (
-              <a href={getLoginUrl()} className="inline-flex items-center gap-2 px-6 py-3 bg-[#24B68E] text-white rounded-full font-700 text-sm">
+              <a href={getLoginUrl()} className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-full font-700 text-sm">
                 Entrar <ArrowRight className="w-4 h-4" />
               </a>
             ) : (
@@ -102,12 +102,12 @@ export default function Admin() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-background">
         {/* Header */}
-        <div style={{ backgroundColor: "#0F1624" }} className="pt-8 pb-20 relative overflow-hidden">
+        <div className="bg-nexus-deep pt-8 pb-20 relative overflow-hidden">
           <div className="container relative z-10">
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-xl bg-[#24B68E] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
                 <Settings className="w-5 h-5 text-white" />
               </div>
               <div>
@@ -117,8 +117,8 @@ export default function Admin() {
             </div>
           </div>
           <div className="absolute bottom-0 left-0 w-full">
-            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10">
-              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#F9FAFB" />
+            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10 text-background">
+              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="currentColor" />
             </svg>
           </div>
         </div>
@@ -126,56 +126,56 @@ export default function Admin() {
         <div className="container -mt-6 pb-16">
           {/* Summary Cards */}
           <div className="grid grid-cols-3 gap-4 mb-6">
-            <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#F3F9F6] flex items-center justify-center">
-                <Users className="w-5 h-5 text-[#24B68E]" />
+            <div className="bg-white rounded-2xl border border-border p-4 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center">
+                <Users className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <p className="text-xl font-800 text-[#1F2937]">{usersData?.total ?? "—"}</p>
-                <p className="text-xs text-[#6B7280] font-600">Usuários</p>
+                <p className="text-xl font-800 text-foreground">{usersData?.total ?? "—"}</p>
+                <p className="text-xs text-muted-foreground font-600">Usuários</p>
               </div>
             </div>
-            <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 flex items-center gap-3">
+            <div className="bg-white rounded-2xl border border-border p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
                 <Logo className="w-5 h-5 text-blue-600" />
               </div>
               <div>
-                <p className="text-xl font-800 text-[#1F2937]">{projectsData?.total ?? "—"}</p>
-                <p className="text-xs text-[#6B7280] font-600">Projetos</p>
+                <p className="text-xl font-800 text-foreground">{projectsData?.total ?? "—"}</p>
+                <p className="text-xs text-muted-foreground font-600">Projetos</p>
               </div>
             </div>
-            <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 flex items-center gap-3">
+            <div className="bg-white rounded-2xl border border-border p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
                 <Clock className="w-5 h-5 text-amber-600" />
               </div>
               <div>
-                <p className="text-xl font-800 text-[#1F2937]">{pendingRequests?.length ?? "—"}</p>
-                <p className="text-xs text-[#6B7280] font-600">Pendentes</p>
+                <p className="text-xl font-800 text-foreground">{pendingRequests?.length ?? "—"}</p>
+                <p className="text-xs text-muted-foreground font-600">Pendentes</p>
               </div>
             </div>
           </div>
 
           <Tabs defaultValue="requests" className="space-y-4">
-            <TabsList className="bg-white border border-[#E5E7EB] rounded-xl p-1">
-              <TabsTrigger value="requests" className="rounded-lg text-sm font-600 data-[state=active]:bg-[#24B68E] data-[state=active]:text-white">
+            <TabsList className="bg-white border border-border rounded-xl p-1">
+              <TabsTrigger value="requests" className="rounded-lg text-sm font-600 data-[state=active]:bg-primary data-[state=active]:text-white">
                 Solicitações {pendingRequests && pendingRequests.length > 0 && (
                   <span className="ml-1.5 w-5 h-5 rounded-full bg-amber-500 text-white text-xs flex items-center justify-center font-700">
                     {pendingRequests.length}
                   </span>
                 )}
               </TabsTrigger>
-              <TabsTrigger value="users" className="rounded-lg text-sm font-600 data-[state=active]:bg-[#24B68E] data-[state=active]:text-white">
+              <TabsTrigger value="users" className="rounded-lg text-sm font-600 data-[state=active]:bg-primary data-[state=active]:text-white">
                 Usuários
               </TabsTrigger>
-              <TabsTrigger value="projects" className="rounded-lg text-sm font-600 data-[state=active]:bg-[#24B68E] data-[state=active]:text-white">
+              <TabsTrigger value="projects" className="rounded-lg text-sm font-600 data-[state=active]:bg-primary data-[state=active]:text-white">
                 Projetos
               </TabsTrigger>
             </TabsList>
 
             {/* Requests Tab */}
             <TabsContent value="requests">
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
-                <h3 className="font-700 text-[#1F2937] text-base mb-4">Solicitações Pendentes</h3>
+              <div className="bg-white rounded-2xl border border-border p-6">
+                <h3 className="font-700 text-foreground text-base mb-4">Solicitações Pendentes</h3>
                 {requestsLoading ? (
                   <div className="space-y-3">
                     {Array.from({ length: 3 }).map((_, i) => (
@@ -185,22 +185,22 @@ export default function Admin() {
                 ) : pendingRequests && pendingRequests.length > 0 ? (
                   <div className="space-y-3">
                     {pendingRequests.map(({ request, user: reqUser, project }) => (
-                      <div key={request.id} className="flex items-start justify-between gap-4 p-4 rounded-xl bg-[#F9FAFB] border border-[#F3F4F6]">
+                      <div key={request.id} className="flex items-start justify-between gap-4 p-4 rounded-xl bg-background border border-border">
                         <div className="flex items-start gap-3">
-                          <Avatar className="w-9 h-9 border border-[#E5E7EB]">
-                            <AvatarFallback className="bg-[#24B68E] text-white text-xs font-700">
+                          <Avatar className="w-9 h-9 border border-border">
+                            <AvatarFallback className="bg-primary text-white text-xs font-700">
                               {reqUser.name?.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase() ?? "?"}
                             </AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="text-sm font-700 text-[#1F2937]">{reqUser.name}</p>
-                            <p className="text-xs text-[#6B7280]">
-                              Quer participar de: <span className="font-600 text-[#24B68E]">{project.title}</span>
+                            <p className="text-sm font-700 text-foreground">{reqUser.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              Quer participar de: <span className="font-600 text-primary">{project.title}</span>
                             </p>
                             {request.message && (
-                              <p className="text-xs text-[#4B5563] mt-1 italic">"{request.message}"</p>
+                              <p className="text-xs text-muted-foreground mt-1 italic">"{request.message}"</p>
                             )}
-                            <p className="text-xs text-[#9CA3AF] mt-1">
+                            <p className="text-xs text-muted-foreground/70 mt-1">
                               {new Date(request.createdAt).toLocaleDateString("pt-BR")}
                             </p>
                           </div>
@@ -210,7 +210,7 @@ export default function Admin() {
                             size="sm"
                             onClick={() => reviewMutation.mutate({ id: request.id, status: "aprovado", projectId: request.projectId })}
                             disabled={reviewMutation.isPending}
-                            className="bg-[#24B68E] hover:bg-[#1E9A78] text-white rounded-xl text-xs font-700"
+                            className="bg-primary hover:bg-primary/90 text-white rounded-xl text-xs font-700"
                           >
                             <CheckCircle className="w-3.5 h-3.5 mr-1" /> Aprovar
                           </Button>
@@ -229,8 +229,8 @@ export default function Admin() {
                   </div>
                 ) : (
                   <div className="text-center py-8">
-                    <CheckCircle className="w-10 h-10 text-[#24B68E]/30 mx-auto mb-2" />
-                    <p className="text-sm text-[#6B7280]">Nenhuma solicitação pendente.</p>
+                    <CheckCircle className="w-10 h-10 text-primary/30 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">Nenhuma solicitação pendente.</p>
                   </div>
                 )}
               </div>
@@ -238,9 +238,9 @@ export default function Admin() {
 
             {/* Users Tab */}
             <TabsContent value="users">
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
+              <div className="bg-white rounded-2xl border border-border p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-700 text-[#1F2937] text-base">Usuários ({usersData?.total ?? 0})</h3>
+                  <h3 className="font-700 text-foreground text-base">Usuários ({usersData?.total ?? 0})</h3>
                 </div>
                 {usersLoading ? (
                   <div className="space-y-3">
@@ -251,16 +251,16 @@ export default function Admin() {
                 ) : (
                   <div className="space-y-2">
                     {usersData?.data.map((u) => (
-                      <div key={u.id} className="flex items-center justify-between p-3 rounded-xl hover:bg-[#F9FAFB] transition-colors">
+                      <div key={u.id} className="flex items-center justify-between p-3 rounded-xl hover:bg-background transition-colors">
                         <div className="flex items-center gap-3">
-                          <Avatar className="w-9 h-9 border border-[#E5E7EB]">
-                            <AvatarFallback className="bg-[#F3F4F6] text-[#6B7280] text-xs font-700">
+                          <Avatar className="w-9 h-9 border border-border">
+                            <AvatarFallback className="bg-muted text-muted-foreground text-xs font-700">
                               {u.name?.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase() ?? "?"}
                             </AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="text-sm font-700 text-[#1F2937]">{u.name ?? "—"}</p>
-                            <p className="text-xs text-[#6B7280]">{u.email ?? u.openId}</p>
+                            <p className="text-sm font-700 text-foreground">{u.name ?? "—"}</p>
+                            <p className="text-xs text-muted-foreground">{u.email ?? u.openId}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -272,7 +272,7 @@ export default function Admin() {
                               value={u.role}
                               onValueChange={(v) => updateRoleMutation.mutate({ userId: u.id, role: v as "aluno" | "professor" | "admin" })}
                             >
-                              <SelectTrigger className="w-32 h-7 text-xs rounded-lg border-[#E5E7EB]">
+                              <SelectTrigger className="w-32 h-7 text-xs rounded-lg border-border">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -298,9 +298,9 @@ export default function Admin() {
 
             {/* Projects Tab */}
             <TabsContent value="projects">
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
+              <div className="bg-white rounded-2xl border border-border p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-700 text-[#1F2937] text-base">Todos os Projetos ({projectsData?.total ?? 0})</h3>
+                  <h3 className="font-700 text-foreground text-base">Todos os Projetos ({projectsData?.total ?? 0})</h3>
                 </div>
                 {projectsLoading ? (
                   <div className="space-y-3">
@@ -312,19 +312,19 @@ export default function Admin() {
                   <div className="space-y-2">
                     {projectsData?.data.map(({ project, owner }) => (
                       <Link key={project.id} href={`/projetos/${project.id}`}>
-                        <div className="flex items-center justify-between p-3 rounded-xl hover:bg-[#F9FAFB] transition-colors group cursor-pointer">
+                        <div className="flex items-center justify-between p-3 rounded-xl hover:bg-background transition-colors group cursor-pointer">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-[#F3F9F6] flex items-center justify-center">
-                              <Logo className="w-4.5 h-4.5 text-[#24B68E]" />
+                            <div className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center">
+                              <Logo className="w-4.5 h-4.5 text-primary" />
                             </div>
                             <div>
-                              <p className="text-sm font-700 text-[#1F2937] group-hover:text-[#24B68E] line-clamp-1">{project.title}</p>
-                              <p className="text-xs text-[#6B7280]">{project.thematicArea} · {owner?.name}</p>
+                              <p className="text-sm font-700 text-foreground group-hover:text-primary line-clamp-1">{project.title}</p>
+                              <p className="text-xs text-muted-foreground">{project.thematicArea} · {owner?.name}</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
                             <StatusBadge status={project.status} />
-                            <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
+                            <ChevronRight className="w-4 h-4 text-muted-foreground/70" />
                           </div>
                         </div>
                       </Link>

@@ -65,10 +65,10 @@ export function Navbar({ transparent = false }: NavbarProps) {
 
   const navBg = isTransparent
     ? "bg-transparent"
-    : "bg-white/95 backdrop-blur-md shadow-sm border-b border-[#E5E7EB]";
+    : "bg-card/95 backdrop-blur-md shadow-sm border-b border-border";
 
-  const textColor = isTransparent ? "text-white" : "text-[#1F2937]";
-  const logoColor = isTransparent ? "text-white" : "text-[#24B68E]";
+  const textColor = isTransparent ? "text-white" : "text-foreground";
+  const logoColor = isTransparent ? "text-white" : "text-primary";
 
   const initials = user?.name
     ? user.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()
@@ -83,14 +83,14 @@ export function Navbar({ transparent = false }: NavbarProps) {
           <Link href="/" className="flex items-center gap-2.5 group">
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-105 ${
-                isTransparent ? "bg-white/20" : "bg-[#24B68E]"
+                isTransparent ? "bg-white/20" : "bg-primary"
               }`}
             >
               <Logo className={`w-5 h-5 ${isTransparent ? "text-white" : "text-white"}`} />
             </div>
             <span className={`font-black text-xl tracking-tight ${logoColor}`}>
-              Nexus<span className={isTransparent ? "text-white/80" : "text-[#6B7280]"}>_</span>
-              <span className={isTransparent ? "text-white" : "text-[#24B68E]"}>Academic</span>
+              Nexus<span className={isTransparent ? "text-white/80" : "text-muted-foreground"}>_</span>
+              <span className={isTransparent ? "text-white" : "text-primary"}>Academic</span>
             </span>
           </Link>
 
@@ -102,8 +102,8 @@ export function Navbar({ transparent = false }: NavbarProps) {
                 href={link.href}
                 className={`text-sm font-600 transition-colors duration-200 relative nav-link-underline ${
                   location === link.href
-                    ? isTransparent ? "text-white font-700" : "text-[#24B68E] font-700"
-                    : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-[#24B68E]`
+                    ? isTransparent ? "text-white font-700" : "text-primary font-700"
+                    : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-primary`
                 }`}
               >
                 {link.label}
@@ -116,8 +116,8 @@ export function Navbar({ transparent = false }: NavbarProps) {
                 href={link.href}
                 className={`text-sm font-600 transition-colors duration-200 relative nav-link-underline ${
                   location === link.href
-                    ? isTransparent ? "text-white font-700" : "text-[#24B68E] font-700"
-                    : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-[#24B68E]`
+                    ? isTransparent ? "text-white font-700" : "text-primary font-700"
+                    : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-primary`
                 }`}
               >
                 {link.label}
@@ -130,8 +130,8 @@ export function Navbar({ transparent = false }: NavbarProps) {
                     href="/compatibilidade"
                     className={`text-sm font-600 transition-colors duration-200 relative nav-link-underline ${
                       location === "/compatibilidade"
-                        ? isTransparent ? "text-white font-700" : "text-[#24B68E] font-700"
-                        : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-[#24B68E]`
+                        ? isTransparent ? "text-white font-700" : "text-primary font-700"
+                        : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-primary`
                     }`}
                   >
                     Matching
@@ -142,8 +142,8 @@ export function Navbar({ transparent = false }: NavbarProps) {
                     href="/gestao"
                     className={`text-sm font-600 transition-colors duration-200 relative nav-link-underline ${
                       location === "/gestao"
-                        ? isTransparent ? "text-white font-700" : "text-[#24B68E] font-700"
-                        : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-[#24B68E]`
+                        ? isTransparent ? "text-white font-700" : "text-primary font-700"
+                        : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-primary`
                     }`}
                   >
                     Gestão
@@ -153,8 +153,8 @@ export function Navbar({ transparent = false }: NavbarProps) {
                   href="/dashboard"
                   className={`text-sm font-600 transition-colors duration-200 relative nav-link-underline ${
                     location === "/dashboard"
-                      ? isTransparent ? "text-white font-700" : "text-[#24B68E] font-700"
-                      : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-[#24B68E]`
+                      ? isTransparent ? "text-white font-700" : "text-primary font-700"
+                      : isTransparent ? "text-white/85 hover:text-white" : `${textColor} hover:text-primary`
                   }`}
                 >
                   Dashboard
@@ -169,7 +169,8 @@ export function Navbar({ transparent = false }: NavbarProps) {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className={`p-2 rounded-full transition-colors ${isTransparent ? "text-white hover:bg-white/10" : "text-[#1F2937] hover:bg-[#F3F9F6]"}`}
+                className={`p-2 rounded-full transition-colors ${isTransparent ? "text-white hover:bg-white/10" : "text-foreground hover:bg-secondary"}`}
+                aria-label={theme === "dark" ? "Usar tema claro" : "Usar tema escuro"}
                 title={theme === "dark" ? "Usar tema claro" : "Usar tema escuro"}
               >
                 {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
@@ -179,7 +180,11 @@ export function Navbar({ transparent = false }: NavbarProps) {
               <>
                 <DropdownMenu onOpenChange={(open) => { if (open && unreadCount > 0) markReadMutation.mutate(); }}>
                   <DropdownMenuTrigger asChild>
-                    <button className={`relative p-2 rounded-full transition-colors ${isTransparent ? "text-white hover:bg-white/10" : "text-[#1F2937] hover:bg-[#F3F9F6]"}`}>
+                    <button
+                      type="button"
+                      className={`relative p-2 rounded-full transition-colors ${isTransparent ? "text-white hover:bg-white/10" : "text-foreground hover:bg-secondary"}`}
+                      aria-label={unreadCount > 0 ? `Abrir notificações, ${unreadCount} sem leitura` : "Abrir notificações"}
+                    >
                       <Bell className="w-5 h-5" />
                       {unreadCount > 0 && (
                         <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
@@ -187,26 +192,26 @@ export function Navbar({ transparent = false }: NavbarProps) {
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-80 mt-1 max-h-[400px] overflow-y-auto">
-                    <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between sticky top-0 bg-white z-10">
-                      <p className="font-700 text-[#1F2937]">Notificações</p>
-                      <Link href="/notificacoes" className="text-xs font-800 text-[#24B68E]">
+                    <div className="px-4 py-3 border-b border-border flex items-center justify-between sticky top-0 bg-white z-10">
+                      <p className="font-700 text-foreground">Notificações</p>
+                      <Link href="/notificacoes" className="text-xs font-800 text-primary">
                         Ver todas
                       </Link>
                     </div>
                     {notificationsData && notificationsData.length > 0 ? (
                       <div className="py-2">
                         {notificationsData.map((notif) => (
-                          <div key={notif.id} className={`px-4 py-3 border-b border-[#E5E7EB] last:border-0 ${notif.read ? "opacity-70" : "bg-[#F9FAFB]"}`}>
-                            <p className="text-sm font-700 text-[#1F2937] mb-1">{notif.title}</p>
-                            <p className="text-xs text-[#4B5563] leading-relaxed">{notif.message}</p>
-                            <p className="text-[10px] text-[#9CA3AF] mt-2">{new Date(notif.createdAt).toLocaleDateString("pt-BR")} {new Date(notif.createdAt).toLocaleTimeString("pt-BR")}</p>
+                          <div key={notif.id} className={`px-4 py-3 border-b border-border last:border-0 ${notif.read ? "opacity-70" : "bg-background"}`}>
+                            <p className="text-sm font-700 text-foreground mb-1">{notif.title}</p>
+                            <p className="text-xs text-muted-foreground leading-relaxed">{notif.message}</p>
+                            <p className="text-[10px] text-muted-foreground/70 mt-2">{new Date(notif.createdAt).toLocaleDateString("pt-BR")} {new Date(notif.createdAt).toLocaleTimeString("pt-BR")}</p>
                           </div>
                         ))}
                       </div>
                     ) : (
                       <div className="px-4 py-8 text-center">
-                        <Bell className="w-8 h-8 text-[#9CA3AF] mx-auto mb-2 opacity-20" />
-                        <p className="text-sm text-[#6B7280]">Nenhuma notificação</p>
+                        <Bell className="w-8 h-8 text-muted-foreground/70 mx-auto mb-2 opacity-20" />
+                        <p className="text-sm text-muted-foreground">Nenhuma notificação</p>
                       </div>
                     )}
                   </DropdownMenuContent>
@@ -214,11 +219,15 @@ export function Navbar({ transparent = false }: NavbarProps) {
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button className={`flex items-center gap-2.5 px-3 py-1.5 rounded-full transition-all duration-200 ${
-                      isTransparent ? "hover:bg-white/10 text-white" : "hover:bg-[#F3F9F6] text-[#1F2937]"
-                    }`}>
-                    <Avatar className="w-8 h-8 border-2 border-[#24B68E]/30">
-                      <AvatarFallback className="bg-[#24B68E] text-white text-xs font-700">
+                    <button
+                      type="button"
+                      className={`flex items-center gap-2.5 px-3 py-1.5 rounded-full transition-all duration-200 ${
+                      isTransparent ? "hover:bg-white/10 text-white" : "hover:bg-secondary text-foreground"
+                    }`}
+                      aria-label="Abrir opções da conta"
+                    >
+                    <Avatar className="w-8 h-8 border-2 border-primary/30">
+                      <AvatarFallback className="bg-primary text-white text-xs font-700">
                         {initials}
                       </AvatarFallback>
                     </Avatar>
@@ -230,7 +239,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
                   <div className="px-3 py-2 border-b border-border">
                     <p className="text-xs text-muted-foreground">Sessão iniciada como</p>
                     <p className="text-sm font-600 truncate">{user.email ?? user.name}</p>
-                    <span className="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-600 bg-[#F3F9F6] text-[#24B68E] border border-[#24B68E]/20">
+                    <span className="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-600 bg-secondary text-primary border border-primary/20">
                       {user.role === "admin" ? "Administrador" : user.role === "professor" ? "Professor" : "Aluno"}
                     </span>
                   </div>
@@ -275,7 +284,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
                     onClick={() => logoutMutation.mutate()}
                     className="text-red-600 focus:text-red-600 cursor-pointer"
                   >
-                    <LogOut className="w-4 h-4 mr-2" /> Terminar Sessão
+                    <LogOut className="w-4 h-4 mr-2" /> Sair
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -285,7 +294,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
                 <Link
                   href="/login"
                   className={`text-sm font-600 transition-colors duration-200 ${
-                    isTransparent ? "text-white/85 hover:text-white" : "text-[#1F2937] hover:text-[#24B68E]"
+                    isTransparent ? "text-white/85 hover:text-white" : "text-foreground hover:text-primary"
                   }`}
                 >
                   Entrar
@@ -294,11 +303,11 @@ export function Navbar({ transparent = false }: NavbarProps) {
                   href="/registro"
                   className={`text-sm font-700 px-5 py-2.5 rounded-full transition-all duration-200 active:scale-[0.97] ${
                     isTransparent
-                      ? "bg-white text-[#24B68E] hover:bg-[#F3F9F6] shadow-md"
-                      : "bg-[#24B68E] text-white hover:bg-[#1E9A78] shadow-sm"
+                      ? "bg-white text-primary hover:bg-secondary shadow-md"
+                      : "bg-primary text-white hover:bg-primary/90 shadow-sm"
                   }`}
                 >
-                  Começar Agora
+                  Começar agora
                 </Link>
               </>
             )}
@@ -306,11 +315,13 @@ export function Navbar({ transparent = false }: NavbarProps) {
 
           {/* Mobile Menu Toggle */}
           <button
+            type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
             className={`lg:hidden p-2 rounded-lg transition-colors ${
-              isTransparent ? "text-white hover:bg-white/10" : "text-[#1F2937] hover:bg-[#F3F9F6]"
+              isTransparent ? "text-white hover:bg-white/10" : "text-foreground hover:bg-secondary"
             }`}
-            aria-label="Toggle menu"
+            aria-label={mobileOpen ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -329,7 +340,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
       <div
         className={`lg:hidden fixed left-0 right-0 top-[72px] z-50 overflow-y-auto transition-all duration-300 ${
           mobileOpen ? "max-h-[calc(100vh-72px)] opacity-100 shadow-xl" : "max-h-0 opacity-0 pointer-events-none"
-        } bg-white border-b border-[#E5E7EB]`}
+        } bg-white border-b border-border`}
       >
         <div className="container py-6 flex flex-col gap-2">
           {NAV_LINKS.map((link) => (
@@ -338,8 +349,8 @@ export function Navbar({ transparent = false }: NavbarProps) {
               href={link.href}
               className={`px-4 py-3 rounded-lg text-sm font-600 transition-colors ${
                 location === link.href
-                  ? "bg-[#F3F9F6] text-[#24B68E]"
-                  : "text-[#1F2937] hover:bg-[#F9FAFB]"
+                  ? "bg-secondary text-primary"
+                  : "text-foreground hover:bg-background"
               }`}
             >
               {link.label}
@@ -352,8 +363,8 @@ export function Navbar({ transparent = false }: NavbarProps) {
               href={link.href}
               className={`px-4 py-3 rounded-lg text-sm font-600 transition-colors ${
                 location === link.href
-                  ? "bg-[#F3F9F6] text-[#24B68E]"
-                  : "text-[#1F2937] hover:bg-[#F9FAFB]"
+                  ? "bg-secondary text-primary"
+                  : "text-foreground hover:bg-background"
               }`}
             >
               {link.label}
@@ -365,7 +376,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
                 <Link
                   href="/compatibilidade"
                   className={`px-4 py-3 rounded-lg text-sm font-600 transition-colors ${
-                    location === "/compatibilidade" ? "bg-[#F3F9F6] text-[#24B68E]" : "text-[#1F2937] hover:bg-[#F9FAFB]"
+                    location === "/compatibilidade" ? "bg-secondary text-primary" : "text-foreground hover:bg-background"
                   }`}
                 >
                   Matching
@@ -375,7 +386,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
                 <Link
                   href="/gestao"
                   className={`px-4 py-3 rounded-lg text-sm font-600 transition-colors ${
-                    location === "/gestao" ? "bg-[#F3F9F6] text-[#24B68E]" : "text-[#1F2937] hover:bg-[#F9FAFB]"
+                    location === "/gestao" ? "bg-secondary text-primary" : "text-foreground hover:bg-background"
                   }`}
                 >
                   Gestão
@@ -384,7 +395,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
               <Link
                 href="/dashboard"
                 className={`px-4 py-3 rounded-lg text-sm font-600 transition-colors ${
-                  location === "/dashboard" ? "bg-[#F3F9F6] text-[#24B68E]" : "text-[#1F2937] hover:bg-[#F9FAFB]"
+                  location === "/dashboard" ? "bg-secondary text-primary" : "text-foreground hover:bg-background"
                 }`}
               >
                 Dashboard
@@ -392,21 +403,21 @@ export function Navbar({ transparent = false }: NavbarProps) {
               <Link
                 href="/notificacoes"
                 className={`px-4 py-3 rounded-lg text-sm font-600 transition-colors ${
-                  location === "/notificacoes" ? "bg-[#F3F9F6] text-[#24B68E]" : "text-[#1F2937] hover:bg-[#F9FAFB]"
+                  location === "/notificacoes" ? "bg-secondary text-primary" : "text-foreground hover:bg-background"
                 }`}
               >
                 Notificações
               </Link>
             </>
           )}
-          <div className="border-t border-[#E5E7EB] mt-2 pt-3 flex flex-col gap-2">
+          <div className="border-t border-border mt-2 pt-3 flex flex-col gap-2">
             {isAuthenticated ? (
               <>
-                <Link href="/perfil" className="px-4 py-3 rounded-lg text-sm font-600 text-[#1F2937] hover:bg-[#F9FAFB] flex items-center gap-2">
+                <Link href="/perfil" className="px-4 py-3 rounded-lg text-sm font-600 text-foreground hover:bg-background flex items-center gap-2">
                   <User className="w-4 h-4" /> Meu Perfil
                 </Link>
                 {user?.role === "admin" && (
-                  <Link href="/admin" className="px-4 py-3 rounded-lg text-sm font-600 text-[#1F2937] hover:bg-[#F9FAFB] flex items-center gap-2">
+                  <Link href="/admin" className="px-4 py-3 rounded-lg text-sm font-600 text-foreground hover:bg-background flex items-center gap-2">
                     <Settings className="w-4 h-4" /> Painel Admin
                   </Link>
                 )}
@@ -414,23 +425,24 @@ export function Navbar({ transparent = false }: NavbarProps) {
                   <button
                     type="button"
                     onClick={toggleTheme}
-                    className="px-4 py-3 rounded-lg text-sm font-600 text-[#1F2937] hover:bg-[#F9FAFB] flex items-center gap-2 text-left"
+                    className="px-4 py-3 rounded-lg text-sm font-600 text-foreground hover:bg-background flex items-center gap-2 text-left"
                   >
                     {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
                     {theme === "dark" ? "Tema claro" : "Tema escuro"}
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={() => logoutMutation.mutate()}
                   className="px-4 py-3 rounded-lg text-sm font-600 text-red-600 hover:bg-red-50 flex items-center gap-2 text-left"
                 >
-                  <LogOut className="w-4 h-4" /> Terminar Sessão
+                  <LogOut className="w-4 h-4" /> Sair
                 </button>
               </>
             ) : (
               <Link
                 href="/login"
-                className="mx-4 py-3 rounded-full text-sm font-700 text-center bg-[#24B68E] text-white hover:bg-[#1E9A78] transition-colors"
+                className="mx-4 py-3 rounded-full text-sm font-700 text-center bg-primary text-white hover:bg-primary/90 transition-colors"
               >
                 Entrar / Cadastrar
               </Link>
