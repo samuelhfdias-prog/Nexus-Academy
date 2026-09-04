@@ -50,7 +50,7 @@ Este projeto foi desenvolvido para:
 
 ## Aprimoramentos para Apresentação
 
-Esta versão consolida as **Fases 0, 1, 2, 3 e 4**, combinando fundação técnica, segurança, reorganização arquitetural, fortalecimento do modelo de dados e funcionalidades acadêmicas completas para facilitar a apresentação ao professor responsável.
+Esta versão consolida as **Fases 0 a 7**, combinando fundação técnica, segurança, reorganização arquitetural, fortalecimento do modelo de dados, funcionalidades acadêmicas completas, revisão visual, bateria ampliada de testes e material de apresentação para o professor responsável.
 
 Melhorias entregues:
 
@@ -82,6 +82,10 @@ Melhorias entregues:
 - professor/admin ganhou gestão acadêmica com visão de coordenação, exportação CSV/PDF, prévia de digest e organização de grupos de pesquisa;
 - perfis públicos de pesquisadores, ORCID, Lattes, ResearchGate e preferência de resumo semanal foram adicionados;
 - a interface passou a contar com PWA, tema claro/escuro e central de notificações.
+- a experiência visual foi revisada com tokens de tema, rotas sob demanda, estados de carregamento/erro/vazio e validação visual em navegador;
+- a suíte automatizada chegou a 136 testes, com 90,30% de cobertura em `servidor/dominio/`;
+- o comando `pnpm seed:demo` cria uma base local com perfis de aluno, professor e admin para demonstração;
+- a apresentação `docs/Nexus_Academic_Pitch.pptx` e o roteiro `docs/ROTEIRO_APRESENTACAO.md` foram preparados para defesa da proposta ao professor.
 
 Resultado: o projeto fica mais defensável para apresentação porque deixa claro que a plataforma não é apenas uma tela bonita; ela protege consistência, permissões e histórico de dados desde a base.
 
@@ -408,10 +412,24 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 ```bash
 pnpm install
 copy .env.example .env
+pnpm db:push
+pnpm seed:demo
 pnpm dev
 ```
 
 Edite o arquivo `.env` local antes de rodar em produção. O `JWT_SECRET` é obrigatório em produção e precisa ter pelo menos 32 caracteres. O `.env` real nunca deve ser commitado; somente o `.env.example` fica versionado como modelo seguro.
+
+### Dados de demonstração
+
+O comando `pnpm seed:demo` prepara uma base local para apresentação com projetos, editais, tarefas, relatório parcial, grupo de pesquisa e três perfis:
+
+| Papel | E-mail | Senha |
+|---|---|---|
+| Aluno | `aluno.demo@nexus.edu.br` | `Nexus@2026!` |
+| Professor | `professor.demo@nexus.edu.br` | `Nexus@2026!` |
+| Admin | `admin.demo@nexus.edu.br` | `Nexus@2026!` |
+
+Esses usuários servem apenas para ambiente local de demonstração. Em produção, as contas devem ser criadas com senha própria ou autenticação institucional.
 
 ### Produção
 
@@ -445,6 +463,7 @@ pnpm start
 - `pnpm format`: formata o código com Prettier.
 - `pnpm test`: executa testes.
 - `pnpm db:push`: gera e aplica migrações Drizzle.
+- `pnpm seed:demo`: cria dados e usuários locais para demonstração.
 
 ---
 

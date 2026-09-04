@@ -13,7 +13,8 @@
     "test": "vitest run --config vitest.config.ts",
     "test:coverage": "vitest run --coverage --config vitest.config.ts",
     "verificar": "pnpm lint && pnpm check && pnpm test",
-    "db:push": "drizzle-kit generate && drizzle-kit migrate"
+    "db:push": "drizzle-kit generate && drizzle-kit migrate",
+    "seed:demo": "tsx servidor/seeds/demo.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

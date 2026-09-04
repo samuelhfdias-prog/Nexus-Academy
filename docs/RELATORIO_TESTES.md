@@ -212,3 +212,22 @@ Data da medição: 2026-09-04.
 - Playwright não foi adicionado como dependência porque exigiria instalar navegadores e aumentaria bastante o peso do projeto. Os cinco fluxos críticos estão cobertos por Vitest com tRPC e SQLite em memória, que validam o resultado real das operações.
 - `axe-core` ainda não foi incorporado como suíte automática. A Fase 5 revisou acessibilidade visual e estrutural, e a Fase 6 adicionou testes de componentes para estados acessíveis; a automação com axe fica como próximo incremento antes de produção.
 - Teste de carga com 1.000 projetos, 5.000 usuários e 20.000 solicitações ainda não foi executado. O relatório de apresentação deve citar esse item como pendente, sem inflar número.
+
+## Verificação final da Fase 7
+
+Data da medição: 2026-09-04.
+
+| Comando ou verificação | Resultado | Observações |
+|---|---|---|
+| `pnpm seed:demo` | Passou | Criou/atualizou perfis demo de aluno, professor e admin com dados acadêmicos para apresentação. |
+| Geração do PPTX | Passou | `docs/Nexus_Academic_Pitch.pptx` criado com 19 slides, notas do apresentador e tabela nativa no slide 15. |
+| Validação estrutural do PPTX | Passou | Integridade do pacote, contagem de slides, tamanho 16:9, fontes aprovadas e reimportação pela ferramenta de apresentação sem achados. |
+| Renderização visual do PPTX | Passou | 19 slides renderizados em PNG para conferência; slides de vitrine, tabela e encerramento revisados visualmente. |
+| `pnpm verificar` | Passou | Executou lint, checagem de tipos e 136 testes em sequência; restou apenas aviso externo do `baseline-browser-mapping`. |
+| `pnpm build` | Passou | Build de produção gerado com frontend e backend empacotados. |
+
+## Materiais de apresentação da Fase 7
+
+- `docs/Nexus_Academic_Pitch.pptx`: apresentação para o professor com problema, solução, fluxo, telas reais, arquitetura, segurança, antes/depois, qualidade, roadmap e pedido de validação.
+- `docs/ROTEIRO_APRESENTACAO.md`: fala sugerida por slide, roteiro de demonstração com usuários demo e respostas para perguntas prováveis.
+- `servidor/seeds/demo.ts`: seed local idempotente para carregar projetos, chamadas, proposta de aluno, anexos, relatório, tarefas, grupo de pesquisa e competências.

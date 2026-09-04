@@ -78,3 +78,34 @@
 - Perfil do usuário passou a editar dados acadêmicos públicos e preferência de resumo semanal.
 - Interface recebeu manifesto PWA, service worker, tema claro/escuro e navegação ajustada por papel.
 - Testes cobrem vitrine pública, ocultação de rascunhos, inscrição única, revisão professoral, notificação, bloqueio por limite de vagas, anexos, relatórios, matching, convites e recuperação de senha.
+
+## Fase 5
+
+- Revisão visual completa das páginas principais após o ajuste de CSS.
+- Tema claro/escuro consolidado com tokens semânticos em `cliente/src/index.css`.
+- Removidas cores hexadecimais e RGB hardcoded dos arquivos TSX do cliente.
+- Adicionada regra de lint para impedir regressão de cores soltas nos componentes.
+- Rotas principais passaram a carregar sob demanda, reduzindo o peso inicial do frontend.
+- Estados de carregamento, vazio, erro e retry foram padronizados em páginas críticas.
+- Cabeçalho, menu mobile, guardas de rota e botões de ícone receberam ajustes de acessibilidade.
+- Validação visual realizada no navegador local em páginas públicas, áreas de aluno, professor e gestão.
+
+## Fase 6
+
+- Suíte automatizada ampliada para 18 arquivos de teste e 136 testes.
+- Cobertura V8 configurada com meta mínima para `servidor/dominio/`.
+- Cobertura de domínio registrada em 90,30% de statements/linhas.
+- Adicionados testes de segurança para sessão inválida, isolamento de papel, bloqueio de acesso indevido e limites de membros.
+- Serviços de chamadas, propostas, participação, projetos, relatórios, convites, grupos, exportações e recuperação de senha receberam cenários adicionais.
+- Relatório de testes passou a separar itens verificados de pendências ainda não automatizadas, como Playwright, axe e teste de carga.
+
+## Fase 7
+
+- Criado `servidor/seeds/demo.ts` para preparar uma base local humanizada de demonstração.
+- Adicionado o comando `pnpm seed:demo`, com perfis de aluno, professor e admin.
+- README atualizado com passos de execução, usuários de demonstração e orientação de apresentação.
+- Mensagens compartilhadas de autenticação e permissão foram ajustadas para português.
+- Capturas reais do site foram usadas como base da apresentação para o professor.
+- Gerado `docs/Nexus_Academic_Pitch.pptx` com 19 slides, notas do apresentador e tabela nativa editável.
+- Criado `docs/ROTEIRO_APRESENTACAO.md` com fala por slide, roteiro de demonstração e respostas para perguntas prováveis.
+- O PPTX passou por validação estrutural, validação de layout, checagem de fontes e reimportação pela ferramenta de apresentação.
