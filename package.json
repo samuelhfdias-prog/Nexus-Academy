@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run --config vitest.config.ts",
+    "test:coverage": "vitest run --coverage --config vitest.config.ts",
     "verificar": "pnpm lint && pnpm check && pnpm test",
     "db:push": "drizzle-kit generate && drizzle-kit migrate"
   },
@@ -103,6 +104,7 @@
     "@types/react": "^19.2.1",
     "@types/react-dom": "^19.2.1",
     "@vitejs/plugin-react": "^5.0.4",
+    "@vitest/coverage-v8": "^2.1.9",
     "add": "^2.0.6",
     "autoprefixer": "^10.4.20",
     "cross-env": "^10.1.0",

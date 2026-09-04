@@ -49,7 +49,7 @@ async function runMigrationFile(fileName: string) {
     path.join(process.cwd(), "drizzle", fileName),
     "utf8"
   );
-  const client = createClient({ url: process.env.DATABASE_URL! });
+  const client = createClient({ url: process.env.DATABASE_URL ?? "" });
 
   try {
     for (const statement of migrationSql.split("--> statement-breakpoint")) {
@@ -669,7 +669,9 @@ describe("database foundation", () => {
 
     const reports = await professorCaller.phase4.listReports({ projectId });
     expect(reports).toHaveLength(1);
-    const reportId = reports[0]!.id;
+    const [report] = reports;
+    if (!report) throw new Error("Relatório de teste não criado");
+    const reportId = report.id;
 
     await alunoCaller.phase4.submitReport({
       id: reportId,
@@ -684,7 +686,7 @@ describe("database foundation", () => {
 
     const db = await getDb();
     const [attachment] = await db.select().from(projectAttachments).limit(1);
-    const [report] = await db
+    const [reportRow] = await db
       .select()
       .from(projectReports)
       .where(sql`${projectReports.id} = ${reportId}`)
@@ -692,8 +694,8 @@ describe("database foundation", () => {
     const comments = await db.select().from(reviewComments);
 
     expect(attachment?.kind).toBe("entrega");
-    expect(report?.status).toBe("aprovado");
-    expect(report?.submittedBy).toBe(alunoId);
+    expect(reportRow?.status).toBe("aprovado");
+    expect(reportRow?.submittedBy).toBe(alunoId);
     expect(comments.map(item => item.message)).toContain(
       "Relatório aprovado com boa evolução."
     );
@@ -784,9 +786,11 @@ describe("database foundation", () => {
 
     const invitations = await alunoCaller.phase4.myInvitations();
     expect(invitations).toHaveLength(1);
+    const [invitation] = invitations;
+    if (!invitation) throw new Error("Convite de teste não criado");
 
     await alunoCaller.phase4.respondInvitation({
-      id: invitations[0]!.invitation.id,
+      id: invitation.invitation.id,
       accept: true,
     });
 
@@ -812,9 +816,12 @@ describe("database foundation", () => {
 
     expect(recovery.success).toBe(true);
     expect(recovery.previewToken).toBeTruthy();
+    if (!recovery.previewToken) {
+      throw new Error("Token de recuperação de teste não criado");
+    }
 
     await publicCaller.phase4.resetPassword({
-      token: recovery.previewToken!,
+      token: recovery.previewToken,
       password: "SenhaForte@123",
     });
 

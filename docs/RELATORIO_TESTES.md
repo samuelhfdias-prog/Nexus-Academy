@@ -133,3 +133,82 @@ Data da medição: 2026-09-04.
 - Matching aluno-projeto ordena oportunidades conforme competências do aluno.
 - Convite direto aceito cria vínculo de membro respeitando capacidade do projeto.
 - Recuperação de senha gera token seguro, registra mensagem em fila interna e permite redefinir senha válida.
+
+## Verificação final da Fase 5
+
+Data da medição: 2026-09-04.
+
+| Comando | Resultado | Observações |
+|---|---|---|
+| `pnpm verificar` | Passou | Executou lint, checagem de tipos e testes após a revisão visual e de experiência. |
+| `pnpm lint` | Passou | Frontend sem cores hexadecimais ou RGB hardcoded em `.tsx`; regra de lint adicionada para impedir regressão. |
+| `pnpm check` | Passou | TypeScript sem emissão após code splitting por rota e ajustes de tema. |
+| `pnpm test` | Passou | 11 arquivos de teste, 94 testes passando no fechamento da fase. |
+| `pnpm build` | Passou | Build de produção passou após divisão de rotas com `React.lazy`. |
+
+## Regressões e qualidade cobertas na Fase 5
+
+- Modo escuro funcional com alternância no cabeçalho, persistência local e respeito ao tema do sistema.
+- Tokens semânticos centralizados em `cliente/src/index.css`, evitando dependência de cores soltas nos componentes.
+- Estados de carregamento, vazio, erro e retry padronizados em páginas críticas.
+- Rotas principais carregadas sob demanda para reduzir o pacote inicial.
+- Onboarding por papel no painel, com foco em aluno, professor e administração.
+- Cabeçalho, menu mobile, botões de ícone e guardas de rota revisados com rótulos acessíveis.
+- Validação visual feita no navegador local nas rotas `/`, `/projetos`, `/editais`, `/dashboard`, `/gestao` e `/projetos/6`.
+
+## Verificação final da Fase 6
+
+Data da medição: 2026-09-04.
+
+| Comando | Resultado | Observações |
+|---|---|---|
+| `pnpm verificar` | Passou | Executou lint, checagem de tipos e 136 testes em sequência; restou apenas aviso externo de atualização do `baseline-browser-mapping`. |
+| `pnpm check` | Passou | TypeScript sem emissão após ampliação da bateria. |
+| `pnpm test` | Passou | 18 arquivos de teste, 136 testes passando. |
+| `pnpm test:coverage` | Passou | 18 arquivos de teste, 136 testes, 34,20s de execução com cobertura V8. |
+| Cobertura de `servidor/dominio/` | Passou | 90,30% de statements/linhas, acima da meta de 80%. |
+| `pnpm build` | Passou | Build de produção gerado após a bateria de testes. |
+
+## Cobertura de domínio na Fase 6
+
+| Módulo | Statements | Branches | Funções | Linhas |
+|---|---:|---:|---:|---:|
+| `administracao/servico.ts` | 100% | 100% | 100% | 100% |
+| `chamadas/servico.ts` | 89,94% | 73,23% | 94,73% | 89,94% |
+| `competencias/servico.ts` | 100% | 100% | 100% | 100% |
+| `fase4/servico.ts` | 89,05% | 61,06% | 100% | 89,05% |
+| `indicadores/servico.ts` | 100% | 100% | 100% | 100% |
+| `notificacoes/servico.ts` | 100% | 100% | 100% | 100% |
+| `participacao/servico.ts` | 88,77% | 70,73% | 100% | 88,77% |
+| `perfil/servico.ts` | 100% | 100% | 100% | 100% |
+| `projetos/servico.ts` | 98,82% | 93,33% | 100% | 98,82% |
+| `propostas/servico.ts` | 81,57% | 55,88% | 100% | 81,57% |
+| `tarefas/servico.ts` | 82,90% | 65,00% | 100% | 82,90% |
+
+## Segurança coberta na Fase 6
+
+| Item obrigatório | Cobertura |
+|---|---|
+| `auth.me` sem `passwordHash` e sem lockout | Coberto por testes de autenticação local e contrato tRPC. |
+| Aluno sem acesso a rota de professor/admin | Coberto por bateria explícita de segurança. |
+| Usuário sem editar projeto de terceiro | Coberto por bateria explícita de segurança. |
+| Projeto privado, pausado ou pendente fora da listagem pública | Coberto por integração com SQLite. |
+| Lockout após 5 tentativas falhas | Coberto em `auth-local.test.ts`. |
+| Rate limit por IP | Coberto em `http-security.test.ts`. |
+| Sessão inválida ou expirada | Coberto em `session-security.test.ts`. |
+| `maxMembers` respeitado por solicitação, convite e adição manual | Coberto por fluxos, segurança e serviços de domínio. |
+
+## Bugs e riscos tratados durante a Fase 6
+
+| Achado | Correção |
+|---|---|
+| Cobertura de domínio não era medida isoladamente. | Adicionado `test:coverage` com escopo em `servidor/dominio/` e meta mínima configurada. |
+| Serviços grandes da Fase 4 estavam pouco exercitados por testes unitários. | Adicionados cenários para anexos, relatórios, convites, grupos, exportações, certificados e recuperação de senha. |
+| Algumas tipagens internas mantinham `any` e non-null assertions em testes/camada auxiliar. | Substituídas por tipos explícitos e checagens antes do uso. |
+| Validação de sessão inválida dependia mais de comportamento implícito. | Criado teste direto para sessão ausente, inválida e expirada. |
+
+## Fora do escopo automatizado nesta rodada
+
+- Playwright não foi adicionado como dependência porque exigiria instalar navegadores e aumentaria bastante o peso do projeto. Os cinco fluxos críticos estão cobertos por Vitest com tRPC e SQLite em memória, que validam o resultado real das operações.
+- `axe-core` ainda não foi incorporado como suíte automática. A Fase 5 revisou acessibilidade visual e estrutural, e a Fase 6 adicionou testes de componentes para estados acessíveis; a automação com axe fica como próximo incremento antes de produção.
+- Teste de carga com 1.000 projetos, 5.000 usuários e 20.000 solicitações ainda não foi executado. O relatório de apresentação deve citar esse item como pendente, sem inflar número.

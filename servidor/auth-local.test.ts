@@ -25,6 +25,8 @@ vi.mock("./db", () => ({
 
 import { getDb } from "./db";
 
+type TestDb = Awaited<ReturnType<typeof getDb>>;
+
 // ─── 1. Testes de Validação de Força de Senha ─────────────────────────────────
 describe("validatePasswordStrength", () => {
   describe("Critérios obrigatórios (OWASP / NIST SP 800-63B)", () => {
@@ -216,7 +218,7 @@ describe("registerUser", () => {
   it("rejeita senha fraca antes de acessar o banco", async () => {
     // DB não deve ser chamado se a senha é inválida
     const mockDb = { select: vi.fn() };
-    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+    vi.mocked(getDb).mockResolvedValue(mockDb as unknown as TestDb);
 
     const result = await registerUser(
       "test@fatec.sp.gov.br",
@@ -239,7 +241,7 @@ describe("registerUser", () => {
         }),
       }),
     };
-    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+    vi.mocked(getDb).mockResolvedValue(mockDb as unknown as TestDb);
 
     const result = await registerUser(
       "existente@fatec.sp.gov.br",
@@ -277,7 +279,7 @@ describe("loginUser", () => {
         }),
       }),
     };
-    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+    vi.mocked(getDb).mockResolvedValue(mockDb as unknown as TestDb);
 
     const result = await loginUser("naoexiste@fatec.sp.gov.br", "Nexus@2026!");
     expect(result.success).toBe(false);
@@ -314,7 +316,7 @@ describe("loginUser", () => {
         }),
       }),
     };
-    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+    vi.mocked(getDb).mockResolvedValue(mockDb as unknown as TestDb);
 
     const result = await loginUser("test@fatec.sp.gov.br", "SenhaErrada@2026!");
     expect(result.success).toBe(false);
@@ -351,7 +353,7 @@ describe("loginUser", () => {
         }),
       }),
     };
-    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+    vi.mocked(getDb).mockResolvedValue(mockDb as unknown as TestDb);
 
     const result = await loginUser("test@fatec.sp.gov.br", "SenhaErrada@2026!");
     expect(result.success).toBe(false);
@@ -388,7 +390,7 @@ describe("loginUser", () => {
         }),
       }),
     };
-    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+    vi.mocked(getDb).mockResolvedValue(mockDb as unknown as TestDb);
 
     await loginUser("test@fatec.sp.gov.br", "SenhaErrada@2026!");
     // Deve ter definido lockedUntil (bloqueio de conta)
@@ -418,7 +420,7 @@ describe("loginUser", () => {
         }),
       }),
     };
-    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+    vi.mocked(getDb).mockResolvedValue(mockDb as unknown as TestDb);
 
     const result = await loginUser("test@fatec.sp.gov.br", "qualquer");
     expect(result.success).toBe(false);
@@ -453,7 +455,7 @@ describe("loginUser", () => {
         }),
       }),
     };
-    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+    vi.mocked(getDb).mockResolvedValue(mockDb as unknown as TestDb);
 
     const result = await loginUser("aluno@fatec.sp.gov.br", "Nexus@2026!");
     expect(result.success).toBe(true);
@@ -461,7 +463,7 @@ describe("loginUser", () => {
     expect(result.user?.id).toBe(42);
     expect(result.user?.email).toBe("aluno@fatec.sp.gov.br");
     // SEGURANÇA: passwordHash NUNCA deve ser retornado ao cliente
-    expect((result.user as any)?.passwordHash).toBeUndefined();
+    expect(result.user).not.toHaveProperty("passwordHash");
   });
 
   it("login bem-sucedido reseta contadores de segurança", async () => {
@@ -493,7 +495,7 @@ describe("loginUser", () => {
         }),
       }),
     };
-    vi.mocked(getDb).mockResolvedValue(mockDb as any);
+    vi.mocked(getDb).mockResolvedValue(mockDb as unknown as TestDb);
 
     await loginUser("test@fatec.sp.gov.br", "Nexus@2026!");
     // Deve resetar failedLoginAttempts para 0

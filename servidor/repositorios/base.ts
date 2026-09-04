@@ -411,11 +411,12 @@ export async function addUserSkill(data: InsertUserSkill) {
       )
     )
     .limit(1);
-  if (existing.length > 0) {
+  const [existingSkill] = existing;
+  if (existingSkill) {
     await db
       .update(userSkills)
       .set({ level: data.level })
-      .where(eq(userSkills.id, existing[0]!.id));
+      .where(eq(userSkills.id, existingSkill.id));
   } else {
     await db.insert(userSkills).values(data);
   }
