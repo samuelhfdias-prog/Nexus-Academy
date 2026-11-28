@@ -402,7 +402,10 @@ export default function Admin() {
                                 })
                               }
                             >
-                              <SelectTrigger className="w-32 h-7 text-xs rounded-lg border-border">
+                              <SelectTrigger
+                                aria-label={`Papel de ${u.name ?? "usuário"}`}
+                                className="w-32 h-7 text-xs rounded-lg border-border"
+                              >
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>

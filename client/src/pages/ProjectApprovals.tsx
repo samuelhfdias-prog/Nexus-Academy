@@ -236,7 +236,7 @@ export default function ProjectApprovalsPage() {
                 Todos os projetos foram revisados. Volte mais tarde.
               </p>
               <Link href="/projetos">
-                <Button className="bg-purple-500 hover:bg-purple-600 text-white rounded-full">
+                <Button className="bg-brand-700 hover:bg-brand-800 text-white rounded-full">
                   Ver Projetos
                 </Button>
               </Link>

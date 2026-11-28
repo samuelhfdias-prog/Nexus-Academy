@@ -48,7 +48,7 @@ export function ProjectCard({
   return (
     <Card
       // py-0 gap-0: o Card do shadcn tem py-6/gap-6, que criavam ~80px vazios acima da barra
-      className={`group gap-0 py-0 border border-border hover:border-brand-500/30 transition-all duration-200 card-hover overflow-hidden ${className}`}
+      className={`group relative gap-0 py-0 border border-border hover:border-brand-500/30 transition-all duration-200 card-hover overflow-hidden ${className}`}
     >
       {/* Top accent bar */}
       <div className="h-1 bg-gradient-to-r from-brand-700 to-brand-400" />
@@ -66,8 +66,14 @@ export function ProjectCard({
         </div>
 
         {/* Title */}
+        {/* O link do título cobre o card inteiro (after:inset-0): qualquer clique abre o projeto */}
         <h3 className="font-bold text-foreground text-base leading-snug mb-2 line-clamp-2 group-hover:text-brand-800 transition-colors duration-200">
-          {project.title}
+          <Link
+            href={`/projetos/${project.id}`}
+            className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-brand-600"
+          >
+            {project.title}
+          </Link>
         </h3>
 
         {/* Description */}
@@ -106,13 +112,14 @@ export function ProjectCard({
               {memberCount}/{project.maxMembers ?? 10}
             </span>
           </div>
-          <Link
-            href={`/projetos/${project.id}`}
-            className="flex items-center gap-1 text-xs font-bold text-brand-700 hover:text-brand-800 transition-colors group/link"
+          {/* Indicação visual; o link real é o título (evita dois links iguais por card) */}
+          <span
+            aria-hidden="true"
+            className="flex items-center gap-1 text-xs font-bold text-brand-700 group-hover:text-brand-800 transition-colors"
           >
             Ver mais
-            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/link:translate-x-0.5" />
-          </Link>
+            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </span>
         </div>
 
         {/* Owner */}

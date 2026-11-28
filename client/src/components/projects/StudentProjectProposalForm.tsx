@@ -117,8 +117,8 @@ export function StudentProjectProposalForm({
             plataforma.
           </p>
           <Button
-            onClick={() => navigate("/meus-projetos/propor")}
-            className="bg-blue-500 hover:bg-blue-600 text-white"
+            onClick={() => navigate("/minhas-propostas")}
+            className="bg-brand-700 hover:bg-brand-800 text-white"
           >
             <Plus className="w-4 h-4 mr-2" />
             Propor Projeto
@@ -270,7 +270,7 @@ export function StudentProjectProposalForm({
           </Button>
           <Button
             onClick={handleSubmit}
-            className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-semibold"
+            className="bg-brand-700 hover:bg-brand-800 text-white rounded-lg font-semibold"
             disabled={isSubmitting}
           >
             {isSubmitting ? (
