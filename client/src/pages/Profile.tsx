@@ -79,13 +79,14 @@ export default function Profile() {
   });
 
   const startEdit = () => {
-    if (profileData?.user) {
-      setName(profileData.user.name ?? "");
-      setBio(profileData.user.bio ?? "");
-      setInstitution(profileData.user.institution ?? "");
-      setCourse(profileData.user.course ?? "");
-      setSemester(profileData.user.semester?.toString() ?? "");
-      setBirthDate(profileData.user.birthDate ?? "");
+    if (profileData?.isSelf) {
+      const u = profileData.user;
+      setName(u.name ?? "");
+      setBio(u.bio ?? "");
+      setInstitution(u.institution ?? "");
+      setCourse(u.course ?? "");
+      setSemester(u.semester?.toString() ?? "");
+      setBirthDate(u.birthDate ?? "");
     }
     setEditing(true);
   };
@@ -116,7 +117,8 @@ export default function Profile() {
     );
   }
 
-  const profile = profileData?.user;
+  // Esta página mostra apenas o próprio perfil (dados completos só vêm com isSelf).
+  const profile = profileData?.isSelf ? profileData.user : undefined;
   const userSkills = profileData?.skills ?? [];
   const projects = profileData?.projects;
   const initials = profile?.name?.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase() ?? "U";

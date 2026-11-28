@@ -1,17 +1,11 @@
-export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+export { COOKIE_NAME } from "@shared/const";
 
-// Generate login URL at runtime so redirect URI reflects the current origin.
-export const getLoginUrl = () => {
-  const oauthPortalUrl = import.meta.env.VITE_OAUTH_PORTAL_URL;
-  const appId = import.meta.env.VITE_APP_ID;
-  const redirectUri = `${window.location.origin}/api/oauth/callback`;
-  const state = btoa(redirectUri);
-
-  const url = new URL(`${oauthPortalUrl}/app-auth`);
-  url.searchParams.set("appId", appId);
-  url.searchParams.set("redirectUri", redirectUri);
-  url.searchParams.set("state", state);
-  url.searchParams.set("type", "signIn");
-
-  return url.toString();
-};
+/**
+ * Página de login. A autenticação é local (e-mail e senha).
+ *
+ * Antes, esta função montava uma URL do OAuth do Manus com
+ * `new URL(`${VITE_OAUTH_PORTAL_URL}/app-auth`)`: sem a variável definida,
+ * lançava "Invalid URL" e derrubava TODAS as páginas (a Navbar usa useAuth).
+ */
+export const LOGIN_PATH = "/login";
+export const getLoginUrl = () => LOGIN_PATH;

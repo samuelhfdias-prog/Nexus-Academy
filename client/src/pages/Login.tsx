@@ -5,7 +5,7 @@ import { Logo } from "@/components/Logo";
  * Implementa o fluxo de autenticação local com:
  * - Formulário de email e senha com validação client-side (Zod + react-hook-form)
  * - Feedback de erros genérico (não revela se email existe)
- * - Exibição de tentativas restantes e tempo de bloqueio
+ * - Mensagem única para qualquer falha (não revela se a conta existe ou está bloqueada)
  * - Link para registro de nova conta
  */
 
@@ -14,7 +14,7 @@ import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Eye, EyeOff,  Lock, Mail, AlertCircle, Clock } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, AlertCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 
@@ -39,8 +39,6 @@ export default function Login() {
   const { refresh } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [remainingAttempts, setRemainingAttempts] = useState<number | null>(null);
-  const [lockedUntil, setLockedUntil] = useState<Date | null>(null);
 
   const {
     register,
@@ -59,30 +57,15 @@ export default function Login() {
     onError: (error) => {
       // SEGURANÇA: Exibir mensagem genérica do servidor.
       // O servidor nunca revela se o email existe ou qual campo está errado.
-      setServerError(error.message || "Credenciais inválidas. Verifique o email e a senha.");
-
-      // Extrair metadados de segurança da resposta se disponíveis
-      const data = (error as any)?.data;
-      if (data?.remainingAttempts !== undefined) {
-        setRemainingAttempts(data.remainingAttempts);
-      }
-      if (data?.lockedUntil) {
-        setLockedUntil(new Date(data.lockedUntil));
-      }
+      setServerError(error.message || "E-mail ou senha incorretos.");
     },
   });
 
   const onSubmit = (data: LoginFormData) => {
     setServerError(null);
-    setRemainingAttempts(null);
-    setLockedUntil(null);
     loginMutation.mutate(data);
   };
 
-  // Calcular tempo restante de bloqueio
-  const lockoutMinutes = lockedUntil
-    ? Math.ceil((lockedUntil.getTime() - Date.now()) / 60000)
-    : null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#F3F9F6] to-[#E8F5F0] flex items-center justify-center p-4">
@@ -112,31 +95,13 @@ export default function Login() {
             </p>
           </div>
 
-          {/* Alerta de Bloqueio de Conta */}
-          {lockoutMinutes && lockoutMinutes > 0 && (
-            <div className="mb-4 p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3">
-              <Clock className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
-              <div>
-                <p className="text-sm font-600 text-amber-800">Conta temporariamente bloqueada</p>
-                <p className="text-xs text-amber-700 mt-0.5">
-                  Por segurança, sua conta foi bloqueada após múltiplas tentativas incorretas.
-                  Tente novamente em <strong>{lockoutMinutes} minuto(s)</strong>.
-                </p>
-              </div>
-            </div>
-          )}
 
           {/* Alerta de Erro Genérico */}
-          {serverError && !lockoutMinutes && (
-            <div className="mb-4 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3">
+          {serverError && (
+            <div role="alert" className="mb-4 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
               <div>
                 <p className="text-sm text-red-700">{serverError}</p>
-                {remainingAttempts !== null && remainingAttempts > 0 && (
-                  <p className="text-xs text-red-600 mt-1">
-                    Atenção: {remainingAttempts} tentativa(s) restante(s) antes do bloqueio temporário.
-                  </p>
-                )}
               </div>
             </div>
           )}
@@ -209,7 +174,7 @@ export default function Login() {
             {/* Botão de Submit */}
             <button
               type="submit"
-              disabled={isSubmitting || loginMutation.isPending || (lockoutMinutes !== null && lockoutMinutes > 0)}
+              disabled={isSubmitting || loginMutation.isPending}
               className="w-full py-3 px-6 rounded-xl bg-[#24B68E] text-white font-700 text-sm transition-all duration-200 hover:bg-[#1E9A78] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
             >
               {loginMutation.isPending ? (

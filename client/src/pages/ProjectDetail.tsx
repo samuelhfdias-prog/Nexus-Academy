@@ -230,7 +230,7 @@ export default function ProjectDetail() {
                   </Button>
                 </div>
               )}
-              {!canManage && user?.role === "professor" && owner?.role !== "professor" && project.status !== "concluido" && (
+              {!canManage && user?.role === "professor" && owner?.role === "aluno" && project.status !== "concluido" && (
                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0 mt-2 sm:mt-0">
                   <Button
                     size="sm"

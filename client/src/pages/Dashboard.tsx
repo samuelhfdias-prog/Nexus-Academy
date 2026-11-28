@@ -215,7 +215,7 @@ export default function Dashboard() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <StatCard icon={Logo} label="Total de Projetos" value={stats.totalProjects} sub="na plataforma" />
               <StatCard icon={PlayCircle} label="Projetos Ativos" value={stats.activeProjects} sub="em andamento" color="#10B981" bgColor="#ECFDF5" />
-              <StatCard icon={Users} label="Membros" value={stats.totalMembers} sub="usuários registrados" color="#6366F1" bgColor="#EEF2FF" />
+              <StatCard icon={Users} label="Usuários" value={stats.totalMembers} sub="cadastrados na plataforma" color="#6366F1" bgColor="#EEF2FF" />
               <StatCard icon={Zap} label="Competências" value={stats.totalSkills} sub="habilidades cadastradas" color="#F59E0B" bgColor="#FFFBEB" />
             </div>
           ) : null}

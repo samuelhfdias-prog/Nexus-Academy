@@ -37,7 +37,12 @@ function Router() {
           <ProjectForm />
         </ProtectedRoute>
       </Route>
-      <Route path="/projetos/:id/editar" component={ProjectForm} />
+      {/* Qualquer usuário logado: o backend decide se é o responsável (pode ser um aluno). */}
+      <Route path="/projetos/:id/editar">
+        <ProtectedRoute>
+          <ProjectForm />
+        </ProtectedRoute>
+      </Route>
 
       {/* Rota dinâmica — deve ficar APÓS as estáticas */}
       <Route path="/projetos/:id" component={ProjectDetail} />

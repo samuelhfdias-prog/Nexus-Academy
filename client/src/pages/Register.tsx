@@ -6,7 +6,7 @@ import { Logo } from "@/components/Logo";
  * - Validação client-side com Zod (espelha regras do servidor)
  * - Indicador visual de força de senha em tempo real (score 0-5)
  * - Confirmação de senha com verificação de igualdade
- * - Seleção de papel (aluno / professor)
+ * - Cadastro sempre como aluno (papéis maiores são concedidos por um admin)
  * - Feedback de erros genérico (não revela se email já existe)
  */
 
@@ -17,7 +17,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
   Eye, EyeOff, Lock, Mail, User, AlertCircle,
-  CheckCircle, ShieldCheck, GraduationCap, CalendarDays,
+  CheckCircle, ShieldCheck, CalendarDays,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -49,7 +49,6 @@ const registerSchema = z
       .regex(/[0-9]/, "Deve conter pelo menos um número")
       .regex(/[!@#$%^&*()\-_=+\[\]{};':"\\|,.<>/?`~]/, "Deve conter pelo menos um caractere especial"),
     confirmPassword: z.string().min(1, "Confirmação de senha é obrigatória"),
-    role: z.enum(["aluno", "professor"]),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "As senhas não coincidem",
@@ -152,11 +151,9 @@ export default function Register() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { role: "aluno" },
   });
 
   const passwordValue = watch("password") ?? "";
-  const selectedRole = watch("role");
 
   // Verificar força da senha em tempo real via API do servidor
   const checkStrengthMutation = trpc.auth.checkPasswordStrength.useMutation({
@@ -201,7 +198,6 @@ export default function Register() {
       email: data.email,
       password: data.password,
       name: data.name,
-      role: data.role,
       birthDate: data.birthDate || undefined,
     });
   };
@@ -323,39 +319,11 @@ export default function Register() {
               )}
             </div>
 
-            {/* Seleção de Papel */}
-            <div>
-              <label className="block text-sm font-600 text-[#374151] mb-2">
-                Perfil na instituição
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { value: "aluno", label: "Aluno", icon: GraduationCap, desc: "Participo de projetos" },
-                  { value: "professor", label: "Professor", icon: User, desc: "Coordeno projetos" },
-                ].map(({ value, label, icon: Icon, desc }) => (
-                  <label
-                    key={value}
-                    className={`relative flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
-                      selectedRole === value
-                        ? "border-[#24B68E] bg-[#F3F9F6]"
-                        : "border-[#E5E7EB] hover:border-[#24B68E]/40"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      value={value}
-                      {...register("role")}
-                      className="sr-only"
-                    />
-                    <Icon className={`w-5 h-5 ${selectedRole === value ? "text-[#24B68E]" : "text-[#9CA3AF]"}`} />
-                    <span className={`text-sm font-700 ${selectedRole === value ? "text-[#24B68E]" : "text-[#374151]"}`}>
-                      {label}
-                    </span>
-                    <span className="text-xs text-[#9CA3AF] text-center">{desc}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
+            {/* Papel: todo cadastro público é de aluno. Professores são promovidos por um administrador. */}
+            <p className="text-xs text-[#6B7280] bg-[#F3F9F6] border border-[#24B68E]/20 rounded-xl px-3 py-2.5">
+              Sua conta será criada como <strong>aluno</strong>. Professores: após o cadastro, peça a um
+              administrador da plataforma a liberação do perfil de professor.
+            </p>
 
             {/* Campo Senha com Indicador de Força */}
             <div>

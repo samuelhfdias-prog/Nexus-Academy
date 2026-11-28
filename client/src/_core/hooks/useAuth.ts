@@ -1,7 +1,15 @@
-import { getLoginUrl } from "@/const";
+import { LOGIN_PATH } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { TRPCClientError } from "@trpc/client";
 import { useCallback, useEffect, useMemo } from "react";
+
+/** Chave antiga onde o template gravava o usuário (incluindo o hash da senha). */
+const LEGACY_STORAGE_KEY = "manus-runtime-user-info";
+try {
+  localStorage.removeItem(LEGACY_STORAGE_KEY);
+} catch {
+  // localStorage indisponível (modo privado, bloqueio de cookies): nada a limpar.
+}
 
 type UseAuthOptions = {
   redirectOnUnauthenticated?: boolean;
@@ -9,7 +17,7 @@ type UseAuthOptions = {
 };
 
 export function useAuth(options?: UseAuthOptions) {
-  const { redirectOnUnauthenticated = false, redirectPath = getLoginUrl() } =
+  const { redirectOnUnauthenticated = false, redirectPath = LOGIN_PATH } =
     options ?? {};
   const utils = trpc.useUtils();
 
@@ -41,11 +49,8 @@ export function useAuth(options?: UseAuthOptions) {
     }
   }, [logoutMutation, utils]);
 
+  // Dados do usuário ficam apenas em memória (React Query), nunca em localStorage.
   const state = useMemo(() => {
-    localStorage.setItem(
-      "manus-runtime-user-info",
-      JSON.stringify(meQuery.data)
-    );
     return {
       user: meQuery.data ?? null,
       loading: meQuery.isLoading || logoutMutation.isPending,

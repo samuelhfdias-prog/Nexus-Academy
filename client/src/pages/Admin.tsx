@@ -260,7 +260,7 @@ export default function Admin() {
                           </Avatar>
                           <div>
                             <p className="text-sm font-700 text-[#1F2937]">{u.name ?? "—"}</p>
-                            <p className="text-xs text-[#6B7280]">{u.email ?? u.openId}</p>
+                            <p className="text-xs text-[#6B7280]">{u.email ?? "—"}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
