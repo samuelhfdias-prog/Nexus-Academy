@@ -13,6 +13,7 @@ import {
   Plus,
 } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { PageWave } from "@/components/layout/PageWave";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
@@ -106,8 +107,8 @@ export default function Profile() {
   if (loading || isLoading) {
     return (
       <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
-          <div className="w-8 h-8 border-3 border-[#24B68E] border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen bg-muted flex items-center justify-center">
+          <div className="w-8 h-8 border-3 border-brand-600 border-t-transparent rounded-full animate-spin" />
         </div>
       </AppLayout>
     );
@@ -116,17 +117,17 @@ export default function Profile() {
   if (!isAuthenticated) {
     return (
       <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
+        <div className="min-h-screen bg-muted flex items-center justify-center">
           <div className="text-center">
-            <h2 className="text-xl font-700 text-[#1F2937] mb-2">
+            <h2 className="text-xl font-bold text-foreground mb-2">
               Acesso Restrito
             </h2>
-            <p className="text-[#6B7280] text-sm mb-4">
+            <p className="text-muted-foreground text-sm mb-4">
               Faça login para ver seu perfil.
             </p>
             <a
               href={getLoginUrl()}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#24B68E] text-white rounded-full font-700 text-sm"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 text-white rounded-full font-bold text-sm"
             >
               Entrar <ArrowRight className="w-4 h-4" />
             </a>
@@ -154,109 +155,121 @@ export default function Profile() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-muted">
         {/* Header */}
-        <div
-          style={{ backgroundColor: "#24B68E" }}
-          className="pt-8 pb-24 relative overflow-hidden"
-        >
+        <div className="bg-brand-700 pt-8 pb-24 relative overflow-hidden">
           <div className="container relative z-10">
-            <h1 className="text-2xl font-800 text-white mb-1">Meu Perfil</h1>
-            <p className="text-white/70 text-sm">
+            <h1 className="text-2xl font-extrabold text-white mb-1">
+              Meu Perfil
+            </h1>
+            <p className="text-white/95 text-sm">
               Gerencie suas informações e competências
             </p>
           </div>
-          <div className="absolute bottom-0 left-0 w-full">
-            <svg
-              viewBox="0 0 1440 60"
-              preserveAspectRatio="none"
-              className="w-full h-10"
-            >
-              <path
-                d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z"
-                fill="#F9FAFB"
-              />
-            </svg>
-          </div>
+          <PageWave />
         </div>
 
-        <div className="container max-w-4xl -mt-14 pb-16">
+        <div className="container max-w-4xl relative z-10 -mt-14 pb-16">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Profile Card */}
             <div className="lg:col-span-1">
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6 text-center">
-                <Avatar className="w-20 h-20 mx-auto mb-4 border-4 border-[#24B68E]/20">
-                  <AvatarFallback className="bg-[#24B68E] text-white text-2xl font-800">
+              <div className="bg-white rounded-2xl border border-border p-6 text-center">
+                <Avatar className="w-20 h-20 mx-auto mb-4 border-4 border-brand-500/20">
+                  <AvatarFallback className="bg-brand-700 text-white text-2xl font-extrabold">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
                 {editing ? (
                   <div className="space-y-3 text-left">
                     <div>
-                      <Label className="text-xs font-700 text-[#1F2937]">
+                      <Label
+                        htmlFor="nome"
+                        className="text-xs font-bold text-foreground"
+                      >
                         Nome
                       </Label>
                       <Input
+                        id="nome"
                         value={name}
                         onChange={e => setName(e.target.value)}
-                        className="rounded-xl border-[#E5E7EB] mt-1 text-sm"
+                        className="rounded-xl border-border mt-1 text-sm"
                       />
                     </div>
                     <div>
-                      <Label className="text-xs font-700 text-[#1F2937]">
+                      <Label
+                        htmlFor="bio"
+                        className="text-xs font-bold text-foreground"
+                      >
                         Bio
                       </Label>
                       <Textarea
+                        id="bio"
                         value={bio}
                         onChange={e => setBio(e.target.value)}
-                        className="rounded-xl border-[#E5E7EB] mt-1 text-sm min-h-[80px]"
+                        className="rounded-xl border-border mt-1 text-sm min-h-[80px]"
                         placeholder="Conte um pouco sobre você..."
                       />
                     </div>
                     <div>
-                      <Label className="text-xs font-700 text-[#1F2937]">
+                      <Label
+                        htmlFor="instituicao"
+                        className="text-xs font-bold text-foreground"
+                      >
                         Instituição
                       </Label>
                       <Input
+                        id="instituicao"
                         value={institution}
                         onChange={e => setInstitution(e.target.value)}
-                        className="rounded-xl border-[#E5E7EB] mt-1 text-sm"
+                        className="rounded-xl border-border mt-1 text-sm"
                         placeholder="FATEC Pompéia"
                       />
                     </div>
                     <div>
-                      <Label className="text-xs font-700 text-[#1F2937]">
+                      <Label
+                        htmlFor="curso"
+                        className="text-xs font-bold text-foreground"
+                      >
                         Curso
                       </Label>
                       <Input
+                        id="curso"
                         value={course}
                         onChange={e => setCourse(e.target.value)}
-                        className="rounded-xl border-[#E5E7EB] mt-1 text-sm"
+                        className="rounded-xl border-border mt-1 text-sm"
                       />
                     </div>
                     <div>
-                      <Label className="text-xs font-700 text-[#1F2937]">
+                      <Label
+                        htmlFor="semestre"
+                        className="text-xs font-bold text-foreground"
+                      >
                         Semestre
                       </Label>
                       <Input
+                        id="semestre"
                         type="number"
                         min={1}
                         max={12}
                         value={semester}
                         onChange={e => setSemester(e.target.value)}
-                        className="rounded-xl border-[#E5E7EB] mt-1 text-sm"
+                        className="rounded-xl border-border mt-1 text-sm"
                       />
                     </div>
                     <div>
-                      <Label className="text-xs font-700 text-[#1F2937]">
+                      <Label
+                        htmlFor="data-de-nascimento"
+                        className="text-xs font-bold text-foreground"
+                      >
                         Data de nascimento
                       </Label>
                       <Input
+                        id="data-de-nascimento"
                         type="date"
                         value={birthDate}
                         max={new Date().toISOString().split("T")[0]}
                         onChange={e => setBirthDate(e.target.value)}
-                        className="rounded-xl border-[#E5E7EB] mt-1 text-sm [color-scheme:light]"
+                        className="rounded-xl border-border mt-1 text-sm [color-scheme:light]"
                       />
                     </div>
                     <div className="flex gap-2 pt-2">
@@ -272,7 +285,7 @@ export default function Profile() {
                           })
                         }
                         disabled={updateMutation.isPending}
-                        className="flex-1 bg-[#24B68E] hover:bg-[#1E9A78] text-white rounded-xl text-sm font-700"
+                        className="flex-1 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-sm font-bold"
                         size="sm"
                       >
                         <Save className="w-3.5 h-3.5 mr-1" />
@@ -283,20 +296,21 @@ export default function Profile() {
                         onClick={() => setEditing(false)}
                         className="rounded-xl"
                         size="sm"
+                        aria-label="Cancelar edição"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
                       </Button>
                     </div>
                   </div>
                 ) : (
                   <>
-                    <h2 className="font-700 text-[#1F2937] text-lg">
+                    <h2 className="font-bold text-foreground text-lg">
                       {profile?.name ?? "—"}
                     </h2>
-                    <p className="text-xs text-[#6B7280] mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       {profile?.email}
                     </p>
-                    <span className="inline-flex items-center mt-2 px-2.5 py-1 rounded-full bg-[#F3F9F6] text-[#24B68E] text-xs font-700 border border-[#24B68E]/20">
+                    <span className="inline-flex items-center mt-2 px-2.5 py-1 rounded-full bg-secondary text-brand-700 text-xs font-bold border border-brand-500/20">
                       {profile?.role === "admin"
                         ? "Administrador"
                         : profile?.role === "professor"
@@ -304,27 +318,27 @@ export default function Profile() {
                           : "Aluno"}
                     </span>
                     {profile?.bio && (
-                      <p className="text-sm text-[#4B5563] mt-3 text-left leading-relaxed">
+                      <p className="text-sm text-muted-foreground mt-3 text-left leading-relaxed">
                         {profile.bio}
                       </p>
                     )}
                     <div className="mt-4 space-y-2 text-left">
                       {profile?.institution && (
-                        <div className="flex items-center gap-2 text-xs text-[#6B7280]">
-                          <Building className="w-3.5 h-3.5 text-[#24B68E]" />
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Building className="w-3.5 h-3.5 text-brand-700" />
                           {profile.institution}
                         </div>
                       )}
                       {profile?.course && (
-                        <div className="flex items-center gap-2 text-xs text-[#6B7280]">
-                          <GraduationCap className="w-3.5 h-3.5 text-[#24B68E]" />
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <GraduationCap className="w-3.5 h-3.5 text-brand-700" />
                           {profile.course}
                           {profile.semester &&
                             ` · ${profile.semester}º semestre`}
                         </div>
                       )}
-                      <div className="flex items-center gap-2 text-xs text-[#6B7280]">
-                        <Calendar className="w-3.5 h-3.5 text-[#24B68E]" />
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Calendar className="w-3.5 h-3.5 text-brand-700" />
                         Membro desde{" "}
                         {new Date(
                           profile?.createdAt ?? Date.now()
@@ -334,8 +348,8 @@ export default function Profile() {
                         })}
                       </div>
                       {profile?.birthDate && (
-                        <div className="flex items-center gap-2 text-xs text-[#6B7280]">
-                          <Calendar className="w-3.5 h-3.5 text-[#24B68E]" />
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Calendar className="w-3.5 h-3.5 text-brand-700" />
                           Nascimento:{" "}
                           {new Date(
                             profile.birthDate + "T12:00:00Z"
@@ -346,7 +360,7 @@ export default function Profile() {
                     <Button
                       onClick={startEdit}
                       variant="outline"
-                      className="w-full mt-4 rounded-xl border-[#E5E7EB] text-sm font-600"
+                      className="w-full mt-4 rounded-xl border-border text-sm font-semibold"
                       size="sm"
                     >
                       <Edit className="w-3.5 h-3.5 mr-2" /> Editar Perfil
@@ -359,13 +373,13 @@ export default function Profile() {
             {/* Right Column */}
             <div className="lg:col-span-2 space-y-6">
               {/* Skills */}
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
+              <div className="bg-white rounded-2xl border border-border p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-700 text-[#1F2937] text-base">
+                  <h3 className="font-bold text-foreground text-base">
                     Competências
                   </h3>
-                  <span className="text-xs text-[#6B7280]">
-                    {userSkills.length} registadas
+                  <span className="text-xs text-muted-foreground">
+                    {userSkills.length} cadastradas
                   </span>
                 </div>
 
@@ -375,7 +389,10 @@ export default function Profile() {
                     value={selectedSkillId}
                     onValueChange={setSelectedSkillId}
                   >
-                    <SelectTrigger className="flex-1 rounded-xl border-[#E5E7EB] text-sm">
+                    <SelectTrigger
+                      aria-label="Competência"
+                      className="flex-1 rounded-xl border-border text-sm"
+                    >
                       <SelectValue placeholder="Selecionar competência..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -392,7 +409,10 @@ export default function Profile() {
                       setSelectedLevel(v as typeof selectedLevel)
                     }
                   >
-                    <SelectTrigger className="w-36 rounded-xl border-[#E5E7EB] text-sm">
+                    <SelectTrigger
+                      aria-label="Nível"
+                      className="w-36 rounded-xl border-border text-sm"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -413,15 +433,16 @@ export default function Profile() {
                       }
                     }}
                     disabled={!selectedSkillId || addSkillMutation.isPending}
-                    className="bg-[#24B68E] hover:bg-[#1E9A78] text-white rounded-xl"
+                    className="bg-brand-700 hover:bg-brand-800 text-white rounded-xl"
                     size="sm"
+                    aria-label="Adicionar competência ao perfil"
                   >
-                    <Plus className="w-4 h-4" />
+                    <Plus className="w-4 h-4" aria-hidden="true" />
                   </Button>
                 </div>
 
                 {userSkills.length === 0 ? (
-                  <p className="text-sm text-[#6B7280] text-center py-4">
+                  <p className="text-sm text-muted-foreground text-center py-4">
                     Nenhuma competência cadastrada ainda.
                   </p>
                 ) : (
@@ -429,7 +450,7 @@ export default function Profile() {
                     {userSkills.map(({ skill, userSkill }) => (
                       <div
                         key={skill.id}
-                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-700 border ${LEVEL_COLORS[userSkill.level]}`}
+                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border ${LEVEL_COLORS[userSkill.level]}`}
                       >
                         <Award className="w-3 h-3" />
                         {skill.name}
@@ -451,9 +472,9 @@ export default function Profile() {
               </div>
 
               {/* Projects */}
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
+              <div className="bg-white rounded-2xl border border-border p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-700 text-[#1F2937] text-base">
+                  <h3 className="font-bold text-foreground text-base">
                     Histórico de Projetos
                   </h3>
                 </div>
@@ -464,11 +485,11 @@ export default function Profile() {
                   : projects.owned.length === 0 &&
                     projects.memberOf.length === 0) ? (
                   <div className="text-center py-6">
-                    <p className="text-sm text-[#6B7280] mb-3">
+                    <p className="text-sm text-muted-foreground mb-3">
                       Você ainda não participa de nenhum projeto.
                     </p>
                     <Link href="/projetos">
-                      <button className="inline-flex items-center gap-2 text-sm font-700 text-[#24B68E] hover:text-[#1E9A78]">
+                      <button className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 hover:text-brand-800">
                         Explorar Projetos <ArrowRight className="w-4 h-4" />
                       </button>
                     </Link>
@@ -479,16 +500,16 @@ export default function Profile() {
                       "owned" in projects &&
                       projects.owned.map(project => (
                         <Link key={project.id} href={`/projetos/${project.id}`}>
-                          <div className="flex items-center justify-between p-3 rounded-xl hover:bg-[#F9FAFB] transition-colors group cursor-pointer">
+                          <div className="flex items-center justify-between p-3 rounded-xl hover:bg-muted transition-colors group cursor-pointer">
                             <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-[#F3F9F6] flex items-center justify-center">
-                                <Logo className="w-4 h-4 text-[#24B68E]" />
+                              <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center">
+                                <Logo className="w-4 h-4 text-brand-700" />
                               </div>
                               <div>
-                                <p className="text-sm font-700 text-[#1F2937] group-hover:text-[#24B68E] line-clamp-1">
+                                <p className="text-sm font-bold text-foreground group-hover:text-brand-800 line-clamp-1">
                                   {project.title}
                                 </p>
-                                <p className="text-xs text-[#6B7280]">
+                                <p className="text-xs text-muted-foreground">
                                   {project.thematicArea} · Responsável
                                 </p>
                               </div>
@@ -501,16 +522,16 @@ export default function Profile() {
                       "memberOf" in projects &&
                       projects.memberOf.map(project => (
                         <Link key={project.id} href={`/projetos/${project.id}`}>
-                          <div className="flex items-center justify-between p-3 rounded-xl hover:bg-[#F9FAFB] transition-colors group cursor-pointer">
+                          <div className="flex items-center justify-between p-3 rounded-xl hover:bg-muted transition-colors group cursor-pointer">
                             <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-[#F3F4F6] flex items-center justify-center">
-                                <Logo className="w-4 h-4 text-[#6B7280]" />
+                              <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center">
+                                <Logo className="w-4 h-4 text-muted-foreground" />
                               </div>
                               <div>
-                                <p className="text-sm font-700 text-[#1F2937] group-hover:text-[#24B68E] line-clamp-1">
+                                <p className="text-sm font-bold text-foreground group-hover:text-brand-800 line-clamp-1">
                                   {project.title}
                                 </p>
-                                <p className="text-xs text-[#6B7280]">
+                                <p className="text-xs text-muted-foreground">
                                   {project.thematicArea} · Membro
                                 </p>
                               </div>

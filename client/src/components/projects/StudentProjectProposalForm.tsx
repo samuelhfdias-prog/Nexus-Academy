@@ -109,7 +109,7 @@ export function StudentProjectProposalForm({
     return (
       <Card className="p-6 border-2 border-dashed border-blue-300 bg-blue-50/50">
         <div className="text-center space-y-4">
-          <h3 className="font-700 text-lg text-gray-900">
+          <h3 className="font-bold text-lg text-gray-900">
             Tem uma ideia de projeto?
           </h3>
           <p className="text-sm text-gray-600">
@@ -142,7 +142,7 @@ export function StudentProjectProposalForm({
       <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-6">
         {/* Title */}
         <div className="space-y-2">
-          <Label htmlFor="title" className="font-600">
+          <Label htmlFor="title" className="font-semibold">
             Título do Projeto
           </Label>
           <Input
@@ -158,7 +158,7 @@ export function StudentProjectProposalForm({
 
         {/* Description */}
         <div className="space-y-2">
-          <Label htmlFor="description" className="font-600">
+          <Label htmlFor="description" className="font-semibold">
             Descrição
           </Label>
           <Textarea
@@ -177,7 +177,7 @@ export function StudentProjectProposalForm({
 
         {/* Thematic Area */}
         <div className="space-y-2">
-          <Label htmlFor="area" className="font-600">
+          <Label htmlFor="area" className="font-semibold">
             Área Temática
           </Label>
           <Select value={thematicArea} onValueChange={setThematicArea}>
@@ -196,7 +196,7 @@ export function StudentProjectProposalForm({
 
         {/* Tags */}
         <div className="space-y-2">
-          <Label htmlFor="tags" className="font-600">
+          <Label htmlFor="tags" className="font-semibold">
             Tags (até 5)
           </Label>
           <div className="flex gap-2">
@@ -244,7 +244,7 @@ export function StudentProjectProposalForm({
 
         {/* Suggested Max Members */}
         <div className="space-y-2">
-          <Label htmlFor="members" className="font-600">
+          <Label htmlFor="members" className="font-semibold">
             Número Sugerido de Membros
           </Label>
           <Input
@@ -270,7 +270,7 @@ export function StudentProjectProposalForm({
           </Button>
           <Button
             onClick={handleSubmit}
-            className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-600"
+            className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-semibold"
             disabled={isSubmitting}
           >
             {isSubmitting ? (

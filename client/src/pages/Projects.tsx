@@ -1,8 +1,10 @@
 import { Logo } from "@/components/Logo";
-import { useState } from "react";
-import { Link } from "wouter";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useSearch } from "wouter";
+import { THEMATIC_AREAS } from "@shared/const";
 import { Search, Plus, SlidersHorizontal, X } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { PageWave } from "@/components/layout/PageWave";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -16,19 +18,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-const THEMATIC_AREAS = [
-  "Inteligência Artificial",
-  "Ciência de Dados",
-  "Desenvolvimento Web",
-  "IoT",
-  "Segurança",
-  "Robótica",
-  "Sustentabilidade",
-  "Educação",
-  "Saúde",
-  "Agronegócio",
-];
-
 const STATUS_OPTIONS = [
   { value: "todos", label: "Todos os Status" },
   { value: "ativo", label: "Ativo" },
@@ -38,10 +27,47 @@ const STATUS_OPTIONS = [
 
 export default function Projects() {
   const { user, isAuthenticated } = useAuth();
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("todos");
-  const [area, setArea] = useState("todas");
-  const [page, setPage] = useState(1);
+  /*
+   * Filtros na URL (?q=&status=&area=&pagina=): o link pode ser compartilhado,
+   * e "voltar" restaura a busca. Antes, tudo se perdia ao sair da página.
+   */
+  const [, navigate] = useLocation();
+  const params = new URLSearchParams(useSearch());
+  const search = params.get("q") ?? "";
+  const status = params.get("status") ?? "todos";
+  const area = params.get("area") ?? "todas";
+  const page = Math.max(1, Number(params.get("pagina")) || 1);
+
+  const updateParams = (changes: Record<string, string | null>) => {
+    const next = new URLSearchParams(window.location.search);
+    for (const [k, v] of Object.entries(changes)) {
+      if (v === null || v === "") next.delete(k);
+      else next.set(k, v);
+    }
+    const qs = next.toString();
+    navigate(qs ? `/projetos?${qs}` : "/projetos", { replace: true });
+  };
+  const setStatus = (v: string) =>
+    updateParams({ status: v === "todos" ? null : v, pagina: null });
+  const setArea = (v: string) =>
+    updateParams({ area: v === "todas" ? null : v, pagina: null });
+  const setPage = (v: number | ((p: number) => number)) => {
+    const n = typeof v === "function" ? v(page) : v;
+    updateParams({ pagina: n > 1 ? String(n) : null });
+  };
+
+  // Busca com atraso de 300 ms: evita uma requisição a cada tecla.
+  const [searchInput, setSearchInput] = useState(search);
+  useEffect(() => setSearchInput(search), [search]);
+  useEffect(() => {
+    if (searchInput === search) return;
+    const t = setTimeout(
+      () => updateParams({ q: searchInput.trim() || null, pagina: null }),
+      300
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchInput]);
   const [showFilters, setShowFilters] = useState(false);
 
   const { data, isLoading } = trpc.projects.list.useQuery({
@@ -58,10 +84,8 @@ export default function Projects() {
   ].filter(Boolean) as string[];
 
   const clearFilters = () => {
-    setStatus("todos");
-    setArea("todas");
-    setSearch("");
-    setPage(1);
+    setSearchInput("");
+    navigate("/projetos", { replace: true });
   };
 
   const canCreate =
@@ -74,26 +98,23 @@ export default function Projects() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen" style={{ backgroundColor: "#F9FAFB" }}>
+      <div className="min-h-screen bg-muted">
         {/* Page Header */}
-        <div
-          style={{ backgroundColor: "#24B68E" }}
-          className="pt-8 pb-16 relative overflow-hidden"
-        >
+        <div className="bg-brand-700 pt-8 pb-16 relative overflow-hidden">
           <div className="absolute inset-0 opacity-10">
             <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white -translate-y-1/2 translate-x-1/2 relative z-10" />
           </div>
           <div className="container relative z-10">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-3xl font-800 text-white mb-2">
+                <h1 className="text-3xl font-extrabold text-white mb-2">
                   Projetos de PD&I
                 </h1>
-                <p className="text-white/80 text-sm">{projectsCountText}</p>
+                <p className="text-white/95 text-sm">{projectsCountText}</p>
               </div>
               {canCreate && (
                 <Link href="/projetos/novo">
-                  <Button className="bg-white text-[#24B68E] hover:bg-[#F9FAFB] font-700 rounded-full shadow-md">
+                  <Button className="bg-white text-brand-700 hover:bg-muted font-bold rounded-full shadow-md">
                     <Plus className="w-4 h-4 mr-2" />
                     Novo Projeto
                   </Button>
@@ -101,45 +122,33 @@ export default function Projects() {
               )}
             </div>
           </div>
-          <div className="absolute bottom-0 left-0 w-full">
-            <svg
-              viewBox="0 0 1440 60"
-              preserveAspectRatio="none"
-              className="w-full h-10"
-            >
-              <path
-                d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z"
-                fill="#F9FAFB"
-              />
-            </svg>
-          </div>
+          <PageWave />
         </div>
 
-        <div className="container -mt-6 pb-16 relative z-10">
+        <div className="container relative z-10 -mt-6 pb-16 relative z-10">
           {/* Search & Filter Bar */}
-          <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 mb-6 shadow-sm">
+          <div className="bg-white rounded-2xl border border-border p-4 mb-6 shadow-sm">
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   placeholder="Buscar projetos por título ou descrição..."
-                  value={search}
-                  onChange={e => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  className="pl-9 border-[#E5E7EB] focus:border-[#24B68E] focus:ring-[#24B68E]/20 rounded-xl"
+                  type="search"
+                  aria-label="Buscar projetos"
+                  value={searchInput}
+                  onChange={e => setSearchInput(e.target.value)}
+                  className="pl-9 border-border focus:border-brand-600 focus:ring-brand-500/20 rounded-xl"
                 />
               </div>
               <Button
                 variant="outline"
                 onClick={() => setShowFilters(!showFilters)}
-                className={`flex items-center gap-2 rounded-xl border-[#E5E7EB] font-600 ${showFilters ? "bg-[#F3F9F6] border-[#24B68E] text-[#24B68E]" : ""}`}
+                className={`flex items-center gap-2 rounded-xl border-border font-semibold ${showFilters ? "bg-secondary border-brand-600 text-brand-700" : ""}`}
               >
                 <SlidersHorizontal className="w-4 h-4" />
                 Filtros
                 {activeFilters.length > 0 && (
-                  <span className="w-5 h-5 rounded-full bg-[#24B68E] text-white text-xs flex items-center justify-center font-700">
+                  <span className="w-5 h-5 rounded-full bg-brand-700 text-white text-xs flex items-center justify-center font-bold">
                     {activeFilters.length}
                   </span>
                 )}
@@ -148,15 +157,14 @@ export default function Projects() {
 
             {/* Expanded Filters */}
             {showFilters && (
-              <div className="mt-4 pt-4 border-t border-[#F3F4F6] flex flex-col sm:flex-row gap-3">
+              <div className="mt-4 pt-4 border-t border-border flex flex-col sm:flex-row gap-3">
                 <Select
                   value={status}
                   onValueChange={v => {
                     setStatus(v);
-                    setPage(1);
                   }}
                 >
-                  <SelectTrigger className="flex-1 rounded-xl border-[#E5E7EB]">
+                  <SelectTrigger className="flex-1 rounded-xl border-border">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -172,10 +180,9 @@ export default function Projects() {
                   value={area}
                   onValueChange={v => {
                     setArea(v);
-                    setPage(1);
                   }}
                 >
-                  <SelectTrigger className="flex-1 rounded-xl border-[#E5E7EB]">
+                  <SelectTrigger className="flex-1 rounded-xl border-border">
                     <SelectValue placeholder="Área Temática" />
                   </SelectTrigger>
                   <SelectContent>
@@ -192,7 +199,7 @@ export default function Projects() {
                   <Button
                     variant="ghost"
                     onClick={clearFilters}
-                    className="text-[#6B7280] hover:text-red-500 rounded-xl"
+                    className="text-muted-foreground hover:text-red-500 rounded-xl"
                   >
                     <X className="w-4 h-4 mr-1" /> Limpar
                   </Button>
@@ -207,7 +214,7 @@ export default function Projects() {
                   <Badge
                     key={f}
                     variant="secondary"
-                    className="bg-[#F3F9F6] text-[#24B68E] border border-[#24B68E]/20 font-600"
+                    className="bg-secondary text-brand-700 border border-brand-500/20 font-semibold"
                   >
                     {f}
                   </Badge>
@@ -222,7 +229,7 @@ export default function Projects() {
               {Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
-                  className="bg-white rounded-2xl border border-[#E5E7EB] p-5 h-56"
+                  className="bg-white rounded-2xl border border-border p-5 h-56"
                 >
                   <div className="skeleton h-4 w-24 mb-3 rounded" />
                   <div className="skeleton h-5 w-3/4 mb-2 rounded" />
@@ -255,7 +262,7 @@ export default function Projects() {
                   >
                     Anterior
                   </Button>
-                  <span className="flex items-center px-4 text-sm text-[#6B7280] font-600">
+                  <span className="flex items-center px-4 text-sm text-muted-foreground font-semibold">
                     Página {page} de {Math.ceil(data.total / 12)}
                   </span>
                   <Button
@@ -271,13 +278,13 @@ export default function Projects() {
             </>
           ) : (
             <div className="text-center py-20">
-              <div className="w-20 h-20 rounded-2xl bg-[#F3F9F6] flex items-center justify-center mx-auto mb-4">
-                <Logo className="w-10 h-10 text-[#24B68E]/40" />
+              <div className="w-20 h-20 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-4">
+                <Logo className="w-10 h-10 text-brand-700/40" />
               </div>
-              <h3 className="font-700 text-[#1F2937] text-lg mb-2">
+              <h3 className="font-bold text-foreground text-lg mb-2">
                 Nenhum projeto encontrado
               </h3>
-              <p className="text-[#6B7280] text-sm mb-6">
+              <p className="text-muted-foreground text-sm mb-6">
                 {activeFilters.length > 0 || search
                   ? "Tente ajustar os filtros ou a busca."
                   : "Ainda não há projetos cadastrados na plataforma."}
@@ -286,14 +293,14 @@ export default function Projects() {
                 <Button
                   onClick={clearFilters}
                   variant="outline"
-                  className="rounded-full border-[#24B68E] text-[#24B68E]"
+                  className="rounded-full border-brand-600 text-brand-700"
                 >
                   Limpar filtros
                 </Button>
               )}
               {canCreate && !activeFilters.length && !search && (
                 <Link href="/projetos/novo">
-                  <Button className="bg-[#24B68E] hover:bg-[#1E9A78] text-white rounded-full ml-3">
+                  <Button className="bg-brand-700 hover:bg-brand-800 text-white rounded-full ml-3">
                     <Plus className="w-4 h-4 mr-2" /> Criar Primeiro Projeto
                   </Button>
                 </Link>

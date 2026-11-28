@@ -12,6 +12,7 @@ import {
   Settings,
 } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { PageWave } from "@/components/layout/PageWave";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ResetLinkButton } from "@/components/admin/ResetLinkButton";
+import { PendingProjectsPanel } from "@/components/admin/PendingProjectsPanel";
 import {
   Select,
   SelectContent,
@@ -37,7 +39,7 @@ const ROLE_LABELS: Record<string, string> = {
 const ROLE_COLORS: Record<string, string> = {
   aluno: "bg-blue-50 text-blue-700 border-blue-200",
   professor: "bg-purple-50 text-purple-700 border-purple-200",
-  admin: "bg-[#F3F9F6] text-[#24B68E] border-[#24B68E]/20",
+  admin: "bg-secondary text-brand-700 border-brand-500/20",
 };
 
 export default function Admin() {
@@ -63,6 +65,13 @@ export default function Admin() {
       enabled: isAuthenticated && user?.role === "admin",
     });
 
+  const { data: pendingProjects } = trpc.projectApproval.listPending.useQuery(
+    undefined,
+    {
+      enabled: isAuthenticated && user?.role === "admin",
+    }
+  );
+
   const updateRoleMutation = trpc.admin.updateUserRole.useMutation({
     onSuccess: () => {
       toast.success("Papel atualizado com sucesso!");
@@ -86,8 +95,8 @@ export default function Admin() {
   if (loading) {
     return (
       <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
-          <div className="w-8 h-8 border-3 border-[#24B68E] border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen bg-muted flex items-center justify-center">
+          <div className="w-8 h-8 border-3 border-brand-600 border-t-transparent rounded-full animate-spin" />
         </div>
       </AppLayout>
     );
@@ -96,21 +105,21 @@ export default function Admin() {
   if (!isAuthenticated || user?.role !== "admin") {
     return (
       <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
+        <div className="min-h-screen bg-muted flex items-center justify-center">
           <div className="text-center">
-            <div className="w-20 h-20 rounded-2xl bg-[#F3F9F6] flex items-center justify-center mx-auto mb-4">
-              <Shield className="w-10 h-10 text-[#24B68E]/40" />
+            <div className="w-20 h-20 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-4">
+              <Shield className="w-10 h-10 text-brand-700/40" />
             </div>
-            <h2 className="text-xl font-700 text-[#1F2937] mb-2">
+            <h2 className="text-xl font-bold text-foreground mb-2">
               Acesso Restrito
             </h2>
-            <p className="text-[#6B7280] text-sm mb-4">
+            <p className="text-muted-foreground text-sm mb-4">
               Apenas administradores podem aceder a este painel.
             </p>
             {!isAuthenticated ? (
               <a
                 href={getLoginUrl()}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-[#24B68E] text-white rounded-full font-700 text-sm"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 text-white rounded-full font-bold text-sm"
               >
                 Entrar <ArrowRight className="w-4 h-4" />
               </a>
@@ -129,19 +138,16 @@ export default function Admin() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-muted">
         {/* Header */}
-        <div
-          style={{ backgroundColor: "#0F1624" }}
-          className="pt-8 pb-20 relative overflow-hidden"
-        >
+        <div className="bg-surface-dark pt-8 pb-20 relative overflow-hidden">
           <div className="container relative z-10">
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-xl bg-[#24B68E] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-brand-700 flex items-center justify-center">
                 <Settings className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-800 text-white">
+                <h1 className="text-2xl font-extrabold text-white">
                   Painel Administrativo
                 </h1>
                 <p className="text-white/50 text-sm">
@@ -150,89 +156,99 @@ export default function Admin() {
               </div>
             </div>
           </div>
-          <div className="absolute bottom-0 left-0 w-full">
-            <svg
-              viewBox="0 0 1440 60"
-              preserveAspectRatio="none"
-              className="w-full h-10"
-            >
-              <path
-                d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z"
-                fill="#F9FAFB"
-              />
-            </svg>
-          </div>
+          <PageWave />
         </div>
 
-        <div className="container -mt-6 pb-16">
+        <div className="container relative z-10 -mt-6 pb-16">
           {/* Summary Cards */}
           <div className="grid grid-cols-3 gap-4 mb-6">
-            <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#F3F9F6] flex items-center justify-center">
-                <Users className="w-5 h-5 text-[#24B68E]" />
+            <div className="bg-white rounded-2xl border border-border p-4 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center">
+                <Users className="w-5 h-5 text-brand-700" />
               </div>
               <div>
-                <p className="text-xl font-800 text-[#1F2937]">
+                <p className="text-xl font-extrabold text-foreground">
                   {usersData?.total ?? "—"}
                 </p>
-                <p className="text-xs text-[#6B7280] font-600">Usuários</p>
+                <p className="text-xs text-muted-foreground font-semibold">
+                  Usuários
+                </p>
               </div>
             </div>
-            <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 flex items-center gap-3">
+            <div className="bg-white rounded-2xl border border-border p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
                 <Logo className="w-5 h-5 text-blue-600" />
               </div>
               <div>
-                <p className="text-xl font-800 text-[#1F2937]">
+                <p className="text-xl font-extrabold text-foreground">
                   {projectsData?.total ?? "—"}
                 </p>
-                <p className="text-xs text-[#6B7280] font-600">Projetos</p>
+                <p className="text-xs text-muted-foreground font-semibold">
+                  Projetos
+                </p>
               </div>
             </div>
-            <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 flex items-center gap-3">
+            <div className="bg-white rounded-2xl border border-border p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
                 <Clock className="w-5 h-5 text-amber-600" />
               </div>
               <div>
-                <p className="text-xl font-800 text-[#1F2937]">
+                <p className="text-xl font-extrabold text-foreground">
                   {pendingRequests?.length ?? "—"}
                 </p>
-                <p className="text-xs text-[#6B7280] font-600">Pendentes</p>
+                <p className="text-xs text-muted-foreground font-semibold">
+                  Pendentes
+                </p>
               </div>
             </div>
           </div>
 
           <Tabs defaultValue="requests" className="space-y-4">
-            <TabsList className="bg-white border border-[#E5E7EB] rounded-xl p-1">
+            <TabsList className="bg-white border border-border rounded-xl p-1">
               <TabsTrigger
                 value="requests"
-                className="rounded-lg text-sm font-600 data-[state=active]:bg-[#24B68E] data-[state=active]:text-white"
+                className="rounded-lg text-sm font-semibold data-[state=active]:bg-brand-700 data-[state=active]:text-white"
               >
                 Solicitações{" "}
                 {pendingRequests && pendingRequests.length > 0 && (
-                  <span className="ml-1.5 w-5 h-5 rounded-full bg-amber-500 text-white text-xs flex items-center justify-center font-700">
+                  <span className="ml-1.5 w-5 h-5 rounded-full bg-amber-700 text-white text-xs flex items-center justify-center font-bold">
                     {pendingRequests.length}
                   </span>
                 )}
               </TabsTrigger>
               <TabsTrigger
+                value="approvals"
+                className="rounded-lg text-sm font-semibold data-[state=active]:bg-brand-700 data-[state=active]:text-white"
+              >
+                Aprovação de projetos
+                {pendingProjects && pendingProjects.length > 0 && (
+                  <span className="ml-1.5 min-w-5 h-5 px-1 rounded-full bg-amber-700 text-white text-xs flex items-center justify-center font-bold">
+                    {pendingProjects.length}
+                  </span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger
                 value="users"
-                className="rounded-lg text-sm font-600 data-[state=active]:bg-[#24B68E] data-[state=active]:text-white"
+                className="rounded-lg text-sm font-semibold data-[state=active]:bg-brand-700 data-[state=active]:text-white"
               >
                 Usuários
               </TabsTrigger>
               <TabsTrigger
                 value="projects"
-                className="rounded-lg text-sm font-600 data-[state=active]:bg-[#24B68E] data-[state=active]:text-white"
+                className="rounded-lg text-sm font-semibold data-[state=active]:bg-brand-700 data-[state=active]:text-white"
               >
                 Projetos
               </TabsTrigger>
             </TabsList>
 
+            <TabsContent value="approvals">
+              <PendingProjectsPanel currentUserId={user.id} />
+            </TabsContent>
+
             {/* Requests Tab */}
             <TabsContent value="requests">
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
-                <h3 className="font-700 text-[#1F2937] text-base mb-4">
+              <div className="bg-white rounded-2xl border border-border p-6">
+                <h3 className="font-bold text-foreground text-base mb-4">
                   Solicitações Pendentes
                 </h3>
                 {requestsLoading ? (
@@ -247,11 +263,11 @@ export default function Admin() {
                       ({ request, user: reqUser, project }) => (
                         <div
                           key={request.id}
-                          className="flex items-start justify-between gap-4 p-4 rounded-xl bg-[#F9FAFB] border border-[#F3F4F6]"
+                          className="flex items-start justify-between gap-4 p-4 rounded-xl bg-muted border border-border"
                         >
                           <div className="flex items-start gap-3">
-                            <Avatar className="w-9 h-9 border border-[#E5E7EB]">
-                              <AvatarFallback className="bg-[#24B68E] text-white text-xs font-700">
+                            <Avatar className="w-9 h-9 border border-border">
+                              <AvatarFallback className="bg-brand-700 text-white text-xs font-bold">
                                 {reqUser.name
                                   ?.split(" ")
                                   .map(n => n[0])
@@ -261,21 +277,21 @@ export default function Admin() {
                               </AvatarFallback>
                             </Avatar>
                             <div>
-                              <p className="text-sm font-700 text-[#1F2937]">
+                              <p className="text-sm font-bold text-foreground">
                                 {reqUser.name}
                               </p>
-                              <p className="text-xs text-[#6B7280]">
+                              <p className="text-xs text-muted-foreground">
                                 Quer participar de:{" "}
-                                <span className="font-600 text-[#24B68E]">
+                                <span className="font-semibold text-brand-700">
                                   {project.title}
                                 </span>
                               </p>
                               {request.message && (
-                                <p className="text-xs text-[#4B5563] mt-1 italic">
+                                <p className="text-xs text-muted-foreground mt-1 italic">
                                   "{request.message}"
                                 </p>
                               )}
-                              <p className="text-xs text-[#9CA3AF] mt-1">
+                              <p className="text-xs text-muted-foreground mt-1">
                                 {new Date(request.createdAt).toLocaleDateString(
                                   "pt-BR"
                                 )}
@@ -293,7 +309,7 @@ export default function Admin() {
                                 })
                               }
                               disabled={reviewMutation.isPending}
-                              className="bg-[#24B68E] hover:bg-[#1E9A78] text-white rounded-xl text-xs font-700"
+                              className="bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold"
                             >
                               <CheckCircle className="w-3.5 h-3.5 mr-1" />{" "}
                               Aprovar
@@ -309,7 +325,7 @@ export default function Admin() {
                                 })
                               }
                               disabled={reviewMutation.isPending}
-                              className="border-red-200 text-red-600 hover:bg-red-50 rounded-xl text-xs font-700"
+                              className="border-red-200 text-red-600 hover:bg-red-50 rounded-xl text-xs font-bold"
                             >
                               <XCircle className="w-3.5 h-3.5 mr-1" /> Rejeitar
                             </Button>
@@ -320,8 +336,8 @@ export default function Admin() {
                   </div>
                 ) : (
                   <div className="text-center py-8">
-                    <CheckCircle className="w-10 h-10 text-[#24B68E]/30 mx-auto mb-2" />
-                    <p className="text-sm text-[#6B7280]">
+                    <CheckCircle className="w-10 h-10 text-brand-700/30 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">
                       Nenhuma solicitação pendente.
                     </p>
                   </div>
@@ -331,9 +347,9 @@ export default function Admin() {
 
             {/* Users Tab */}
             <TabsContent value="users">
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
+              <div className="bg-white rounded-2xl border border-border p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-700 text-[#1F2937] text-base">
+                  <h3 className="font-bold text-foreground text-base">
                     Usuários ({usersData?.total ?? 0})
                   </h3>
                 </div>
@@ -348,11 +364,11 @@ export default function Admin() {
                     {usersData?.data.map(u => (
                       <div
                         key={u.id}
-                        className="flex items-center justify-between p-3 rounded-xl hover:bg-[#F9FAFB] transition-colors"
+                        className="flex items-center justify-between p-3 rounded-xl hover:bg-muted transition-colors"
                       >
                         <div className="flex items-center gap-3">
-                          <Avatar className="w-9 h-9 border border-[#E5E7EB]">
-                            <AvatarFallback className="bg-[#F3F4F6] text-[#6B7280] text-xs font-700">
+                          <Avatar className="w-9 h-9 border border-border">
+                            <AvatarFallback className="bg-muted text-muted-foreground text-xs font-bold">
                               {u.name
                                 ?.split(" ")
                                 .map(n => n[0])
@@ -362,17 +378,17 @@ export default function Admin() {
                             </AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="text-sm font-700 text-[#1F2937]">
+                            <p className="text-sm font-bold text-foreground">
                               {u.name ?? "—"}
                             </p>
-                            <p className="text-xs text-[#6B7280]">
+                            <p className="text-xs text-muted-foreground">
                               {u.email ?? "—"}
                             </p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
                           <span
-                            className={`px-2.5 py-1 rounded-full text-xs font-700 border ${ROLE_COLORS[u.role]}`}
+                            className={`px-2.5 py-1 rounded-full text-xs font-bold border ${ROLE_COLORS[u.role]}`}
                           >
                             {ROLE_LABELS[u.role]}
                           </span>
@@ -386,7 +402,7 @@ export default function Admin() {
                                 })
                               }
                             >
-                              <SelectTrigger className="w-32 h-7 text-xs rounded-lg border-[#E5E7EB]">
+                              <SelectTrigger className="w-32 h-7 text-xs rounded-lg border-border">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -433,9 +449,9 @@ export default function Admin() {
 
             {/* Projects Tab */}
             <TabsContent value="projects">
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
+              <div className="bg-white rounded-2xl border border-border p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-700 text-[#1F2937] text-base">
+                  <h3 className="font-bold text-foreground text-base">
                     Todos os Projetos ({projectsData?.total ?? 0})
                   </h3>
                 </div>
@@ -449,23 +465,23 @@ export default function Admin() {
                   <div className="space-y-2">
                     {projectsData?.data.map(({ project, owner }) => (
                       <Link key={project.id} href={`/projetos/${project.id}`}>
-                        <div className="flex items-center justify-between p-3 rounded-xl hover:bg-[#F9FAFB] transition-colors group cursor-pointer">
+                        <div className="flex items-center justify-between p-3 rounded-xl hover:bg-muted transition-colors group cursor-pointer">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-[#F3F9F6] flex items-center justify-center">
-                              <Logo className="w-4.5 h-4.5 text-[#24B68E]" />
+                            <div className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center">
+                              <Logo className="w-4.5 h-4.5 text-brand-700" />
                             </div>
                             <div>
-                              <p className="text-sm font-700 text-[#1F2937] group-hover:text-[#24B68E] line-clamp-1">
+                              <p className="text-sm font-bold text-foreground group-hover:text-brand-800 line-clamp-1">
                                 {project.title}
                               </p>
-                              <p className="text-xs text-[#6B7280]">
+                              <p className="text-xs text-muted-foreground">
                                 {project.thematicArea} · {owner?.name}
                               </p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
                             <StatusBadge status={project.status} />
-                            <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
+                            <ChevronRight className="w-4 h-4 text-muted-foreground" />
                           </div>
                         </div>
                       </Link>

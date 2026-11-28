@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Award, Plus, Search, Zap, X } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { PageWave } from "@/components/layout/PageWave";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -94,54 +95,40 @@ export default function Skills() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-muted">
         {/* Header */}
-        <div
-          style={{ backgroundColor: "#24B68E" }}
-          className="pt-8 pb-16 relative overflow-hidden"
-        >
+        <div className="bg-brand-700 pt-8 pb-16 relative overflow-hidden">
           <div className="container relative z-10">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-3xl font-800 text-white mb-2">
+                <h1 className="text-3xl font-extrabold text-white mb-2">
                   Competências
                 </h1>
-                <p className="text-white/80 text-sm">{skillsCountText}</p>
+                <p className="text-white/95 text-sm">{skillsCountText}</p>
               </div>
               {canCreate && (
                 <Button
                   onClick={() => setShowCreate(true)}
-                  className="bg-white text-[#24B68E] hover:bg-[#F9FAFB] font-700 rounded-full shadow-md"
+                  className="bg-white text-brand-700 hover:bg-muted font-bold rounded-full shadow-md"
                 >
                   <Plus className="w-4 h-4 mr-2" /> Nova Competência
                 </Button>
               )}
             </div>
           </div>
-          <div className="absolute bottom-0 left-0 w-full">
-            <svg
-              viewBox="0 0 1440 60"
-              preserveAspectRatio="none"
-              className="w-full h-10"
-            >
-              <path
-                d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z"
-                fill="#F9FAFB"
-              />
-            </svg>
-          </div>
+          <PageWave />
         </div>
 
-        <div className="container -mt-6 pb-16 relative z-10">
+        <div className="container relative z-10 -mt-6 pb-16 relative z-10">
           {/* Search */}
-          <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 mb-6 shadow-sm relative z-10">
+          <div className="bg-white rounded-2xl border border-border p-4 mb-6 shadow-sm relative z-10">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 placeholder="Buscar competências..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="pl-9 border-[#E5E7EB] focus:border-[#24B68E] rounded-xl"
+                className="pl-9 border-border focus:border-brand-600 rounded-xl"
               />
             </div>
           </div>
@@ -157,13 +144,13 @@ export default function Skills() {
               {Object.entries(grouped).map(([category, categorySkills]) => (
                 <div key={category}>
                   <div className="flex items-center gap-2 mb-4">
-                    <div className="w-7 h-7 rounded-lg bg-[#F3F9F6] flex items-center justify-center">
-                      <Zap className="w-3.5 h-3.5 text-[#24B68E]" />
+                    <div className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center">
+                      <Zap className="w-3.5 h-3.5 text-brand-700" />
                     </div>
-                    <h2 className="font-700 text-[#1F2937] text-base">
+                    <h2 className="font-bold text-foreground text-base">
                       {category}
                     </h2>
-                    <span className="text-xs text-[#6B7280] bg-[#F3F4F6] px-2 py-0.5 rounded-full">
+                    <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
                       {categorySkills.length}
                     </span>
                   </div>
@@ -171,11 +158,11 @@ export default function Skills() {
                     {categorySkills.map(skill => {
                       const colorClass =
                         CATEGORY_COLORS[category] ??
-                        "bg-[#F3F9F6] text-[#24B68E] border-[#24B68E]/20";
+                        "bg-secondary text-brand-700 border-brand-500/20";
                       return (
                         <span
                           key={skill.id}
-                          className={`group/skill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-600 border transition-all duration-200 hover:shadow-sm ${canCreate ? "cursor-pointer pr-2" : "cursor-default"} ${colorClass}`}
+                          className={`group/skill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold border transition-all duration-200 hover:shadow-sm ${canCreate ? "cursor-pointer pr-2" : "cursor-default"} ${colorClass}`}
                         >
                           <Award className="w-3.5 h-3.5" />
                           {skill.name}
@@ -202,13 +189,13 @@ export default function Skills() {
             </div>
           ) : (
             <div className="text-center py-20">
-              <div className="w-20 h-20 rounded-2xl bg-[#F3F9F6] flex items-center justify-center mx-auto mb-4">
-                <Award className="w-10 h-10 text-[#24B68E]/40" />
+              <div className="w-20 h-20 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-4">
+                <Award className="w-10 h-10 text-brand-700/40" />
               </div>
-              <h3 className="font-700 text-[#1F2937] text-lg mb-2">
+              <h3 className="font-bold text-foreground text-lg mb-2">
                 Nenhuma competência encontrada
               </h3>
-              <p className="text-[#6B7280] text-sm">
+              <p className="text-muted-foreground text-sm">
                 {search
                   ? "Tente outro termo de busca."
                   : "Ainda não há competências cadastradas."}
@@ -222,29 +209,41 @@ export default function Skills() {
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-700 text-[#1F2937]">
+            <DialogTitle className="font-bold text-foreground">
               Nova Competência
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label className="text-sm font-700 text-[#1F2937]">Nome *</Label>
+              <Label
+                htmlFor="nome"
+                className="text-sm font-bold text-foreground"
+              >
+                Nome *
+              </Label>
               <Input
+                id="nome"
                 value={newSkillName}
                 onChange={e => setNewSkillName(e.target.value)}
                 placeholder="Ex: Python, Machine Learning, React..."
-                className="rounded-xl border-[#E5E7EB] focus:border-[#24B68E]"
+                className="rounded-xl border-border focus:border-brand-600"
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-sm font-700 text-[#1F2937]">
+              <Label
+                htmlFor="categoria"
+                className="text-sm font-bold text-foreground"
+              >
                 Categoria
               </Label>
               <Select
                 value={newSkillCategory}
                 onValueChange={setNewSkillCategory}
               >
-                <SelectTrigger className="rounded-xl border-[#E5E7EB]">
+                <SelectTrigger
+                  id="categoria"
+                  className="rounded-xl border-border"
+                >
                   <SelectValue placeholder="Selecione uma categoria..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -273,7 +272,7 @@ export default function Skills() {
                 })
               }
               disabled={!newSkillName || createMutation.isPending}
-              className="bg-[#24B68E] hover:bg-[#1E9A78] text-white rounded-xl font-700"
+              className="bg-brand-700 hover:bg-brand-800 text-white rounded-xl font-bold"
             >
               {createMutation.isPending ? "Criando..." : "Criar Competência"}
             </Button>
@@ -288,12 +287,12 @@ export default function Skills() {
       >
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-700 text-[#1F2937]">
+            <DialogTitle className="font-bold text-foreground">
               Remover Competência
             </DialogTitle>
-            <DialogDescription className="text-[#6B7280]">
+            <DialogDescription className="text-muted-foreground">
               Tem certeza que deseja remover a competência{" "}
-              <strong className="text-[#1F2937]">
+              <strong className="text-foreground">
                 "{skillToDelete?.name}"
               </strong>
               ? Esta ação irá removê-la de todos os perfis de usuários e
@@ -314,7 +313,7 @@ export default function Skills() {
                 deleteMutation.mutate({ skillId: skillToDelete.id })
               }
               disabled={deleteMutation.isPending}
-              className="bg-red-500 hover:bg-red-600 text-white rounded-xl font-700"
+              className="bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold"
             >
               {deleteMutation.isPending ? "Removendo..." : "Remover"}
             </Button>

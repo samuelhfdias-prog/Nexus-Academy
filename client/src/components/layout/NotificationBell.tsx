@@ -64,7 +64,7 @@ export function NotificationBell({ inverted = false }: NotificationBellProps) {
           className={`relative p-2 rounded-full transition-colors ${
             inverted
               ? "text-white hover:bg-white/10"
-              : "text-[#1F2937] hover:bg-[#F3F9F6]"
+              : "text-foreground hover:bg-secondary"
           }`}
         >
           <Bell className="w-5 h-5" aria-hidden="true" />
@@ -83,15 +83,15 @@ export function NotificationBell({ inverted = false }: NotificationBellProps) {
         align="end"
         className="w-80 mt-1 max-h-[420px] overflow-y-auto p-0"
       >
-        <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between sticky top-0 bg-white z-10">
-          <p className="font-bold text-[#1F2937]">Notificações</p>
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between sticky top-0 bg-white z-10">
+          <p className="font-bold text-foreground">Notificações</p>
           {unread > 0 && (
             <button
               onClick={e => {
                 e.preventDefault();
                 markAll.mutate();
               }}
-              className="text-xs font-semibold text-[#1E9A78] hover:underline flex items-center gap-1"
+              className="text-xs font-semibold text-brand-700 hover:underline flex items-center gap-1"
             >
               <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
               Marcar todas como lidas
@@ -100,7 +100,7 @@ export function NotificationBell({ inverted = false }: NotificationBellProps) {
         </div>
 
         {isLoading ? (
-          <p className="px-4 py-8 text-center text-sm text-[#6B7280]">
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
             Carregando…
           </p>
         ) : data && data.items.length > 0 ? (
@@ -111,26 +111,26 @@ export function NotificationBell({ inverted = false }: NotificationBellProps) {
                 if (!n.read) markOne.mutate({ id: n.id });
                 if (n.link) navigate(n.link);
               }}
-              className={`flex flex-col items-start gap-1 px-4 py-3 rounded-none border-b border-[#E5E7EB] last:border-0 cursor-pointer ${
-                n.read ? "" : "bg-[#F3F9F6]"
+              className={`flex flex-col items-start gap-1 px-4 py-3 rounded-none border-b border-border last:border-0 cursor-pointer ${
+                n.read ? "" : "bg-secondary"
               }`}
             >
               <span className="flex items-center gap-2 w-full">
                 {!n.read && (
                   <span
-                    className="w-2 h-2 rounded-full bg-[#24B68E] flex-shrink-0"
+                    className="w-2 h-2 rounded-full bg-brand-700 flex-shrink-0"
                     aria-label="Não lida"
                   />
                 )}
-                <span className="text-sm font-bold text-[#1F2937]">
+                <span className="text-sm font-bold text-foreground">
                   {n.title}
                 </span>
               </span>
-              <span className="text-xs text-[#4B5563] leading-relaxed">
+              <span className="text-xs text-muted-foreground leading-relaxed">
                 {n.message}
               </span>
               <time
-                className="text-[11px] text-[#6B7280]"
+                className="text-[11px] text-muted-foreground"
                 dateTime={parseDbDate(n.createdAt)?.toISOString()}
                 title={parseDbDate(n.createdAt)?.toLocaleString("pt-BR")}
               >
@@ -141,10 +141,10 @@ export function NotificationBell({ inverted = false }: NotificationBellProps) {
         ) : (
           <div className="px-4 py-8 text-center">
             <Bell
-              className="w-8 h-8 text-[#9CA3AF] mx-auto mb-2 opacity-30"
+              className="w-8 h-8 text-muted-foreground mx-auto mb-2 opacity-30"
               aria-hidden="true"
             />
-            <p className="text-sm text-[#6B7280]">Nenhuma notificação</p>
+            <p className="text-sm text-muted-foreground">Nenhuma notificação</p>
           </div>
         )}
       </DropdownMenuContent>

@@ -5,7 +5,7 @@ import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
-import { LOGIN_PATH } from "./const";
+import { LOGIN_PATH, loginUrlWithNext } from "./const";
 import "./index.css";
 
 const queryClient = new QueryClient();
@@ -25,7 +25,7 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
     )
   )
     return;
-  window.location.href = LOGIN_PATH;
+  window.location.href = loginUrlWithNext(pathname + window.location.search);
 };
 
 queryClient.getQueryCache().subscribe(event => {

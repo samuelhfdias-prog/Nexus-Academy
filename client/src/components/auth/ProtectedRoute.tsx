@@ -1,6 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Loader2 } from "lucide-react";
 import { Redirect } from "wouter";
+import { loginUrlWithNext } from "@/const";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -15,7 +16,7 @@ interface ProtectedRouteProps {
  *
  * Segurança:
  * - Redireciona para /login (autenticação local) em vez de OAuth externo.
- * - Verifica papel do utilizador para rotas com restrição de acesso.
+ * - Verifica o papel do usuário para rotas com restrição de acesso.
  *
  * Usage:
  *   <ProtectedRoute allowedRoles={["admin"]}>
@@ -31,11 +32,11 @@ export function ProtectedRoute({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F9FAFB]">
+      <div className="min-h-screen flex items-center justify-center bg-muted">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 text-[#24B68E] animate-spin" />
-          <p className="text-sm text-[#6B7280] font-600">
-            A verificar acesso...
+          <Loader2 className="w-8 h-8 text-brand-700 animate-spin" />
+          <p className="text-sm text-muted-foreground font-semibold">
+            Verificando acesso…
           </p>
         </div>
       </div>
@@ -44,7 +45,11 @@ export function ProtectedRoute({
 
   if (!isAuthenticated) {
     // Redirecionar para login local em vez de OAuth externo
-    return <Redirect to="/login" />;
+    return (
+      <Redirect
+        to={loginUrlWithNext(window.location.pathname + window.location.search)}
+      />
+    );
   }
 
   if (

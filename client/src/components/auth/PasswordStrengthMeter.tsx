@@ -30,7 +30,7 @@ interface Props {
 export function PasswordStrengthMeter({ password, context, id }: Props) {
   if (!password) {
     return (
-      <p id={id} className="mt-2 text-xs text-[#6B7280]">
+      <p id={id} className="mt-2 text-xs text-muted-foreground">
         Use 12 caracteres ou mais. Dica: uma frase com 3 ou 4 palavras é forte e
         fácil de lembrar.
       </p>
@@ -45,7 +45,7 @@ export function PasswordStrengthMeter({ password, context, id }: Props) {
           {[1, 2, 3, 4].map(i => (
             <div
               key={i}
-              className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${i <= score ? BAR[score] : "bg-[#E5E7EB]"}`}
+              className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${i <= score ? BAR[score] : "bg-border"}`}
             />
           ))}
         </div>

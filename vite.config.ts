@@ -44,6 +44,32 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        /**
+         * Bibliotecas grandes em pacotes próprios: mudam pouco (cache longo) e
+         * só os gráficos (recharts) ficam fora das páginas que não os usam.
+         */
+        manualChunks(id) {
+          // Helpers e utilitários usados por todos: no pacote base. Sem isso o
+          // Rollup os coloca no pacote de gráficos e a Home passa a baixá-lo.
+          if (id.includes("commonjsHelpers")) return "react";
+          if (
+            /[\\/]node_modules[\\/](clsx|react-is|use-sync-external-store|tailwind-merge)[\\/]/.test(
+              id
+            )
+          )
+            return "react";
+          if (!id.includes("node_modules")) return;
+          if (/[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/.test(id))
+            return "charts";
+          if (/[\\/]@radix-ui[\\/]/.test(id)) return "radix";
+          if (/[\\/](react|react-dom|scheduler|wouter)[\\/]/.test(id))
+            return "react";
+          if (/[\\/](@trpc|@tanstack|superjson)[\\/]/.test(id)) return "data";
+        },
+      },
+    },
   },
   server: {
     host: true,

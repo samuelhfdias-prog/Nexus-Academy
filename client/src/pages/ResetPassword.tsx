@@ -42,7 +42,7 @@ export default function ResetPassword() {
       >
         <Link
           href="/esqueci-senha"
-          className="text-sm font-semibold text-[#1E9A78] hover:underline"
+          className="text-sm font-semibold text-brand-700 hover:underline"
         >
           Pedir um novo link
         </Link>
@@ -55,20 +55,20 @@ export default function ResetPassword() {
       <AuthCard title="Senha alterada">
         <div
           role="status"
-          className="mt-4 flex gap-3 p-4 rounded-xl bg-[#F3F9F6] border border-[#24B68E]/30"
+          className="mt-4 flex gap-3 p-4 rounded-xl bg-secondary border border-brand-500/30"
         >
           <CheckCircle2
-            className="w-5 h-5 text-[#1E9A78] flex-shrink-0"
+            className="w-5 h-5 text-brand-700 flex-shrink-0"
             aria-hidden="true"
           />
-          <p className="text-sm text-[#1F2937]">
+          <p className="text-sm text-foreground">
             Sua senha foi alterada e, por segurança, todas as sessões abertas
             foram encerradas.
           </p>
         </div>
         <button
           onClick={() => navigate("/login")}
-          className="mt-6 w-full py-3 rounded-xl bg-[#1E9A78] text-white font-bold text-sm hover:bg-[#178466]"
+          className="mt-6 w-full py-3 rounded-xl bg-brand-700 text-white font-bold text-sm hover:bg-brand-800"
         >
           Entrar com a nova senha
         </button>
@@ -98,13 +98,13 @@ export default function ResetPassword() {
         <div>
           <label
             htmlFor="new-password"
-            className="block text-sm font-semibold text-[#374151] mb-1.5"
+            className="block text-sm font-semibold text-foreground mb-1.5"
           >
             Nova senha
           </label>
           <div className="relative">
             <Lock
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground"
               aria-hidden="true"
             />
             <input
@@ -114,13 +114,13 @@ export default function ResetPassword() {
               value={password}
               onChange={e => setPassword(e.target.value)}
               aria-describedby="new-password-help"
-              className="w-full pl-10 pr-11 py-3 rounded-xl border border-[#D1D5DB] bg-white text-sm outline-none focus:border-[#24B68E] focus:ring-2 focus:ring-[#24B68E]/30"
+              className="w-full pl-10 pr-11 py-3 rounded-xl border border-input bg-white text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/30"
             />
             <button
               type="button"
               onClick={() => setShow(!show)}
               aria-label={show ? "Ocultar senha" : "Mostrar senha"}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#6B7280] hover:text-[#1F2937]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
             >
               {show ? (
                 <EyeOff className="w-4 h-4" />
@@ -134,7 +134,7 @@ export default function ResetPassword() {
         <div>
           <label
             htmlFor="confirm-password"
-            className="block text-sm font-semibold text-[#374151] mb-1.5"
+            className="block text-sm font-semibold text-foreground mb-1.5"
           >
             Confirme a nova senha
           </label>
@@ -146,7 +146,7 @@ export default function ResetPassword() {
             onChange={e => setConfirm(e.target.value)}
             aria-invalid={mismatch || undefined}
             aria-describedby={mismatch ? "confirm-error" : undefined}
-            className="w-full px-4 py-3 rounded-xl border border-[#D1D5DB] bg-white text-sm outline-none focus:border-[#24B68E] focus:ring-2 focus:ring-[#24B68E]/30"
+            className="w-full px-4 py-3 rounded-xl border border-input bg-white text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/30"
           />
           {mismatch && (
             <p id="confirm-error" className="mt-1.5 text-xs text-red-600">
@@ -157,7 +157,7 @@ export default function ResetPassword() {
         <button
           type="submit"
           disabled={reset.isPending || !policy.ok || password !== confirm}
-          className="w-full py-3 rounded-xl bg-[#1E9A78] text-white font-bold text-sm hover:bg-[#178466] disabled:opacity-60 transition-colors"
+          className="w-full py-3 rounded-xl bg-brand-700 text-white font-bold text-sm hover:bg-brand-800 disabled:opacity-60 transition-colors"
         >
           {reset.isPending ? "Salvando…" : "Salvar nova senha"}
         </button>

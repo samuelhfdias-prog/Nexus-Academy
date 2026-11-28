@@ -28,25 +28,25 @@ export default function ForgotPassword() {
       <AuthCard title="Verifique seu e-mail">
         <div
           role="status"
-          className="mt-4 p-4 rounded-xl bg-[#F3F9F6] border border-[#24B68E]/30 flex gap-3"
+          className="mt-4 p-4 rounded-xl bg-secondary border border-brand-500/30 flex gap-3"
         >
           <MailCheck
-            className="w-5 h-5 text-[#1E9A78] flex-shrink-0 mt-0.5"
+            className="w-5 h-5 text-brand-700 flex-shrink-0 mt-0.5"
             aria-hidden="true"
           />
-          <p className="text-sm text-[#1F2937]">
+          <p className="text-sm text-foreground">
             Se houver uma conta com <strong>{email}</strong>, você vai receber
             um link para criar uma nova senha. O link vale por 30 minutos.
             Confira também a caixa de spam.
           </p>
         </div>
-        <p className="text-sm text-[#4B5563] mt-4">
+        <p className="text-sm text-muted-foreground mt-4">
           Não recebeu? Um administrador da plataforma também pode gerar o link
           para você.
         </p>
         <Link
           href="/login"
-          className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-[#1E9A78] hover:underline"
+          className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Voltar para o
           login
@@ -72,13 +72,13 @@ export default function ForgotPassword() {
         <div>
           <label
             htmlFor="email"
-            className="block text-sm font-semibold text-[#374151] mb-1.5"
+            className="block text-sm font-semibold text-foreground mb-1.5"
           >
             E-mail
           </label>
           <div className="relative">
             <Mail
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground"
               aria-hidden="true"
             />
             <input
@@ -89,20 +89,20 @@ export default function ForgotPassword() {
               value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="seu.email@fatec.sp.gov.br"
-              className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#D1D5DB] bg-white text-sm outline-none focus:border-[#24B68E] focus:ring-2 focus:ring-[#24B68E]/30"
+              className="w-full pl-10 pr-4 py-3 rounded-xl border border-input bg-white text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/30"
             />
           </div>
         </div>
         <button
           type="submit"
           disabled={request.isPending || !email}
-          className="w-full py-3 rounded-xl bg-[#1E9A78] text-white font-bold text-sm hover:bg-[#178466] disabled:opacity-60 transition-colors"
+          className="w-full py-3 rounded-xl bg-brand-700 text-white font-bold text-sm hover:bg-brand-800 disabled:opacity-60 transition-colors"
         >
           {request.isPending ? "Enviando…" : "Enviar link"}
         </button>
         <Link
           href="/login"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1E9A78] hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Voltar para o
           login

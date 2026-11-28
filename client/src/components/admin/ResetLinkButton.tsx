@@ -78,7 +78,7 @@ export function ResetLinkButton({
             value={link?.url ?? ""}
             onFocus={e => e.currentTarget.select()}
             aria-label="Link de redefinição"
-            className="w-full px-3 py-2 rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] text-xs font-mono"
+            className="w-full px-3 py-2 rounded-lg border border-input bg-muted text-xs font-mono"
           />
           <DialogFooter>
             <Button onClick={copy} className="gap-2">

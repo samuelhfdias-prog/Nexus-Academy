@@ -17,6 +17,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { PageWave } from "@/components/layout/PageWave";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -92,30 +93,32 @@ function ProposalRow({
   const StatusIcon = statusConf.Icon;
 
   return (
-    <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 hover:border-[#24B68E]/40 transition-all">
+    <div className="bg-white rounded-xl border border-border p-5 hover:border-brand-500/40 transition-all">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <Badge
               variant="outline"
-              className={`text-xs font-600 ${statusConf.badgeClass}`}
+              className={`text-xs font-semibold ${statusConf.badgeClass}`}
             >
               <StatusIcon className="w-3 h-3 mr-1" />
               {statusConf.label}
             </Badge>
-            <span className="text-xs text-[#6B7280] bg-[#F3F4F6] px-2 py-0.5 rounded-full">
+            <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
               {p.thematicArea}
             </span>
           </div>
-          <h3 className="font-700 text-[#1F2937] mb-1 truncate">{p.title}</h3>
-          <p className="text-sm text-[#6B7280] line-clamp-2">{p.description}</p>
+          <h3 className="font-bold text-foreground mb-1 truncate">{p.title}</h3>
+          <p className="text-sm text-muted-foreground line-clamp-2">
+            {p.description}
+          </p>
 
           {/* Rejection reason */}
           {p.status === "rejeitado" && p.rejectionReason && (
             <div className="mt-3 flex items-start gap-2 p-3 bg-red-50 rounded-lg border border-red-100">
               <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
               <div>
-                <p className="text-xs font-700 text-red-700 mb-0.5">
+                <p className="text-xs font-bold text-red-700 mb-0.5">
                   Motivo da rejeição:
                 </p>
                 <p className="text-xs text-red-600">{p.rejectionReason}</p>
@@ -130,7 +133,7 @@ function ProposalRow({
                 <Button
                   size="sm"
                   variant="outline"
-                  className="rounded-xl text-[#24B68E] border-[#24B68E]/30 hover:bg-[#F3F9F6] text-xs"
+                  className="rounded-xl text-brand-700 border-brand-500/30 hover:bg-secondary text-xs"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
                   Ver Projeto Oficial
@@ -148,7 +151,7 @@ function ProposalRow({
                 size="sm"
                 onClick={() => onSubmit(p.id)}
                 disabled={isLoading}
-                className="bg-[#24B68E] hover:bg-[#1E9A78] text-white rounded-xl font-700 text-xs"
+                className="bg-brand-700 hover:bg-brand-800 text-white rounded-xl font-bold text-xs"
               >
                 <Send className="w-3.5 h-3.5 mr-1.5" />
                 Enviar
@@ -182,12 +185,12 @@ export default function MinhasPropostasPage() {
   if (!isAuthenticated || user?.role !== "aluno") {
     return (
       <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
+        <div className="min-h-screen bg-muted flex items-center justify-center">
           <div className="text-center">
-            <h2 className="text-xl font-700 text-[#1F2937] mb-2">
+            <h2 className="text-xl font-bold text-foreground mb-2">
               Acesso Restrito
             </h2>
-            <p className="text-[#6B7280] text-sm mb-4">
+            <p className="text-muted-foreground text-sm mb-4">
               Esta área é exclusiva para alunos.
             </p>
             <Link href="/dashboard">
@@ -225,57 +228,43 @@ export default function MinhasPropostasPage() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-muted">
         {/* Header */}
-        <div
-          style={{ backgroundColor: "#24B68E" }}
-          className="pt-8 pb-16 relative overflow-hidden"
-        >
+        <div className="bg-brand-700 pt-8 pb-16 relative overflow-hidden">
           <div className="container relative z-10">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-2 text-white/80 hover:text-white text-sm font-600 mb-6 transition-colors"
+              className="inline-flex items-center gap-2 text-white/95 hover:text-white text-sm font-semibold mb-6 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" /> Dashboard
             </Link>
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-800 text-white mb-1">
+                <h1 className="text-2xl font-extrabold text-white mb-1">
                   Minhas Propostas
                 </h1>
-                <p className="text-white/80 text-sm">
+                <p className="text-white/95 text-sm">
                   Proponha projetos e acompanhe o processo de aprovação.
                 </p>
               </div>
               <Button
                 onClick={() => setShowNewForm(true)}
-                className="bg-white text-[#24B68E] hover:bg-[#F9FAFB] font-700 rounded-full shadow-md"
+                className="bg-white text-brand-700 hover:bg-muted font-bold rounded-full shadow-md"
               >
                 <Plus className="w-4 h-4 mr-2" /> Nova Proposta
               </Button>
             </div>
           </div>
-          <div className="absolute bottom-0 left-0 w-full">
-            <svg
-              viewBox="0 0 1440 60"
-              preserveAspectRatio="none"
-              className="w-full h-10"
-            >
-              <path
-                d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z"
-                fill="#F9FAFB"
-              />
-            </svg>
-          </div>
+          <PageWave />
         </div>
 
-        <div className="container -mt-6 pb-16">
+        <div className="container relative z-10 -mt-6 pb-16">
           {/* Status guide */}
-          <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 mb-6 shadow-sm">
-            <p className="text-xs font-700 text-[#6B7280] uppercase tracking-wide mb-3">
+          <div className="bg-white rounded-2xl border border-border p-4 mb-6 shadow-sm">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-3">
               Fluxo das Propostas
             </p>
-            <div className="flex items-center gap-2 flex-wrap text-xs text-[#6B7280]">
+            <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
               <span className="flex items-center gap-1 px-2 py-1 bg-gray-100 rounded-full">
                 <FileEdit className="w-3 h-3" /> Rascunho
               </span>
@@ -287,7 +276,7 @@ export default function MinhasPropostasPage() {
               <span className="flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded-full">
                 <CheckCircle2 className="w-3 h-3" /> Aprovado
               </span>
-              <span className="text-[#D1D5DB]">ou</span>
+              <span className="text-muted-foreground">ou</span>
               <span className="flex items-center gap-1 px-2 py-1 bg-red-100 text-red-700 rounded-full">
                 <XCircle className="w-3 h-3" /> Rejeitado
               </span>
@@ -304,20 +293,20 @@ export default function MinhasPropostasPage() {
               ))}
             </div>
           ) : !proposals || proposals.length === 0 ? (
-            <Card className="p-12 text-center bg-white rounded-2xl border border-[#E5E7EB]">
-              <div className="w-16 h-16 rounded-2xl bg-[#F3F9F6] flex items-center justify-center mx-auto mb-4">
-                <FileEdit className="w-8 h-8 text-[#24B68E]/40" />
+            <Card className="p-12 text-center bg-white rounded-2xl border border-border">
+              <div className="w-16 h-16 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-4">
+                <FileEdit className="w-8 h-8 text-brand-700/40" />
               </div>
-              <h3 className="text-lg font-700 text-[#1F2937] mb-2">
+              <h3 className="text-lg font-bold text-foreground mb-2">
                 Nenhuma proposta ainda
               </h3>
-              <p className="text-[#6B7280] text-sm mb-6">
+              <p className="text-muted-foreground text-sm mb-6">
                 Tem uma ideia de projeto? Proponha e um professor poderá
                 orientar você!
               </p>
               <Button
                 onClick={() => setShowNewForm(true)}
-                className="bg-[#24B68E] hover:bg-[#1E9A78] text-white rounded-full font-700"
+                className="bg-brand-700 hover:bg-brand-800 text-white rounded-full font-bold"
               >
                 <Plus className="w-4 h-4 mr-2" /> Criar Primeira Proposta
               </Button>
@@ -344,7 +333,7 @@ export default function MinhasPropostasPage() {
       <Dialog open={showNewForm} onOpenChange={setShowNewForm}>
         <DialogContent className="max-w-2xl rounded-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-700 text-[#1F2937]">
+            <DialogTitle className="font-bold text-foreground">
               Nova Proposta de Projeto
             </DialogTitle>
           </DialogHeader>
@@ -364,11 +353,11 @@ export default function MinhasPropostasPage() {
       >
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-700 text-red-600">
+            <DialogTitle className="font-bold text-red-600">
               Excluir Rascunho
             </DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-[#6B7280]">
+          <p className="text-sm text-muted-foreground">
             Tem certeza que deseja excluir este rascunho? Esta ação não pode ser
             desfeita.
           </p>
@@ -386,7 +375,7 @@ export default function MinhasPropostasPage() {
                 deleteMutation.mutate({ studentProjectId: confirmDeleteId })
               }
               disabled={deleteMutation.isPending}
-              className="bg-red-500 hover:bg-red-600 text-white rounded-xl font-700"
+              className="bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold"
             >
               {deleteMutation.isPending ? "Excluindo..." : "Excluir"}
             </Button>
