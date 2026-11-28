@@ -48,7 +48,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["**/*.test.ts", "server/test/**/*.ts"],
+    files: ["**/*.test.ts", "server/test/**/*.ts", "e2e/**/*.ts"],
     rules: { "@typescript-eslint/no-explicit-any": "off" },
   }
 );
