@@ -112,3 +112,57 @@ ou cliente do projeto.
   sugiro fazê-la isolada.
 - Verificação de e-mail no cadastro, que também resolveria a enumeração de e-mails no registro.
 - Arquivos do template Manus (`llm.ts`, `map.ts` etc.) e formatação geral do repositório: Fase 0.
+
+---
+
+# Fase 3: design, UI e acessibilidade
+
+## Cor da marca e contraste (WCAG 2.2 AA)
+- O verde original **#24B68E com texto branco tem contraste 2,57:1**, abaixo até do mínimo para texto
+  grande (3:1). Como texto sobre branco, também 2,57:1. Ele era usado em botões, cabeçalhos e links.
+- Escala adotada (tokens em `client/src/index.css`):
+  - `brand-500` #24B68E: só decoração;
+  - `brand-600` #1E9A78: ícones e bordas (3,5:1);
+  - `brand-700` #147A60: texto, links, botões e cabeçalhos (5,3:1);
+  - `brand-800` #0F6650: hover;
+  - `brand-400` #38C69F: destaque sobre o rodapé escuro.
+- **Efeito visível:** botões e cabeçalhos ficaram num verde mais escuro. A cor original continua na marca
+  e nos detalhes decorativos.
+  - A CONFIRMAR: se a identidade visual exigir o tom original nos botões, a alternativa acessível é usar
+    texto escuro sobre ele (≈ 7:1), em vez de branco.
+- Cinzas de texto unificados em `muted-foreground` (#56606E, 6,4:1). Substitui o #9CA3AF, que tinha 2,5:1.
+- Cerca de 790 cores hex fixas foram migradas para tokens. Um teste impede o retorno.
+
+## Modo escuro: não habilitado
+- O verde de texto não atinge contraste sobre fundo escuro e ainda há cerca de 75 superfícies `bg-white`
+  fixas. Lançar um modo escuro que reprova no WCAG seria pior do que não ter.
+- Os tokens estão prontos; falta uma variante de cada tom para o tema escuro e a revisão das superfícies.
+
+## Acessibilidade
+- Auditoria com axe-core (WCAG 2.0 a 2.2 AA) em 13 telas, logado e deslogado: **0 violações sérias ou
+  críticas** (eram dezenas de problemas de contraste, rótulos ausentes, nomes de botão e tamanho de alvo).
+  A auditoria automática cobre cerca de 30–40% dos critérios; ainda falta um teste manual com leitor de
+  tela (NVDA ou VoiceOver).
+- Zoom liberado, link "Pular para o conteúdo", `<main>`, título por página, foco no conteúdo ao navegar,
+  menu mobile com `inert`/`aria-expanded`/Esc, gráficos com alternativa textual e `prefers-reduced-motion`.
+
+## Desempenho
+- Code splitting por rota e pacotes separados para bibliotecas: **JS inicial de 328 KB para 156 KB**
+  (gzip). Os gráficos (~110 KB) só carregam no dashboard.
+- Imagens em WebP no tamanho de exibição: logo de 108 KB para 4,5 KB e foto do hero de 656 KB para 100 KB
+  (com carregamento sob demanda).
+
+## Funcionalidades de UI
+- Painel do admin para **aprovar ou rejeitar projetos**: a API existia, mas não havia tela.
+- Botão de participação com estados (visitante, pendente com cancelamento, equipe completa, membro).
+- Filtros da listagem na URL; busca com atraso de 300 ms; lista de áreas vinda de `shared/const` (o
+  filtro omitia 2 áreas).
+- Após o login, volta para a página de origem (`?next=`, só caminhos internos).
+- Home com números reais (endpoint público agregado, com cache de 60 s).
+
+## Pendências da Fase 3
+- **Modo escuro** (ver acima).
+- **Formulários ainda estilizados à mão** em Login e Register. Componentizar com shadcn/react-hook-form
+  é trabalho de manutenção, sem mudança visível para o usuário.
+- **Dashboard por papel:** já mostra ações diferentes para aluno e professor, mas não lista as tarefas
+  atribuídas ao aluno.
