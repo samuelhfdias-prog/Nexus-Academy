@@ -44,11 +44,13 @@ export function StudentProjectProposalForm({
 
   const createMutation = trpc.studentProjects.create.useMutation({
     onSuccess: () => {
-      toast.success("Proposta de projeto criada com sucesso! Você pode editá-la antes de submetê-la.");
+      toast.success(
+        "Proposta de projeto criada com sucesso! Você pode editá-la antes de submetê-la."
+      );
       resetForm();
       onSuccess?.();
     },
-    onError: (err) => {
+    onError: err => {
       toast.error(err.message || "Erro ao criar proposta");
     },
   });
@@ -71,7 +73,7 @@ export function StudentProjectProposalForm({
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
-    setTags(tags.filter((t) => t !== tagToRemove));
+    setTags(tags.filter(t => t !== tagToRemove));
   };
 
   const handleSubmit = async () => {
@@ -107,15 +109,16 @@ export function StudentProjectProposalForm({
     return (
       <Card className="p-6 border-2 border-dashed border-blue-300 bg-blue-50/50">
         <div className="text-center space-y-4">
-          <h3 className="font-700 text-lg text-gray-900">
+          <h3 className="font-bold text-lg text-gray-900">
             Tem uma ideia de projeto?
           </h3>
           <p className="text-sm text-gray-600">
-            Proponha um novo projeto e um professor poderá aprová-lo para a plataforma.
+            Proponha um novo projeto e um professor poderá aprová-lo para a
+            plataforma.
           </p>
           <Button
-            onClick={() => navigate("/meus-projetos/propor")}
-            className="bg-blue-500 hover:bg-blue-600 text-white"
+            onClick={() => navigate("/minhas-propostas")}
+            className="bg-brand-700 hover:bg-brand-800 text-white"
           >
             <Plus className="w-4 h-4 mr-2" />
             Propor Projeto
@@ -130,22 +133,23 @@ export function StudentProjectProposalForm({
       <Alert className="border-blue-200 bg-blue-50">
         <Send className="h-4 w-4 text-blue-600" />
         <AlertDescription className="text-blue-900">
-          Preencha o formulário abaixo para propor um novo projeto. Sua proposta será
-          revisada por um professor que poderá aprová-la ou pedir melhorias.
+          Preencha o formulário abaixo para propor um novo projeto. Sua proposta
+          será revisada por um professor que poderá aprová-la ou pedir
+          melhorias.
         </AlertDescription>
       </Alert>
 
       <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-6">
         {/* Title */}
         <div className="space-y-2">
-          <Label htmlFor="title" className="font-600">
+          <Label htmlFor="title" className="font-semibold">
             Título do Projeto
           </Label>
           <Input
             id="title"
             placeholder="Ex: Sistema de Recomendação de IA para E-commerce"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={e => setTitle(e.target.value)}
             maxLength={255}
             className="rounded-lg"
           />
@@ -154,14 +158,14 @@ export function StudentProjectProposalForm({
 
         {/* Description */}
         <div className="space-y-2">
-          <Label htmlFor="description" className="font-600">
+          <Label htmlFor="description" className="font-semibold">
             Descrição
           </Label>
           <Textarea
             id="description"
             placeholder="Descreva detalhadamente sua ideia de projeto, objetivos e possíveis impactos..."
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={e => setDescription(e.target.value)}
             maxLength={5000}
             rows={6}
             className="rounded-lg resize-none"
@@ -173,7 +177,7 @@ export function StudentProjectProposalForm({
 
         {/* Thematic Area */}
         <div className="space-y-2">
-          <Label htmlFor="area" className="font-600">
+          <Label htmlFor="area" className="font-semibold">
             Área Temática
           </Label>
           <Select value={thematicArea} onValueChange={setThematicArea}>
@@ -181,7 +185,7 @@ export function StudentProjectProposalForm({
               <SelectValue placeholder="Selecione uma área..." />
             </SelectTrigger>
             <SelectContent>
-              {THEMATIC_AREAS.map((area) => (
+              {THEMATIC_AREAS.map(area => (
                 <SelectItem key={area} value={area}>
                   {area}
                 </SelectItem>
@@ -192,7 +196,7 @@ export function StudentProjectProposalForm({
 
         {/* Tags */}
         <div className="space-y-2">
-          <Label htmlFor="tags" className="font-600">
+          <Label htmlFor="tags" className="font-semibold">
             Tags (até 5)
           </Label>
           <div className="flex gap-2">
@@ -200,8 +204,8 @@ export function StudentProjectProposalForm({
               id="tags"
               placeholder="Adicione uma tag e pressione + ou Enter"
               value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              onKeyPress={(e) => {
+              onChange={e => setTagInput(e.target.value)}
+              onKeyPress={e => {
                 if (e.key === "Enter") {
                   e.preventDefault();
                   handleAddTag();
@@ -223,7 +227,7 @@ export function StudentProjectProposalForm({
           </div>
           {tags.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              {tags.map((tag) => (
+              {tags.map(tag => (
                 <Badge
                   key={tag}
                   variant="secondary"
@@ -240,7 +244,7 @@ export function StudentProjectProposalForm({
 
         {/* Suggested Max Members */}
         <div className="space-y-2">
-          <Label htmlFor="members" className="font-600">
+          <Label htmlFor="members" className="font-semibold">
             Número Sugerido de Membros
           </Label>
           <Input
@@ -249,7 +253,9 @@ export function StudentProjectProposalForm({
             min={1}
             max={50}
             value={suggestedMaxMembers}
-            onChange={(e) => setSuggestedMaxMembers(parseInt(e.target.value) || 5)}
+            onChange={e =>
+              setSuggestedMaxMembers(parseInt(e.target.value) || 5)
+            }
             className="rounded-lg"
           />
           <p className="text-xs text-gray-500">
@@ -264,7 +270,7 @@ export function StudentProjectProposalForm({
           </Button>
           <Button
             onClick={handleSubmit}
-            className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-600"
+            className="bg-brand-700 hover:bg-brand-800 text-white rounded-lg font-semibold"
             disabled={isSubmitting}
           >
             {isSubmitting ? (

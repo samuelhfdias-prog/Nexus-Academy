@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useLocation, Link } from "wouter";
 import { ArrowLeft, Plus, X, Save } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { PageWave } from "@/components/layout/PageWave";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -9,12 +10,15 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { THEMATIC_AREAS } from "@shared/const";
-
 
 export default function ProjectForm() {
   const params = useParams<{ id: string }>();
@@ -26,8 +30,12 @@ export default function ProjectForm() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [thematicArea, setThematicArea] = useState("");
-  const [status, setStatus] = useState<"ativo" | "concluido" | "em_pausa">("ativo");
-  const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]);
+  const [status, setStatus] = useState<"ativo" | "concluido" | "em_pausa">(
+    "ativo"
+  );
+  const [startDate, setStartDate] = useState(
+    new Date().toISOString().split("T")[0]
+  );
   const [endDate, setEndDate] = useState("");
   const [maxMembers, setMaxMembers] = useState(10);
   const [isPublic, setIsPublic] = useState(true);
@@ -47,7 +55,8 @@ export default function ProjectForm() {
       setThematicArea(p.thematicArea);
       setStatus(p.status);
       setStartDate(new Date(p.startDate).toISOString().split("T")[0]);
-      if (p.endDate) setEndDate(new Date(p.endDate).toISOString().split("T")[0]);
+      if (p.endDate)
+        setEndDate(new Date(p.endDate).toISOString().split("T")[0]);
       setMaxMembers(p.maxMembers ?? 10);
       setIsPublic(p.isPublic);
       if (p.tags) setTags(JSON.parse(p.tags));
@@ -55,7 +64,7 @@ export default function ProjectForm() {
   }, [existingProject]);
 
   const createMutation = trpc.projects.create.useMutation({
-    onSuccess: (data) => {
+    onSuccess: data => {
       toast.success("Projeto criado com sucesso!");
       // Redireciona para a página do projeto recém-criado (corrige bug de abertura)
       if (data.projectId) {
@@ -64,7 +73,7 @@ export default function ProjectForm() {
         navigate("/projetos");
       }
     },
-    onError: (err) => toast.error(err.message),
+    onError: err => toast.error(err.message),
   });
 
   const updateMutation = trpc.projects.update.useMutation({
@@ -72,24 +81,33 @@ export default function ProjectForm() {
       toast.success("Projeto atualizado com sucesso!");
       navigate(`/projetos/${projectId}`);
     },
-    onError: (err) => toast.error(err.message),
+    onError: err => toast.error(err.message),
   });
 
   // Permitir acesso se for professor/admin ou se for edição e o usuário for o dono do projeto
-  const canAccess = isAuthenticated && (
-    user?.role === "professor" || 
-    user?.role === "admin" || 
-    (isEdit && (!existingProject || user?.id === existingProject.project.ownerId))
-  );
+  const canAccess =
+    isAuthenticated &&
+    (user?.role === "professor" ||
+      user?.role === "admin" ||
+      (isEdit &&
+        (!existingProject || user?.id === existingProject.project.ownerId)));
 
   if (!canAccess) {
     return (
       <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
+        <div className="min-h-screen bg-muted flex items-center justify-center">
           <div className="text-center">
-            <h2 className="text-xl font-700 text-[#1F2937] mb-2">Acesso Restrito</h2>
-            <p className="text-[#6B7280] text-sm mb-4">Você não tem permissão para editar este projeto.</p>
-            <Link href="/projetos"><Button variant="outline" className="rounded-full">Voltar</Button></Link>
+            <h2 className="text-xl font-bold text-foreground mb-2">
+              Acesso Restrito
+            </h2>
+            <p className="text-muted-foreground text-sm mb-4">
+              Você não tem permissão para editar este projeto.
+            </p>
+            <Link href="/projetos">
+              <Button variant="outline" className="rounded-full">
+                Voltar
+              </Button>
+            </Link>
           </div>
         </div>
       </AppLayout>
@@ -107,9 +125,14 @@ export default function ProjectForm() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
-      title, description, thematicArea, status,
-      startDate, endDate: endDate || undefined,
-      maxMembers, isPublic,
+      title,
+      description,
+      thematicArea,
+      status,
+      startDate,
+      endDate: endDate || undefined,
+      maxMembers,
+      isPublic,
       tags: tags.length > 0 ? JSON.stringify(tags) : undefined,
     };
     if (isEdit && projectId) {
@@ -123,68 +146,107 @@ export default function ProjectForm() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
-        <div style={{ backgroundColor: "#24B68E" }} className="pt-8 pb-16 relative overflow-hidden">
+      <div className="min-h-screen bg-muted">
+        <div className="bg-brand-700 pt-8 pb-16 relative overflow-hidden">
           <div className="container relative z-10">
-            <Link href="/projetos" className="inline-flex items-center gap-2 text-white/80 hover:text-white text-sm font-600 mb-6 transition-colors">
+            <Link
+              href="/projetos"
+              className="inline-flex items-center gap-2 text-white/95 hover:text-white text-sm font-semibold mb-6 transition-colors"
+            >
               <ArrowLeft className="w-4 h-4" /> Voltar
             </Link>
-            <h1 className="text-2xl font-800 text-white">
+            <h1 className="text-2xl font-extrabold text-white">
               {isEdit ? "Editar Projeto" : "Novo Projeto de PD&I"}
             </h1>
           </div>
-          <div className="absolute bottom-0 left-0 w-full">
-            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10">
-              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#F9FAFB" />
-            </svg>
-          </div>
+          <PageWave />
         </div>
 
-        <div className="container max-w-3xl -mt-6 pb-16">
-          <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-[#E5E7EB] p-8 shadow-sm space-y-6">
+        <div className="container max-w-3xl relative z-10 -mt-6 pb-16">
+          <form
+            onSubmit={handleSubmit}
+            className="bg-white rounded-2xl border border-border p-8 shadow-sm space-y-6"
+          >
             {/* Title */}
             <div className="space-y-2">
-              <Label className="text-sm font-700 text-[#1F2937]">Título do Projeto *</Label>
+              <Label
+                htmlFor="titulo-do-projeto"
+                className="text-sm font-bold text-foreground"
+              >
+                Título do Projeto *
+              </Label>
               <Input
+                id="titulo-do-projeto"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={e => setTitle(e.target.value)}
                 placeholder="Ex: Sistema de Monitoramento Ambiental com IoT"
                 required
-                className="rounded-xl border-[#E5E7EB] focus:border-[#24B68E]"
+                className="rounded-xl border-border focus:border-brand-600"
               />
             </div>
 
             {/* Description */}
             <div className="space-y-2">
-              <Label className="text-sm font-700 text-[#1F2937]">Descrição *</Label>
+              <Label
+                htmlFor="descricao"
+                className="text-sm font-bold text-foreground"
+              >
+                Descrição *
+              </Label>
               <Textarea
+                id="descricao"
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={e => setDescription(e.target.value)}
                 placeholder="Descreva os objetivos, metodologia e resultados esperados do projeto..."
                 required
-                className="min-h-[140px] rounded-xl border-[#E5E7EB] focus:border-[#24B68E]"
+                className="min-h-[140px] rounded-xl border-border focus:border-brand-600"
               />
             </div>
 
             {/* Area & Status */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-sm font-700 text-[#1F2937]">Área Temática *</Label>
-                <Select value={thematicArea} onValueChange={setThematicArea} required>
-                  <SelectTrigger className="rounded-xl border-[#E5E7EB]">
+                <Label
+                  htmlFor="area-tematica"
+                  className="text-sm font-bold text-foreground"
+                >
+                  Área Temática *
+                </Label>
+                <Select
+                  value={thematicArea}
+                  onValueChange={setThematicArea}
+                  required
+                >
+                  <SelectTrigger
+                    id="area-tematica"
+                    className="rounded-xl border-border"
+                  >
                     <SelectValue placeholder="Selecione a área" />
                   </SelectTrigger>
                   <SelectContent>
-                    {THEMATIC_AREAS.map((a) => (
-                      <SelectItem key={a} value={a}>{a}</SelectItem>
+                    {THEMATIC_AREAS.map(a => (
+                      <SelectItem key={a} value={a}>
+                        {a}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label className="text-sm font-700 text-[#1F2937]">Status</Label>
-                <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
-                  <SelectTrigger className="rounded-xl border-[#E5E7EB]">
+                <Label
+                  htmlFor="status"
+                  className="text-sm font-bold text-foreground"
+                >
+                  Status
+                </Label>
+                <Select
+                  value={status}
+                  onValueChange={v => setStatus(v as typeof status)}
+                >
+                  <SelectTrigger
+                    id="status"
+                    className="rounded-xl border-border"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -199,22 +261,34 @@ export default function ProjectForm() {
             {/* Dates */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-sm font-700 text-[#1F2937]">Data de Início *</Label>
+                <Label
+                  htmlFor="data-de-inicio"
+                  className="text-sm font-bold text-foreground"
+                >
+                  Data de Início *
+                </Label>
                 <Input
+                  id="data-de-inicio"
                   type="date"
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
+                  onChange={e => setStartDate(e.target.value)}
                   required
-                  className="rounded-xl border-[#E5E7EB]"
+                  className="rounded-xl border-border"
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm font-700 text-[#1F2937]">Previsão de Término</Label>
+                <Label
+                  htmlFor="previsao-de-termino"
+                  className="text-sm font-bold text-foreground"
+                >
+                  Previsão de Término
+                </Label>
                 <Input
+                  id="previsao-de-termino"
                   type="date"
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="rounded-xl border-[#E5E7EB]"
+                  onChange={e => setEndDate(e.target.value)}
+                  className="rounded-xl border-border"
                 />
               </div>
             </div>
@@ -222,50 +296,87 @@ export default function ProjectForm() {
             {/* Max Members & Public */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-sm font-700 text-[#1F2937]">Máximo de Membros</Label>
+                <Label
+                  htmlFor="maximo-de-membros"
+                  className="text-sm font-bold text-foreground"
+                >
+                  Máximo de Membros
+                </Label>
                 <Input
+                  id="maximo-de-membros"
                   type="number"
                   min={1}
                   max={100}
                   value={maxMembers}
-                  onChange={(e) => setMaxMembers(parseInt(e.target.value))}
-                  className="rounded-xl border-[#E5E7EB]"
+                  onChange={e => setMaxMembers(parseInt(e.target.value))}
+                  className="rounded-xl border-border"
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm font-700 text-[#1F2937]">Visibilidade</Label>
+                <Label
+                  htmlFor="visibilidade"
+                  className="text-sm font-bold text-foreground"
+                >
+                  Visibilidade
+                </Label>
                 <div className="flex items-center gap-3 h-10">
                   <Switch
+                    id="visibilidade"
                     checked={isPublic}
                     onCheckedChange={setIsPublic}
-                    className="data-[state=checked]:bg-[#24B68E]"
+                    className="data-[state=checked]:bg-brand-700"
                   />
-                  <span className="text-sm text-[#4B5563]">{isPublic ? "Público" : "Privado"}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {isPublic ? "Público" : "Privado"}
+                  </span>
                 </div>
               </div>
             </div>
 
             {/* Tags */}
             <div className="space-y-2">
-              <Label className="text-sm font-700 text-[#1F2937]">Tags (opcional)</Label>
+              <Label
+                htmlFor="tags-opcional"
+                className="text-sm font-bold text-foreground"
+              >
+                Tags (opcional)
+              </Label>
               <div className="flex gap-2">
                 <Input
+                  id="tags-opcional"
                   value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddTag(); } }}
+                  onChange={e => setTagInput(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddTag();
+                    }
+                  }}
                   placeholder="Ex: machine-learning, python..."
-                  className="rounded-xl border-[#E5E7EB] flex-1"
+                  className="rounded-xl border-border flex-1"
                 />
-                <Button type="button" onClick={handleAddTag} variant="outline" className="rounded-xl border-[#E5E7EB]">
-                  <Plus className="w-4 h-4" />
+                <Button
+                  type="button"
+                  onClick={handleAddTag}
+                  variant="outline"
+                  className="rounded-xl border-border"
+                  aria-label="Adicionar tag"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
                 </Button>
               </div>
               {tags.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-2">
-                  {tags.map((tag) => (
-                    <span key={tag} className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F3F9F6] text-[#24B68E] text-xs rounded-lg font-600 border border-[#24B68E]/20">
+                  {tags.map(tag => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-secondary text-brand-700 text-xs rounded-lg font-semibold border border-brand-500/20"
+                    >
                       {tag}
-                      <button type="button" onClick={() => setTags(tags.filter((t) => t !== tag))}>
+                      <button
+                        type="button"
+                        onClick={() => setTags(tags.filter(t => t !== tag))}
+                      >
                         <X className="w-3 h-3 hover:text-red-500" />
                       </button>
                     </span>
@@ -279,13 +390,21 @@ export default function ProjectForm() {
               <Button
                 type="submit"
                 disabled={isPending || !title || !description || !thematicArea}
-                className="flex-1 bg-[#24B68E] hover:bg-[#1E9A78] text-white rounded-xl font-700 h-11"
+                className="flex-1 bg-brand-700 hover:bg-brand-800 text-white rounded-xl font-bold h-11"
               >
                 <Save className="w-4 h-4 mr-2" />
-                {isPending ? "Salvando..." : isEdit ? "Salvar Alterações" : "Criar Projeto"}
+                {isPending
+                  ? "Salvando..."
+                  : isEdit
+                    ? "Salvar Alterações"
+                    : "Criar Projeto"}
               </Button>
               <Link href={isEdit ? `/projetos/${projectId}` : "/projetos"}>
-                <Button type="button" variant="outline" className="rounded-xl h-11 px-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="rounded-xl h-11 px-6"
+                >
                   Cancelar
                 </Button>
               </Link>

@@ -1,17 +1,38 @@
-export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+export { COOKIE_NAME } from "@shared/const";
 
-// Generate login URL at runtime so redirect URI reflects the current origin.
-export const getLoginUrl = () => {
-  const oauthPortalUrl = import.meta.env.VITE_OAUTH_PORTAL_URL;
-  const appId = import.meta.env.VITE_APP_ID;
-  const redirectUri = `${window.location.origin}/api/oauth/callback`;
-  const state = btoa(redirectUri);
+/**
+ * Página de login. A autenticação é local (e-mail e senha).
+ *
+ * Antes, esta função montava uma URL do OAuth do Manus com
+ * `new URL(`${VITE_OAUTH_PORTAL_URL}/app-auth`)`: sem a variável definida,
+ * lançava "Invalid URL" e derrubava TODAS as páginas (a Navbar usa useAuth).
+ */
+export const LOGIN_PATH = "/login";
+export const getLoginUrl = () => LOGIN_PATH;
 
-  const url = new URL(`${oauthPortalUrl}/app-auth`);
-  url.searchParams.set("appId", appId);
-  url.searchParams.set("redirectUri", redirectUri);
-  url.searchParams.set("state", state);
-  url.searchParams.set("type", "signIn");
+/**
+ * Destino seguro após o login. Aceita apenas caminhos internos ("/algo").
+ * Recusa "//host", "/\\host" e URLs absolutas, que levariam a outro site
+ * (open redirect).
+ */
+export function safeNextPath(
+  raw: string | null | undefined,
+  fallback = "/dashboard"
+): string {
+  if (
+    !raw ||
+    !raw.startsWith("/") ||
+    raw.startsWith("//") ||
+    raw.startsWith("/\\")
+  )
+    return fallback;
+  if (raw === LOGIN_PATH || raw.startsWith(`${LOGIN_PATH}?`)) return fallback;
+  return raw;
+}
 
-  return url.toString();
-};
+/** URL de login que volta para `path` depois de autenticar. */
+export function loginUrlWithNext(path: string) {
+  return path && path !== "/"
+    ? `${LOGIN_PATH}?next=${encodeURIComponent(path)}`
+    : LOGIN_PATH;
+}

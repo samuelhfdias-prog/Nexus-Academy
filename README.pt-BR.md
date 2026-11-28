@@ -41,6 +41,7 @@ flowchart LR
 O **Nexus Academic** é uma aplicação full stack que permite o gerenciamento de projetos de pesquisa e desenvolvimento dentro de uma instituição acadêmica.
 
 Ela integra:
+
 - cadastro e autenticação de usuários;
 - gestão de projetos de professores;
 - submissão e revisão de propostas de alunos;
@@ -52,6 +53,7 @@ Ela integra:
 ## Objetivo do Projeto
 
 Este projeto foi desenvolvido para:
+
 - demonstrar uma solução full stack moderna;
 - conectar frontend React com backend Node.js/Express e tRPC;
 - aplicar um modelo de dados relacional com Drizzle ORM;
@@ -63,6 +65,7 @@ Este projeto foi desenvolvido para:
 ## Como o Projeto Foi Desenvolvido
 
 O desenvolvimento seguiu estas etapas principais:
+
 1. montar a estrutura de projeto com `pnpm`, `vite`, `React` e `TypeScript`;
 2. projetar o esquema de dados em `drizzle/schema.ts` para refletir usuários, projetos, demandas e aprovações;
 3. criar o backend em `server/_core/index.ts` e `server/routers.ts` usando Express e tRPC;
@@ -76,6 +79,7 @@ O desenvolvimento seguiu estas etapas principais:
 ## Tecnologias
 
 ### Frontend
+
 - React 19
 - TypeScript 5.9
 - Vite
@@ -87,6 +91,7 @@ O desenvolvimento seguiu estas etapas principais:
 - tRPC Client
 
 ### Backend
+
 - Node.js 22
 - Express
 - tRPC Server
@@ -102,17 +107,17 @@ O desenvolvimento seguiu estas etapas principais:
 
 ```
 nexus_academic/
-├── client/                     # Frontend React com Vite
-├── drizzle/                    # Schema de banco de dados Drizzle
-├── server/                     # Backend Express e tRPC
-├── shared/                     # Constantes e tipos compartilhados
-├── check-db.js                 # Utilitário de verificação de banco de dados
-├── migrate.js                  # Script de migração customizado
-├── migrate-tasks.ts            # Tarefas de migração
-├── package.json                # Scripts e dependências
-├── tsconfig.json               # Configuração TypeScript
-├── vite.config.ts              # Configuração Vite
-└── README.md                   # Documentação do projeto
+├── client/src/          # Frontend React + Vite (páginas, componentes, hooks)
+├── drizzle/             # Schema, relações e migrações SQL versionadas
+├── server/
+│   ├── _core/           # App, tRPC, sessão, env, logger, e-mail
+│   ├── api/             # Routers tRPC, um arquivo por domínio
+│   ├── services/        # Regras de negócio com várias etapas (transações)
+│   ├── db/              # Acesso a dados, um módulo por domínio
+│   └── data/            # Lista de senhas comuns (SecLists, MIT)
+├── shared/              # Código comum a cliente e servidor (constantes, política de senha)
+├── scripts/seed.ts      # Cria o primeiro admin e competências básicas
+└── docs/decisions.md    # Decisões de segurança e de produto
 ```
 
 ---
@@ -171,6 +176,7 @@ Define o modelo de dados do banco.
   - modela entidades como usuários, projetos, competências e solicitações.
 
 O esquema inclui tabelas para:
+
 - usuários (`users`);
 - competências (`skills`);
 - competências de usuário (`user_skills`);
@@ -185,51 +191,16 @@ O esquema inclui tabelas para:
 
 ### `server/`
 
-Contém o backend e a API.
-
-- `server/_core/index.ts`
-  - inicializa o servidor Express.
-  - configura parsers para JSON e URL-encoded.
-  - registra rotas de OAuth e proxy de armazenamento.
-  - monta o middleware tRPC em `/api/trpc`.
-  - em modo dev, integra Vite; em produção, serve arquivos estáticos.
-
-- `server/_core/trpc.ts`
-  - configura o tRPC com `superjson`.
-  - exporta `router`, `publicProcedure`, `protectedProcedure` e `adminProcedure`.
-  - `protectedProcedure` exige que o usuário esteja autenticado.
-  - `adminProcedure` exige que o usuário tenha papel `admin`.
-
-- `server/_core/context.ts`
-  - constrói o contexto para cada requisição tRPC.
-  - faz leitura do cookie de sessão e busca dados do usuário.
-
-- `server/_core/cookies.ts`
-  - define as opções do cookie de sessão na aplicação.
-
-- `server/_core/oauth.ts`
-  - implementa rotas de OAuth para autenticação externa.
-
-- `server/_core/storageProxy.ts`
-  - gerencia uploads/downloads de arquivos através de proxy.
-
-- `server/auth-local.ts`
-  - implementa autenticação local.
-  - valida senha, gera hash bcrypt e controla bloqueios de login.
-
-- `server/db.ts`
-  - abstrai operações de banco de dados usando Drizzle.
-  - implementa funções de CRUD e consultas específicas.
-
-- `server/routers.ts`
-  - agrupa as procedures tRPC da aplicação.
-  - define endpoints de autenticação, projetos, notificações e mais.
-
-- `server/storage.ts`
-  - helpers de armazenamento de arquivos.
-
-- `server/auth-local.test.ts` e `server/auth.logout.test.ts`
-  - testes de autenticação e logout.
+- `server/_core/app.ts`: monta o Express (cabeçalhos de segurança, logs, `/healthz`, tRPC e arquivos estáticos).
+- `server/_core/index.ts`: inicia o servidor e faz o encerramento limpo.
+- `server/_core/trpc.ts`: procedures `public`, `protected`, `professor`, `admin` e rate limit.
+- `server/_core/sdk.ts` e `context.ts`: sessão em cookie httpOnly com revogação (`sessionVersion`).
+- `server/_core/authz.ts`: regras de permissão por recurso (responsável, membro, admin).
+- `server/api/*`: routers tRPC por domínio. `server/routers.ts` apenas os agrega.
+- `server/services/*`: operações compostas e transacionais (aprovação de proposta, orientador, redefinição de senha).
+- `server/db/*`: consultas Drizzle por domínio. `server/db/client.ts` serializa o acesso ao SQLite.
+- `server/auth-local.ts`: senha (bcrypt, política NIST), login e bloqueio progressivo.
+- Testes: `security.test.ts` e `phase2.test.ts` rodam contra um SQLite real temporário.
 
 ### `shared/`
 
@@ -250,7 +221,7 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 
 1. O usuário submete email e senha na tela de login.
 2. O frontend envia a requisição ao endpoint tRPC `auth.login`.
-3. `server/auth-local.ts` valida as credenciais e cria um token JWT.
+3. `server/auth-local.ts` valida as credenciais e `server/_core/sdk.ts` cria um token JWT de 7 dias.
 4. O token é gravado como cookie seguro no navegador.
 5. Cada requisição tRPC subsequente usa `server/_core/context.ts` para carregar o usuário.
 6. Rotas protegidas usam `protectedProcedure` para exigir login.
@@ -259,7 +230,7 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 
 - Professores criam e editam projetos.
 - Alunos podem criar propostas de projeto.
-- Professores e admins revisam propostas e aprovam ou rejeitam.
+- Professores revisam propostas de alunos; projetos pendentes são aprovados somente por admins.
 - Propostas aprovadas podem ser vinculadas a projetos oficiais.
 - Os dados são persistidos em tabelas normalizadas no banco.
 
@@ -280,42 +251,57 @@ Código utilizado tanto pelo frontend quanto pelo backend.
 
 ### Requisitos
 
-- Node.js >= 22
-- pnpm >= 10
-- SQLite/MySQL/TiDB conforme configuração
-- Variáveis de ambiente configuradas
+- Node.js 22+ e pnpm 10 (versão fixada em `packageManager`)
+- SQLite via libSQL (arquivo único; rode **uma** instância do servidor por arquivo de banco)
 
-### Passos
+### Primeira configuração
 
 ```bash
 pnpm install
+cp .env.example .env        # defina JWT_SECRET (obrigatório em produção)
+pnpm db:migrate
+SEED_ADMIN_EMAIL=voce@fatec.sp.gov.br SEED_ADMIN_PASSWORD='uma frase longa e única' pnpm db:seed
 pnpm dev
 ```
+
+O cadastro público sempre cria alunos. Professores são promovidos em **/admin**. A seed é a única
+forma de criar o primeiro administrador.
 
 ### Produção
 
 ```bash
 pnpm build
-pnpm start
+NODE_ENV=production JWT_SECRET=... pnpm start
 ```
 
 ---
 
 ## Comandos Disponíveis
 
-- `pnpm dev`: inicia servidor de desenvolvimento.
-- `pnpm build`: compila o frontend e empacota o backend.
-- `pnpm start`: executa a aplicação de produção.
-- `pnpm check`: verifica tipos TypeScript.
-- `pnpm format`: formata o código com Prettier.
-- `pnpm test`: executa testes.
-- `pnpm db:push`: gera e aplica migrações Drizzle.
+| Comando                             | O que faz                                                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                          | Servidor de desenvolvimento                                                                                               |
+| `pnpm build`                        | Compila o frontend e empacota o backend em `dist/`                                                                        |
+| `pnpm start`                        | Executa o build de produção                                                                                               |
+| `pnpm check`                        | TypeScript (app e testes)                                                                                                 |
+| `pnpm lint`                         | ESLint (TypeScript, React Hooks, acessibilidade)                                                                          |
+| `pnpm format` / `pnpm format:check` | Prettier                                                                                                                  |
+| `pnpm test`                         | Vitest: testes unitários e de integração em SQLite real, incluindo a matriz de autorização                                |
+| `pnpm test:e2e`                     | Playwright: fluxos completos + auditoria de acessibilidade (axe-core) sobre o build de produção (rode `pnpm build` antes) |
+| `pnpm db:generate`                  | Gera migração a partir do schema (só em desenvolvimento)                                                                  |
+| `pnpm db:migrate`                   | Aplica migrações pendentes (`db:push` é um alias)                                                                         |
+| `pnpm db:seed`                      | Cria o primeiro admin e as competências básicas (idempotente)                                                             |
+
+O CI (GitHub Actions) roda install com lockfile congelado, check, lint, verificação de formatação,
+testes e build e, em seguida, o job de E2E (Playwright + axe-core). Rode `pnpm audit` antes de cada
+release; correções de dependências transitivas ficam em `pnpm.overrides`.
 
 ---
 
 ## Considerações Finais
 
 Este projeto foi concebido como uma plataforma completa de PD&I para um ambiente acadêmico, combinando:
+
 - experiência de usuário responsiva;
 - autenticação e autorização segura;
 - arquitetura de dados bem definida;
@@ -325,15 +311,21 @@ Ele pode ser apresentado ao professor como uma solução robusta e extensível p
 
 ### Rotas da API (tRPC)
 
-| Namespace | Procedures |
-|---|---|
-| `auth` | `me`, `logout` |
-| `projects` | `list`, `byId`, `create`, `update`, `delete`, `myProjects`, `addMember`, `removeMember`, `addSkill`, `removeSkill`, `addTimelineEvent` |
-| `requests` | `create`, `listByProject`, `myRequests`, `allPending`, `review` |
-| `skills` | `list`, `create`, `mySkills`, `addToProfile`, `removeFromProfile` |
-| `dashboard` | `stats` |
-| `profile` | `get`, `update` |
-| `admin` | `users`, `updateUserRole`, `allProjects` |
+| Namespace         | Procedures                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth`            | `me`, `login`, `register`, `logout`, `requestPasswordReset`, `resetPassword`                                                                            |
+| `projects`        | `list`, `byId`, `create`, `update`, `delete`, `myProjects`, `addMember`, `removeMember`, `addSkill`, `removeSkill`, `addTimelineEvent`, `becomeAdvisor` |
+| `projectApproval` | `submit`, `approve`, `reject`, `resubmit`, `listPending`                                                                                                |
+| `studentProjects` | `create`, `submit`, `listMine`, `listPending`, `review`, `deleteDraft`                                                                                  |
+| `requests`        | `create`, `listByProject`, `myRequests`, `allPending`, `review`, `delete`                                                                               |
+| `projectTasks`    | `list`, `create`, `updateStatus`, `delete`                                                                                                              |
+| `skills`          | `list`, `create`, `delete`, `mySkills`, `addToProfile`, `removeFromProfile`                                                                             |
+| `dashboard`       | `stats`                                                                                                                                                 |
+| `profile`         | `get`, `update`                                                                                                                                         |
+| `notifications`   | `list`, `unreadCount`, `markAsRead`, `markAllAsRead`                                                                                                    |
+| `admin`           | `users`, `updateUserRole`, `allProjects`, `createPasswordResetLink`                                                                                     |
+
+Verificação de saúde: `GET /healthz`.
 
 ---
 

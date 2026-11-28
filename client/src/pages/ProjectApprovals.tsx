@@ -6,8 +6,17 @@
 
 import { useState } from "react";
 import { Link } from "wouter";
-import { CheckCircle2, Clock, ArrowLeft, Eye, GraduationCap, Layers, Calendar } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  ArrowLeft,
+  Eye,
+  GraduationCap,
+  Layers,
+  Calendar,
+} from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { PageWave } from "@/components/layout/PageWave";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -54,16 +63,19 @@ function ProposalCard({ proposal, onReviewComplete }: ProposalCardProps) {
         <div className="bg-gradient-to-r from-amber-50 to-yellow-50 px-6 py-4 border-b border-amber-200">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
-              <h3 className="font-700 text-gray-900 text-base mb-2 line-clamp-2">
+              <h3 className="font-bold text-gray-900 text-base mb-2 line-clamp-2">
                 {proposal.project.title}
               </h3>
               <div className="flex items-center gap-2 flex-wrap">
-                <Badge variant="secondary" className="bg-amber-100 text-amber-700 font-600 text-xs">
+                <Badge
+                  variant="secondary"
+                  className="bg-amber-100 text-amber-700 font-semibold text-xs"
+                >
                   <Clock className="w-3 h-3 mr-1" />
                   Aguardando Revisão
                 </Badge>
                 {daysSince > 0 && (
-                  <span className="text-xs text-amber-600 font-500">
+                  <span className="text-xs text-amber-600 font-medium">
                     há {daysSince} dia{daysSince !== 1 ? "s" : ""}
                   </span>
                 )}
@@ -74,7 +86,9 @@ function ProposalCard({ proposal, onReviewComplete }: ProposalCardProps) {
 
         {/* Content */}
         <div className="px-6 py-4 space-y-3">
-          <p className="text-sm text-gray-600 line-clamp-2">{proposal.project.description}</p>
+          <p className="text-sm text-gray-600 line-clamp-2">
+            {proposal.project.description}
+          </p>
 
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="flex items-center gap-2 text-gray-600">
@@ -95,7 +109,9 @@ function ProposalCard({ proposal, onReviewComplete }: ProposalCardProps) {
             )}
             {proposal.project.suggestedMaxMembers && (
               <div className="flex items-center gap-2 text-gray-600 text-xs">
-                <span>Sugestão: {proposal.project.suggestedMaxMembers} membros</span>
+                <span>
+                  Sugestão: {proposal.project.suggestedMaxMembers} membros
+                </span>
               </div>
             )}
           </div>
@@ -106,7 +122,7 @@ function ProposalCard({ proposal, onReviewComplete }: ProposalCardProps) {
           <Button
             size="sm"
             onClick={() => setShowDialog(true)}
-            className="flex-1 bg-green-500 hover:bg-green-600 text-white font-700 rounded-xl"
+            className="flex-1 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl"
           >
             <Eye className="w-4 h-4 mr-2" />
             Revisar Proposta
@@ -140,17 +156,24 @@ export default function ProjectApprovalsPage() {
   const { user, isAuthenticated } = useAuth();
 
   // Access guard – professor and admin only
-  if (!isAuthenticated || (user?.role !== "professor" && user?.role !== "admin")) {
+  if (
+    !isAuthenticated ||
+    (user?.role !== "professor" && user?.role !== "admin")
+  ) {
     return (
       <AppLayout>
-        <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
+        <div className="min-h-screen bg-muted flex items-center justify-center">
           <div className="text-center">
-            <h2 className="text-xl font-700 text-[#1F2937] mb-2">Acesso Restrito</h2>
-            <p className="text-[#6B7280] text-sm mb-4">
+            <h2 className="text-xl font-bold text-foreground mb-2">
+              Acesso Restrito
+            </h2>
+            <p className="text-muted-foreground text-sm mb-4">
               Apenas professores e administradores podem revisar propostas.
             </p>
             <Link href="/projetos">
-              <Button variant="outline" className="rounded-full">Voltar</Button>
+              <Button variant="outline" className="rounded-full">
+                Voltar
+              </Button>
             </Link>
           </div>
         </div>
@@ -159,54 +182,61 @@ export default function ProjectApprovalsPage() {
   }
 
   const utils = trpc.useUtils();
-  const { data: pendingProposals, isLoading } = trpc.studentProjects.listPending.useQuery();
+  const { data: pendingProposals, isLoading } =
+    trpc.studentProjects.listPending.useQuery();
 
-  const handleReviewComplete = () => utils.studentProjects.listPending.invalidate();
+  const handleReviewComplete = () =>
+    utils.studentProjects.listPending.invalidate();
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-muted">
         {/* Header */}
         <div className="bg-gradient-to-r from-purple-600 to-blue-600 pt-8 pb-16 relative overflow-hidden">
           <div className="absolute inset-0 opacity-10">
             <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white -translate-y-1/2 translate-x-1/2" />
           </div>
           <div className="container relative z-10">
-            <Link href="/dashboard" className="inline-flex items-center gap-2 text-white/80 hover:text-white text-sm font-600 mb-6 transition-colors">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-2 text-white/95 hover:text-white text-sm font-semibold mb-6 transition-colors"
+            >
               <ArrowLeft className="w-4 h-4" /> Voltar ao Dashboard
             </Link>
             <div>
-              <h1 className="text-3xl font-800 text-white mb-2">Revisão de Propostas</h1>
-              <p className="text-white/80 text-sm">
-                Propostas de projetos enviadas por alunos aguardando sua aprovação.
+              <h1 className="text-3xl font-extrabold text-white mb-2">
+                Revisão de Propostas
+              </h1>
+              <p className="text-white/95 text-sm">
+                Propostas de projetos enviadas por alunos aguardando sua
+                aprovação.
               </p>
             </div>
           </div>
-          <div className="absolute bottom-0 left-0 w-full">
-            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10">
-              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#F9FAFB" />
-            </svg>
-          </div>
+          <PageWave />
         </div>
 
-        <div className="container -mt-6 pb-16 relative z-10">
+        <div className="container relative z-10 -mt-6 pb-16 relative z-10">
           {isLoading ? (
             <div className="grid grid-cols-1 gap-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-52 bg-gray-200 rounded-xl animate-pulse" />
+              {[1, 2, 3].map(i => (
+                <div
+                  key={i}
+                  className="h-52 bg-gray-200 rounded-xl animate-pulse"
+                />
               ))}
             </div>
           ) : !pendingProposals || pendingProposals.length === 0 ? (
-            <Card className="p-12 text-center bg-white rounded-2xl border border-[#E5E7EB]">
+            <Card className="p-12 text-center bg-white rounded-2xl border border-border">
               <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-4" />
-              <h3 className="text-lg font-700 text-gray-900 mb-2">
+              <h3 className="text-lg font-bold text-gray-900 mb-2">
                 Nenhuma proposta pendente!
               </h3>
               <p className="text-gray-600 mb-6">
                 Todos os projetos foram revisados. Volte mais tarde.
               </p>
               <Link href="/projetos">
-                <Button className="bg-purple-500 hover:bg-purple-600 text-white rounded-full">
+                <Button className="bg-brand-700 hover:bg-brand-800 text-white rounded-full">
                   Ver Projetos
                 </Button>
               </Link>
@@ -217,15 +247,19 @@ export default function ProjectApprovalsPage() {
               <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Clock className="w-5 h-5 text-amber-500" />
-                  <span className="font-600 text-gray-900">
-                    {pendingProposals.length} proposta{pendingProposals.length !== 1 ? "s" : ""} pendente{pendingProposals.length !== 1 ? "s" : ""}
+                  <span className="font-semibold text-gray-900">
+                    {pendingProposals.length} proposta
+                    {pendingProposals.length !== 1 ? "s" : ""} pendente
+                    {pendingProposals.length !== 1 ? "s" : ""}
                   </span>
                 </div>
-                <span className="text-sm text-gray-500">Revisão recomendada</span>
+                <span className="text-sm text-gray-500">
+                  Revisão recomendada
+                </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {pendingProposals.map((p) => (
+                {pendingProposals.map(p => (
                   <ProposalCard
                     key={p.project.id}
                     proposal={p}

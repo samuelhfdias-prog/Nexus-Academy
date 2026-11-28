@@ -1,72 +1,53 @@
-import { describe, expect, it } from "vitest";
-import { appRouter } from "./routers";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { COOKIE_NAME } from "../shared/const";
-import type { TrpcContext } from "./_core/context";
+import { users } from "../drizzle/schema";
+import {
+  createUser,
+  makeCtx,
+  setupTestDb,
+  teardownTestDb,
+  type CookieJar,
+} from "./test/harness";
 
-type CookieCall = {
-  name: string;
-  options: Record<string, unknown>;
-};
-
-type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
-
-function createAuthContext(): { ctx: TrpcContext; clearedCookies: CookieCall[] } {
-  const clearedCookies: CookieCall[] = [];
-
-  const user: AuthenticatedUser = {
-    id: 1,
-    openId: "sample-user",
-    email: "sample@example.com",
-    name: "Sample User",
-    loginMethod: "manus",
-    role: "aluno",
-    bio: null,
-    avatarUrl: null,
-    institution: null,
-    course: null,
-    semester: null,
-    birthDate: null,
-    passwordHash: null,
-    failedLoginAttempts: 0,
-    lockedUntil: null,
-    lastFailedLogin: null,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    lastSignedIn: new Date().toISOString(),
-  };
-
-  const ctx: TrpcContext = {
-    user,
-    req: {
-      protocol: "https",
-      headers: {},
-    } as TrpcContext["req"],
-    res: {
-      clearCookie: (name: string, options: Record<string, unknown>) => {
-        clearedCookies.push({ name, options });
-      },
-    } as TrpcContext["res"],
-  };
-
-  return { ctx, clearedCookies };
-}
+let db: Awaited<ReturnType<typeof setupTestDb>>;
+beforeAll(async () => {
+  db = await setupTestDb();
+});
+afterAll(teardownTestDb);
 
 describe("auth.logout", () => {
-  it("clears the session cookie and reports success", async () => {
-    const { ctx, clearedCookies } = createAuthContext();
-    const caller = appRouter.createCaller(ctx);
+  it("limpa o cookie de sessão com atributos seguros e revoga as sessões", async () => {
+    const user = await createUser("aluno");
+    const jar: CookieJar = { set: {}, cleared: [] };
+    const { appRouter } = await import("./routers");
+    const ctx = makeCtx(user, jar);
+    const cleared: { name: string; options: Record<string, unknown> }[] = [];
+    (ctx.res as unknown as { clearCookie: unknown }).clearCookie = (
+      name: string,
+      options: Record<string, unknown>
+    ) => cleared.push({ name, options });
 
-    const result = await caller.auth.logout();
+    const result = await appRouter.createCaller(ctx).auth.logout();
 
     expect(result).toEqual({ success: true });
-    expect(clearedCookies).toHaveLength(1);
-    expect(clearedCookies[0]?.name).toBe(COOKIE_NAME);
-    expect(clearedCookies[0]?.options).toMatchObject({
+    expect(cleared).toHaveLength(1);
+    expect(cleared[0]?.name).toBe(COOKIE_NAME);
+    expect(cleared[0]?.options).toMatchObject({
       maxAge: -1,
       secure: true,
-      sameSite: "none",
+      sameSite: "lax",
       httpOnly: true,
       path: "/",
     });
+
+    const [row] = await db.select().from(users).where(eq(users.id, user.id));
+    expect(row.sessionVersion).toBe((user.sessionVersion ?? 0) + 1);
+  });
+
+  it("visitante sem sessão também recebe sucesso", async () => {
+    const { appRouter } = await import("./routers");
+    const res = await appRouter.createCaller(makeCtx(null)).auth.logout();
+    expect(res).toEqual({ success: true });
   });
 });

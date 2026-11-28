@@ -2,7 +2,10 @@ import { cn } from "@/lib/utils";
 
 type Status = "ativo" | "concluido" | "em_pausa";
 
-const STATUS_CONFIG: Record<Status, { label: string; className: string; dot: string }> = {
+const STATUS_CONFIG: Record<
+  Status,
+  { label: string; className: string; dot: string }
+> = {
   ativo: {
     label: "Ativo",
     className: "bg-emerald-50 text-emerald-700 border border-emerald-200",
@@ -26,7 +29,11 @@ interface StatusBadgeProps {
   showDot?: boolean;
 }
 
-export function StatusBadge({ status, className, showDot = true }: StatusBadgeProps) {
+export function StatusBadge({
+  status,
+  className,
+  showDot = true,
+}: StatusBadgeProps) {
   const config = STATUS_CONFIG[status as Status] ?? {
     label: status,
     className: "bg-gray-50 text-gray-700 border border-gray-200",

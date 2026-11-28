@@ -1,0 +1,64 @@
+/** Esquemas de validação e utilitários compartilhados pelos routers. */
+import { z } from "zod";
+import { COOKIE_NAME, THEMATIC_AREAS } from "@shared/const";
+import { getSessionCookieOptions, SESSION_TTL_MS } from "../_core/cookies";
+import type { TrpcContext } from "../_core/context";
+
+export const id = z.number().int().positive();
+export const thematicArea = z.enum(
+  THEMATIC_AREAS as unknown as [string, ...string[]]
+);
+export const trimmed = (min: number, max: number) =>
+  z.string().trim().min(min).max(max);
+
+/** Data no formato AAAA-MM-DD (opcionalmente com horário ISO). */
+export const dateStr = z
+  .string()
+  .max(40)
+  .refine(
+    v =>
+      /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/.test(v) &&
+      !Number.isNaN(Date.parse(v)),
+    {
+      message: "Data inválida. Use o formato AAAA-MM-DD.",
+    }
+  );
+
+/** Tags enviadas como JSON de array de strings (formato usado pelo front). */
+export const tagsJson = z
+  .string()
+  .max(1000)
+  .refine(
+    v => {
+      try {
+        const arr = JSON.parse(v);
+        return (
+          Array.isArray(arr) &&
+          arr.length <= 8 &&
+          arr.every(t => typeof t === "string" && t.length <= 50)
+        );
+      } catch {
+        return false;
+      }
+    },
+    { message: "Tags inválidas (máximo 8, até 50 caracteres cada)." }
+  );
+
+export const toIso = (d: string) => new Date(d).toISOString();
+export const insertedId = (r: unknown) => {
+  const raw = (r as { lastInsertRowid?: bigint | number } | null)
+    ?.lastInsertRowid;
+  return raw == null ? null : Number(raw);
+};
+
+export function setSessionCookie(ctx: TrpcContext, token: string) {
+  ctx.res.cookie(COOKIE_NAME, token, {
+    ...getSessionCookieOptions(ctx.req),
+    maxAge: SESSION_TTL_MS,
+  });
+}
+
+export const pagination = z.object({
+  page: z.number().int().min(1).max(10_000).default(1),
+  limit: z.number().int().min(1).max(100).default(20),
+});
