@@ -1,52 +1,7 @@
 import "dotenv/config";
-import express from "express";
-import { createServer } from "http";
-import net from "net";
-import helmet from "helmet";
-import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { ENV } from "./env";
-import { registerStorageProxy } from "./storageProxy";
-import { appRouter } from "../routers";
-import { createContext } from "./context";
-import { serveStatic, setupVite } from "./vite";
-
-/**
- * Cabeçalhos de segurança. A CSP só é aplicada em produção porque o servidor de
- * desenvolvimento do Vite injeta scripts inline (HMR).
- */
-function securityHeaders() {
-  const analyticsOrigin = (() => {
-    try {
-      return process.env.VITE_ANALYTICS_ENDPOINT ? new URL(process.env.VITE_ANALYTICS_ENDPOINT).origin : null;
-    } catch {
-      return null;
-    }
-  })();
-
-  return helmet({
-    contentSecurityPolicy: ENV.isProduction
-      ? {
-          useDefaults: true,
-          directives: {
-            "default-src": ["'self'"],
-            "script-src": ["'self'", ...(analyticsOrigin ? [analyticsOrigin] : [])],
-            "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-            "font-src": ["'self'", "https://fonts.gstatic.com", "data:"],
-            "img-src": ["'self'", "data:", "blob:"],
-            "connect-src": ["'self'", ...(analyticsOrigin ? [analyticsOrigin] : [])],
-            "frame-ancestors": ["'none'"],
-            "object-src": ["'none'"],
-            "base-uri": ["'self'"],
-            "form-action": ["'self'"],
-            // HSTS já força HTTPS; este diretivo quebraria `pnpm start` servido em HTTP.
-            "upgrade-insecure-requests": null,
-          },
-        }
-      : false,
-    strictTransportSecurity: ENV.isProduction ? { maxAge: 15552000, includeSubDomains: true } : false,
-    crossOriginEmbedderPolicy: false,
-  });
-}
+import net from "node:net";
+import { createApp } from "./app";
+import { logger } from "./logger";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -58,55 +13,40 @@ function isPortAvailable(port: number): Promise<boolean> {
   });
 }
 
-async function findAvailablePort(startPort: number = 3000): Promise<number> {
+async function findAvailablePort(startPort = 3000): Promise<number> {
   for (let port = startPort; port < startPort + 20; port++) {
-    if (await isPortAvailable(port)) {
-      return port;
-    }
+    if (await isPortAvailable(port)) return port;
   }
-  throw new Error(`No available port found starting from ${startPort}`);
+  throw new Error(`Nenhuma porta livre a partir de ${startPort}`);
 }
 
 async function startServer() {
-  const app = express();
-  const server = createServer(app);
-
-  app.disable("x-powered-by");
-  // Necessário atrás de proxy reverso (Nginx, Render, Railway…) para que
-  // req.ip e req.protocol reflitam o cliente real (rate limit e cookie secure).
-  if (ENV.trustProxy > 0) app.set("trust proxy", ENV.trustProxy);
-
-  app.use(securityHeaders());
-
-  // A API só recebe JSON pequeno; 50 MB permitia esgotar memória com um único POST.
-  app.use(express.json({ limit: "100kb" }));
-  app.use(express.urlencoded({ limit: "100kb", extended: false }));
-  registerStorageProxy(app);
-  // tRPC API
-  app.use(
-    "/api/trpc",
-    createExpressMiddleware({
-      router: appRouter,
-      createContext,
-    })
-  );
-  // development mode uses Vite, production mode uses static files
-  if (process.env.NODE_ENV === "development") {
-    await setupVite(app, server);
-  } else {
-    serveStatic(app);
-  }
+  const { server } = await createApp();
 
   const preferredPort = parseInt(process.env.PORT || "3000");
-  const port = await findAvailablePort(preferredPort);
+  // Em produção, falhar é melhor que escutar silenciosamente em outra porta.
+  const port =
+    process.env.NODE_ENV === "production"
+      ? preferredPort
+      : await findAvailablePort(preferredPort);
+  if (port !== preferredPort)
+    logger.warn(`Porta ${preferredPort} ocupada; usando ${port}`);
 
-  if (port !== preferredPort) {
-    console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
-  }
+  server.listen(port, () =>
+    logger.info(`Servidor em http://localhost:${port}/`)
+  );
 
-  server.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}/`);
-  });
+  // Encerramento limpo (deploys, Ctrl+C): para de aceitar conexões e sai.
+  const shutdown = (signal: string) => {
+    logger.info({ signal }, "Encerrando servidor");
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 }
 
-startServer().catch(console.error);
+startServer().catch(err => {
+  logger.fatal({ err }, "Falha ao iniciar o servidor");
+  process.exit(1);
+});

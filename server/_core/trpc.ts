@@ -2,7 +2,9 @@ import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from "@shared/const";
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import type { TrpcContext } from "./context";
+import { DomainError } from "../services/errors";
 import { ENV } from "./env";
+import { logger } from "./logger";
 import { clientIp, hit } from "./rateLimit";
 
 const t = initTRPC.context<TrpcContext>().create({
@@ -14,7 +16,7 @@ const t = initTRPC.context<TrpcContext>().create({
   errorFormatter({ shape, error }) {
     if (!ENV.isProduction) return shape;
     const isInternal = error.code === "INTERNAL_SERVER_ERROR";
-    if (isInternal) console.error("[tRPC] Internal error:", error.cause ?? error);
+    if (isInternal) logger.error({ err: error.cause ?? error }, "Erro interno em procedure tRPC");
     return {
       ...shape,
       message: isInternal ? "Erro interno. Tente novamente mais tarde." : shape.message,
@@ -24,7 +26,21 @@ const t = initTRPC.context<TrpcContext>().create({
 });
 
 export const router = t.router;
-export const publicProcedure = t.procedure;
+
+/**
+ * Converte DomainError (lançado pelos serviços) no TRPCError equivalente.
+ * Os serviços ficam independentes do tRPC e os códigos HTTP continuam corretos.
+ */
+const mapDomainErrors = t.middleware(async ({ next }) => {
+  const result = await next();
+  if (!result.ok && result.error.cause instanceof DomainError) {
+    const cause = result.error.cause;
+    throw new TRPCError({ code: cause.code, message: cause.message, cause });
+  }
+  return result;
+});
+
+export const publicProcedure = t.procedure.use(mapDomainErrors);
 
 const requireUser = t.middleware(({ ctx, next }) => {
   if (!ctx.user) {
@@ -33,7 +49,7 @@ const requireUser = t.middleware(({ ctx, next }) => {
   return next({ ctx: { ...ctx, user: ctx.user } });
 });
 
-export const protectedProcedure = t.procedure.use(requireUser);
+export const protectedProcedure = publicProcedure.use(requireUser);
 
 /** Professores e administradores. */
 export const professorProcedure = protectedProcedure.use(({ ctx, next }) => {

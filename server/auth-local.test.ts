@@ -28,115 +28,67 @@ vi.mock("./db", () => ({
 import { getDb } from "./db";
 
 // ─── 1. Testes de Validação de Força de Senha ─────────────────────────────────
-describe("validatePasswordStrength", () => {
-  describe("Critérios obrigatórios (OWASP / NIST SP 800-63B)", () => {
-    it("rejeita senha com menos de 8 caracteres", () => {
-      const result = validatePasswordStrength("Ab1!");
+describe("validatePasswordStrength (NIST SP 800-63B)", () => {
+  describe("Comprimento é o critério principal", () => {
+    it("rejeita senha com menos de 12 caracteres", () => {
+      const result = validatePasswordStrength("Ab1!xyz");
       expect(result.isValid).toBe(false);
-      expect(result.errors).toContain("A senha deve ter pelo menos 8 caracteres");
+      expect(result.errors[0]).toMatch(/12 caracteres/);
     });
 
-    it("rejeita senha sem letra maiúscula", () => {
-      const result = validatePasswordStrength("abcdef1!");
-      expect(result.isValid).toBe(false);
-      expect(result.errors.some((e) => e.includes("maiúscula"))).toBe(true);
+    it("rejeita senha acima de 128 caracteres", () => {
+      expect(validatePasswordStrength("a b ".repeat(40)).isValid).toBe(false);
     });
 
-    it("rejeita senha sem letra minúscula", () => {
-      const result = validatePasswordStrength("ABCDEF1!");
-      expect(result.isValid).toBe(false);
-      expect(result.errors.some((e) => e.includes("minúscula"))).toBe(true);
-    });
-
-    it("rejeita senha sem número", () => {
-      const result = validatePasswordStrength("Abcdefg!");
-      expect(result.isValid).toBe(false);
-      expect(result.errors.some((e) => e.includes("número"))).toBe(true);
-    });
-
-    it("rejeita senha sem caractere especial", () => {
-      const result = validatePasswordStrength("Abcdef12");
-      expect(result.isValid).toBe(false);
-      expect(result.errors.some((e) => e.includes("especial"))).toBe(true);
-    });
-
-    it("aceita senha que atende todos os critérios", () => {
-      const result = validatePasswordStrength("Nexus@2026!");
+    it("aceita frase longa SEM maiúscula, número ou símbolo", () => {
+      const result = validatePasswordStrength("cafe com pao de queijo na varanda");
       expect(result.isValid).toBe(true);
-      expect(result.errors).toHaveLength(0);
+      expect(result.errors).toEqual([]);
+    });
+
+    it("não exige composição: só minúsculas e longa é válida", () => {
+      expect(validatePasswordStrength("girassolamarelodojardim").isValid).toBe(true);
     });
   });
 
-  describe("Senhas comuns (anti-dictionary attack)", () => {
-    it("rejeita senha comum 'password'", () => {
-      const result = validatePasswordStrength("password");
-      expect(result.isValid).toBe(false);
-      expect(result.errors.some((e) => e.includes("comum"))).toBe(true);
+  describe("Senhas comuns e previsíveis", () => {
+    it.each(["passwordpassword", "Password12345678", "123456789012", "qwertyqwertyqwerty", "senha12345678", "fatecpompeia2026"])(
+      "rejeita %s",
+      (pw) => {
+        expect(validatePasswordStrength(pw).isValid).toBe(false);
+      }
+    );
+
+    it("é case-insensitive", () => {
+      expect(validatePasswordStrength("PASSWORDPASSWORD").isValid).toBe(false);
     });
 
-    it("rejeita senha comum 'admin123'", () => {
-      const result = validatePasswordStrength("admin123");
-      expect(result.isValid).toBe(false);
+    it("rejeita um único caractere repetido", () => {
+      expect(validatePasswordStrength("aaaaaaaaaaaaaaaa").isValid).toBe(false);
     });
 
-    it("rejeita senha comum case-insensitive", () => {
-      const result = validatePasswordStrength("PASSWORD");
-      // Falha por maiúsculas/minúsculas/especial, mas também por ser comum
-      expect(result.isValid).toBe(false);
-    });
-  });
-
-  describe("Penalidades de qualidade", () => {
-    it("penaliza sequências repetidas (aaa, 111)", () => {
-      // Regex /(.){2,}/ exige 3+ repetições consecutivas do mesmo char
-      const result = validatePasswordStrength("Aaaabcd1!"); // 4x 'a' consecutivos
-      expect(result.errors.some((e) => e.includes("repetidos"))).toBe(true);
-    });
-
-    it("score aumenta com comprimento >= 12 caracteres", () => {
-      // Senha curta (9 chars): não recebe bônus de comprimento
-      const short = validatePasswordStrength("Nexus@26!");   // 9 chars, score=5 (todos critérios)
-      // Senha longa (19 chars): recebe bônus, mas score é limitado a 5
-      const long = validatePasswordStrength("NexusAcademic@2026!"); // 19 chars
-      // Ambas atingem score máximo 5; verificar que longa tem score >= 4
-      expect(long.score).toBeGreaterThanOrEqual(4);
-      expect(short.score).toBeGreaterThanOrEqual(4);
-      // Verificar que senha de 12+ chars recebe bônus no cálculo interno
-      const noBonus = validatePasswordStrength("Abc1!xyz");   // 8 chars, sem bônus
-      const withBonus = validatePasswordStrength("Abc1!xyzwqer"); // 12 chars, com bônus
-      expect(withBonus.score).toBeGreaterThanOrEqual(noBonus.score);
+    it("rejeita senha igual ao e-mail ou contendo a parte local dele", () => {
+      expect(validatePasswordStrength("joao.pereira@fatec.sp.gov.br", { email: "joao.pereira@fatec.sp.gov.br" }).isValid).toBe(false);
+      expect(validatePasswordStrength("joao.pereira-minha-senha", { email: "joao.pereira@fatec.sp.gov.br" }).isValid).toBe(false);
     });
   });
 
-  describe("Sistema de score (0-5)", () => {
-    it("score está no intervalo [0, 5]", () => {
-      const passwords = [
-        "a",
-        "Abcdef1!",
-        "NexusAcademic@2026!",
-        "12345678",
-      ];
-      for (const p of passwords) {
-        const result = validatePasswordStrength(p);
-        expect(result.score).toBeGreaterThanOrEqual(0);
-        expect(result.score).toBeLessThanOrEqual(5);
+  describe("Score (0-4) para o medidor", () => {
+    it("fica no intervalo [0, 4] e tem rótulo", () => {
+      for (const pw of ["", "abc", "cafe com pao de queijo", "Frase-Longa com 3 tipos 2026!"]) {
+        const r = validatePasswordStrength(pw);
+        expect(r.score).toBeGreaterThanOrEqual(0);
+        expect(r.score).toBeLessThanOrEqual(4);
+        expect(typeof r.label).toBe("string");
       }
     });
 
-    it("senha forte recebe score >= 4", () => {
-      const result = validatePasswordStrength("NexusAcademic@2026!");
-      expect(result.score).toBeGreaterThanOrEqual(4);
+    it("senha inválida nunca passa de 1", () => {
+      expect(validatePasswordStrength("passwordpassword").score).toBeLessThanOrEqual(1);
     });
 
-    it("senha fraca recebe score <= 2", () => {
-      const result = validatePasswordStrength("abcdefgh");
-      expect(result.score).toBeLessThanOrEqual(2);
-    });
-
-    it("retorna label correspondente ao score", () => {
-      const validLabels = ["Muito fraca", "Fraca", "Média", "Forte", "Muito forte"];
-      const result = validatePasswordStrength("Nexus@2026!");
-      expect(validLabels).toContain(result.label);
+    it("frase longa recebe score alto", () => {
+      expect(validatePasswordStrength("cafe com pao de queijo na varanda").score).toBeGreaterThanOrEqual(3);
     });
   });
 });
@@ -236,7 +188,7 @@ describe("registerUser", () => {
     };
     vi.mocked(getDb).mockResolvedValue(mockDb as any);
 
-    const result = await registerUser("existente@fatec.sp.gov.br", "Nexus@2026!", "Test User");
+    const result = await registerUser("existente@fatec.sp.gov.br", "cafe com pao de queijo na varanda", "Test User");
     expect(result.success).toBe(false);
     // SEGURANÇA: Mensagem genérica — não revela que o email existe
     expect(result.error).not.toContain("email já cadastrado");

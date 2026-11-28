@@ -10,17 +10,18 @@
  *    - Resistente a ataques de rainbow table e força bruta em GPU.
  *    - Referência: OWASP Password Storage Cheat Sheet.
  *
- * 2. VALIDAÇÃO DE FORÇA DE SENHA:
- *    - Mínimo 8 caracteres (NIST SP 800-63B recomenda mín. 8).
- *    - Exige: maiúscula, minúscula, número e caractere especial.
- *    - Rejeita senhas comuns (top 20 mais usadas mundialmente).
- *    - Penaliza sequências repetidas (ex.: "aaa", "111").
- *    - Score 0-5 para feedback visual no frontend.
+ * 2. POLÍTICA DE SENHA (NIST SP 800-63B):
+ *    - Mínimo 12 e máximo 128 caracteres; frases são incentivadas.
+ *    - SEM regras de composição obrigatória (maiúscula/número/símbolo).
+ *    - Recusa senhas comuns ou vazadas (lista de 10 mil + termos locais),
+ *      inclusive variações ("summer2026summer", "1234567890qwerty").
+ *    - Recusa senha igual ao e-mail ou ao nome.
+ *    - Regras de forma em shared/password.ts (usadas também pelo cliente).
  *
  * 3. RATE LIMITING / ACCOUNT LOCKOUT:
- *    - Após 5 tentativas falhadas: conta bloqueada por 15 minutos.
- *    - Previne ataques de força bruta online.
- *    - Reset automático após período de lockout.
+ *    - Bloqueio progressivo a partir da 5ª falha (1, 2, 4, 8, até 15 min).
+ *    - Tentativas durante o bloqueio não o prolongam.
+ *    - Rate limit por IP nas rotas de login e cadastro (server/_core/trpc.ts).
  *    - Referência: OWASP Authentication Cheat Sheet.
  *
  * 4. TRATAMENTO SEGURO DE ERROS:
@@ -36,7 +37,11 @@
  *    - Logs não registam senhas em nenhuma circunstância.
  */
 
+import fs from "node:fs";
+import path from "node:path";
 import bcrypt from "bcrypt";
+import { checkPasswordPolicy, type PasswordContext, type PasswordLabel } from "@shared/password";
+import { logger } from "./_core/logger";
 import { eq } from "drizzle-orm";
 import { users, type User } from "../drizzle/schema";
 import { getDb } from "./db";
@@ -76,36 +81,41 @@ export const LOGIN_FAILED_MSG =
 /** Hash fictício para igualar o tempo de resposta quando o usuário não existe. */
 const DUMMY_HASH = bcrypt.hashSync("dummy_password_for_constant_timing", BCRYPT_ROUNDS);
 
+/** Termos comuns no contexto brasileiro/da instituição que não estão na lista em inglês. */
+const EXTRA_COMMON_PT = [
+  "senha", "minhasenha", "senhasenha", "mudar", "mudarsenha", "trocar", "brasil", "fatec",
+  "fatecpompeia", "pompeia", "nexus", "nexusacademic", "academic", "academico", "aluno",
+  "professor", "admin", "administrador", "flamengo", "corinthians", "palmeiras", "saopaulo",
+  "santos", "gremio", "cruzeiro", "vasco", "botafogo", "fluminense", "internacional",
+  "amor", "teamo", "jesus", "deus", "deuseamor", "mudar123", "qwertyuiop", "asdfghjkl",
+];
+
 /**
- * Lista de senhas comuns que devem ser rejeitadas.
- * Baseada nas senhas mais vazadas segundo relatórios HaveIBeenPwned.
- * Em produção, esta lista deve ser expandida para pelo menos 10.000 entradas
- * ou substituída por verificação via API HaveIBeenPwned (k-anonymity model).
+ * Lista de senhas comuns/vazadas (10 mil entradas, SecLists — licença MIT),
+ * carregada uma vez na inicialização. Ver server/data/README.md.
  */
-const COMMON_PASSWORDS = new Set([
-  "password", "12345678", "123456789", "1234567890", "qwerty123",
-  "abc12345", "password1", "iloveyou", "sunshine1", "princess1",
-  "admin123", "welcome1", "monkey123", "dragon12", "master12",
-  "qwerty12", "login123", "abc123456", "starwars1", "trustno1",
-  "letmein1", "baseball", "football", "superman1", "batman123",
-  "shadow12", "michael1", "jessica1", "charlie1", "donald123",
-]);
+const COMMON_PASSWORDS: ReadonlySet<string> = (() => {
+  const file = path.resolve(import.meta.dirname, "data/common-passwords.txt");
+  const alt = path.resolve(import.meta.dirname, "../server/data/common-passwords.txt"); // build em dist/
+  const source = fs.existsSync(file) ? file : alt;
+  try {
+    const words = fs.readFileSync(source, "utf8").split(/\r?\n/).map((w) => w.trim().toLowerCase()).filter(Boolean);
+    return new Set([...words, ...EXTRA_COMMON_PT]);
+  } catch {
+    logger.warn("Lista de senhas comuns não encontrada; usando apenas a lista embutida");
+    return new Set(EXTRA_COMMON_PT);
+  }
+})();
 
 // ─── Tipos Exportados ────────────────────────────────────────────────────────
 
 /** Resultado da validação de força de senha. */
 export interface PasswordValidation {
-  /** true se a senha atende a todos os critérios obrigatórios. */
   isValid: boolean;
-  /**
-   * Pontuação de 0 a 5.
-   * 0-1: Muito fraca | 2: Fraca | 3: Média | 4: Forte | 5: Muito forte
-   */
+  /** 0 a 4 (ver shared/password.ts). */
   score: number;
-  /** Lista de erros descritivos para exibição ao utilizador. */
   errors: string[];
-  /** Rótulo textual correspondente ao score. */
-  label: "Muito fraca" | "Fraca" | "Média" | "Forte" | "Muito forte";
+  label: PasswordLabel;
 }
 
 /** Resultado de operações de autenticação (login/registro). */
@@ -119,94 +129,38 @@ export interface AuthResult {
 
 // ─── Validação de Força de Senha ─────────────────────────────────────────────
 
+/** "summer2026summer" → "summersummer"; "1234567890qwerty" → "qwerty". */
+function letterCore(pw: string) {
+  return pw.toLowerCase().replace(/[^a-zà-ÿ]/g, "");
+}
+
+/** Se a string é a repetição de um bloco menor ("abcabc" → "abc"), devolve o bloco. */
+function repeatedUnit(s: string) {
+  const m = /^(.+?)\1+$/.exec(s);
+  return m ? m[1] : s;
+}
+
+export function isCommonPassword(password: string) {
+  const lower = password.toLowerCase();
+  if (COMMON_PASSWORDS.has(lower) || COMMON_PASSWORDS.has(repeatedUnit(lower))) return true;
+  const core = letterCore(password);
+  // Se, tirando números e símbolos, sobra só uma senha comum, a senha é previsível.
+  return core.length > 0 && (COMMON_PASSWORDS.has(core) || COMMON_PASSWORDS.has(repeatedUnit(core)));
+}
+
 /**
- * Valida a força da senha seguindo critérios OWASP e NIST SP 800-63B.
- *
- * Critérios obrigatórios (cada ausência gera um erro):
- * - Mínimo 8 caracteres
- * - Pelo menos 1 letra maiúscula (A-Z)
- * - Pelo menos 1 letra minúscula (a-z)
- * - Pelo menos 1 dígito numérico (0-9)
- * - Pelo menos 1 caractere especial (!@#$%^&*...)
- *
- * Critérios de qualidade (penalizam o score sem bloquear):
- * - Senhas comuns conhecidas
- * - Sequências de caracteres repetidos (aaa, 111)
- *
- * @param password - Senha em texto puro a ser validada
- * @returns PasswordValidation com isValid, score (0-5), errors e label
+ * Valida a senha: regras compartilhadas com o cliente (shared/password.ts)
+ * mais a checagem contra senhas comuns ou vazadas, feita só no servidor.
  */
-export function validatePasswordStrength(password: string): PasswordValidation {
-  const errors: string[] = [];
-  let score = 0;
-
-  // ── Critério 1: Comprimento mínimo (NIST SP 800-63B §5.1.1) ──
-  if (password.length < 8) {
-    errors.push("A senha deve ter pelo menos 8 caracteres");
-  } else {
-    score += 1;
-    // Bônus por comprimento estendido (>=12 chars)
-    if (password.length >= 12) score += 1;
+export function validatePasswordStrength(password: string, ctx: PasswordContext = {}): PasswordValidation {
+  const policy = checkPasswordPolicy(password, ctx);
+  const errors = [...policy.errors];
+  if (password.length > 0 && isCommonPassword(password)) {
+    errors.push("Esta senha é muito comum ou já apareceu em vazamentos. Escolha outra.");
   }
-
-  // ── Critério 2: Letra maiúscula ──
-  if (!/[A-Z]/.test(password)) {
-    errors.push("A senha deve conter pelo menos uma letra maiúscula (A-Z)");
-  } else {
-    score += 1;
-  }
-
-  // ── Critério 3: Letra minúscula ──
-  if (!/[a-z]/.test(password)) {
-    errors.push("A senha deve conter pelo menos uma letra minúscula (a-z)");
-  } else {
-    score += 1;
-  }
-
-  // ── Critério 4: Dígito numérico ──
-  if (!/[0-9]/.test(password)) {
-    errors.push("A senha deve conter pelo menos um número (0-9)");
-  } else {
-    score += 1;
-  }
-
-  // ── Critério 5: Caractere especial ──
-  if (!/[!@#$%^&*()\-_=+\[\]{};':"\\|,.<>/?`~]/.test(password)) {
-    errors.push("A senha deve conter pelo menos um caractere especial (!@#$%^&*...)");
-  } else {
-    score += 1;
-  }
-
-  // ── Penalidade: Senha comum conhecida ──
-  if (COMMON_PASSWORDS.has(password.toLowerCase())) {
-    errors.push("Esta senha é muito comum e facilmente adivinhável. Escolha uma senha mais segura");
-    score = Math.max(0, score - 2);
-  }
-
-  // ── Penalidade: Sequências repetidas (aaa, 111, ...) ──
-  if (/(.)\1{2,}/.test(password)) {
-    errors.push("Evite caracteres repetidos consecutivos (ex.: aaa, 111)");
-    score = Math.max(0, score - 1);
-  }
-
-  // ── Normalizar score para intervalo [0, 5] ──
-  const finalScore = Math.min(5, Math.max(0, score));
-
-  const scoreLabels: PasswordValidation["label"][] = [
-    "Muito fraca",  // 0
-    "Muito fraca",  // 1
-    "Fraca",        // 2
-    "Média",        // 3
-    "Forte",        // 4
-    "Muito forte",  // 5
-  ];
-
-  return {
-    isValid: errors.length === 0,
-    score: finalScore,
-    errors,
-    label: scoreLabels[finalScore] ?? "Muito fraca",
-  };
+  const isValid = errors.length === 0;
+  const score = isValid ? policy.score : Math.min(policy.score, 1);
+  return { isValid, score, errors, label: isValid ? policy.label : score === 0 ? "Muito fraca" : "Fraca" };
 }
 
 // ─── Funções de Hash ─────────────────────────────────────────────────────────
@@ -269,7 +223,7 @@ export async function registerUser(
     return { success: false, error: "Serviço temporariamente indisponível. Tente novamente em instantes." };
   }
 
-  const validation = validatePasswordStrength(password);
+  const validation = validatePasswordStrength(password, { email, name });
   if (!validation.isValid) {
     return { success: false, error: validation.errors[0] ?? "Senha não atende aos requisitos de segurança" };
   }
@@ -285,7 +239,7 @@ export async function registerUser(
       };
     }
   } catch (dbError) {
-    console.error("[Auth] Database error during registration check:", dbError);
+    logger.error({ err: dbError }, "[Auth] Database error during registration check");
     return { success: false, error: "Erro interno. Tente novamente mais tarde." };
   }
 
@@ -293,7 +247,7 @@ export async function registerUser(
   try {
     passwordHash = await hashPassword(password);
   } catch (hashError) {
-    console.error("[Auth] Hash generation failed:", hashError);
+    logger.error({ err: hashError }, "[Auth] Hash generation failed");
     return { success: false, error: "Erro interno ao processar credenciais." };
   }
 
@@ -310,7 +264,7 @@ export async function registerUser(
       lastSignedIn: new Date().toISOString(),
     });
   } catch (insertError) {
-    console.error("[Auth] User insert failed:", insertError);
+    logger.error({ err: insertError }, "[Auth] User insert failed");
     return { success: false, error: "Erro ao criar conta. Tente novamente." };
   }
 
@@ -345,7 +299,7 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
     const result = await db.select().from(users).where(eq(users.email, email.toLowerCase().trim())).limit(1);
     user = result[0];
   } catch (dbError) {
-    console.error("[Auth] Database error during login:", dbError);
+    logger.error({ err: dbError }, "[Auth] Database error during login");
     return { success: false, error: "Erro interno. Tente novamente mais tarde." };
   }
 
@@ -358,7 +312,7 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
   try {
     isValid = await verifyPassword(password, user.passwordHash);
   } catch (compareError) {
-    console.error("[Auth] Password verification error:", compareError);
+    logger.error({ err: compareError }, "[Auth] Password verification error");
     return { success: false, error: "Erro interno ao verificar credenciais." };
   }
 
@@ -383,9 +337,9 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
         })
         .where(eq(users.id, user.id));
     } catch (updateError) {
-      console.error("[Auth] Failed to update failed attempts:", updateError);
+      logger.error({ err: updateError }, "[Auth] Failed to update failed attempts");
     }
-    if (lockMs > 0) console.warn(`[Auth] Conta ${user.id} bloqueada por ${lockMs / 60000} min`);
+    if (lockMs > 0) logger.warn({ userId: user.id, lockMinutes: lockMs / 60000 }, "[Auth] Conta bloqueada temporariamente");
     return { success: false, error: LOGIN_FAILED_MSG };
   }
 
@@ -395,7 +349,7 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
       .set({ failedLoginAttempts: 0, lockedUntil: null, lastFailedLogin: null, lastSignedIn: now.toISOString() })
       .where(eq(users.id, user.id));
   } catch (updateError) {
-    console.error("[Auth] Failed to reset login counters:", updateError);
+    logger.error({ err: updateError }, "[Auth] Failed to reset login counters");
   }
 
   return { success: true, user };

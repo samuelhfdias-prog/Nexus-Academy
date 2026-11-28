@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { ENV } from "./env";
+import { logger } from "./logger";
 
 export function registerStorageProxy(app: Express) {
   app.get("/manus-storage/*", async (req, res) => {
@@ -27,7 +28,7 @@ export function registerStorageProxy(app: Express) {
 
       if (!forgeResp.ok) {
         const body = await forgeResp.text().catch(() => "");
-        console.error(`[StorageProxy] forge error: ${forgeResp.status} ${body}`);
+        logger.error({ status: forgeResp.status, body }, "[StorageProxy] forge error");
         res.status(502).send("Storage backend error");
         return;
       }
@@ -41,7 +42,7 @@ export function registerStorageProxy(app: Express) {
       res.set("Cache-Control", "no-store");
       res.redirect(307, url);
     } catch (err) {
-      console.error("[StorageProxy] failed:", err);
+      logger.error({ err: err }, "[StorageProxy] failed");
       res.status(502).send("Storage proxy error");
     }
   });

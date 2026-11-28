@@ -11,6 +11,12 @@ const envSchema = z.object({
   OWNER_OPEN_ID: z.string().default(""),
   /** Número de proxies reversos confiáveis à frente do app (para req.ip correto). */
   TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
+  /** URL pública do app, usada em links enviados por e-mail. */
+  APP_URL: z.string().url().default("http://localhost:3000"),
+  /** Ex.: smtps://usuario:senha@smtp.exemplo.com:465 — sem ele, e-mails não são enviados. */
+  SMTP_URL: z.string().default(""),
+  MAIL_FROM: z.string().default("Nexus Academic <nao-responda@localhost>"),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
   BUILT_IN_FORGE_API_URL: z.string().default(""),
   BUILT_IN_FORGE_API_KEY: z.string().default(""),
 });
@@ -48,7 +54,12 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
     databaseUrl: e.DATABASE_URL,
     ownerOpenId: e.OWNER_OPEN_ID,
     isProduction,
+    isTest: e.NODE_ENV === "test",
     trustProxy: e.TRUST_PROXY,
+    appUrl: e.APP_URL.replace(/\/+$/, ""),
+    smtpUrl: e.SMTP_URL,
+    mailFrom: e.MAIL_FROM,
+    logLevel: e.LOG_LEVEL ?? (e.NODE_ENV === "test" ? "silent" : isProduction ? "info" : "debug"),
     forgeApiUrl: e.BUILT_IN_FORGE_API_URL,
     forgeApiKey: e.BUILT_IN_FORGE_API_KEY,
   };
