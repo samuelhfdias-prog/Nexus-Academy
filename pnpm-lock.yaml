@@ -230,6 +230,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^5.0.4
         version: 5.0.4(vite@7.1.9(@types/node@24.7.0)(jiti@2.6.1)(lightningcss@1.30.1)(tsx@4.20.6))
+      axe-core:
+        specifier: ^4.14.1
+        version: 4.14.1
       cross-env:
         specifier: ^10.1.0
         version: 10.1.0

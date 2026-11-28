@@ -242,7 +242,7 @@ export function validatePasswordStrength(
  * - O cost factor 12 produz 2^12 = 4096 iterações do algoritmo Blowfish.
  * - bcrypt é resistente a aceleração por GPU por ser memory-hard.
  *
- * IMPORTANTE: A senha em texto puro NUNCA deve ser persistida ou registada em logs.
+ * IMPORTANTE: A senha em texto puro NUNCA deve ser persistida ou registrada em logs.
  *
  * @param password - Senha em texto puro
  * @returns Hash bcrypt de 60 caracteres
@@ -260,7 +260,7 @@ export async function hashPassword(password: string): Promise<string> {
  * - A comparação usa timing constante internamente, prevenindo
  *   ataques de timing side-channel (CWE-208).
  *
- * @param password - Senha em texto puro fornecida pelo utilizador
+ * @param password - Senha em texto puro fornecida pelo usuário
  * @param hash - Hash bcrypt armazenado no banco de dados
  * @returns true se a senha corresponde ao hash
  */
@@ -271,7 +271,7 @@ export async function verifyPassword(
   return bcrypt.compare(password, hash);
 }
 
-// ─── Registro de Utilizador ──────────────────────────────────────────────────
+// ─── Cadastro de Usuário ──────────────────────────────────────────────────
 
 /**
  * Cadastra um novo usuário com senha segura.

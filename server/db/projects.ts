@@ -342,3 +342,33 @@ export async function getPendingProjects() {
     .where(eq(projects.approvalStatus, "pendente_aprovacao"))
     .orderBy(desc(projects.submittedAt));
 }
+
+/**
+ * Números agregados para a página inicial (visitantes). Só contam projetos
+ * públicos e aprovados; nenhum dado individual é exposto.
+ */
+export async function getPublicStats() {
+  const db = await getDb();
+  if (!db) return { activeProjects: 0, thematicAreas: 0, students: 0 };
+  const visible = and(
+    eq(projects.isPublic, true),
+    eq(projects.approvalStatus, "aprovado"),
+    eq(projects.status, "ativo")
+  );
+  const [p] = await db
+    .select({
+      activeProjects: sql<number>`count(*)`,
+      thematicAreas: sql<number>`count(distinct ${projects.thematicArea})`,
+    })
+    .from(projects)
+    .where(visible);
+  const [u] = await db
+    .select({ students: sql<number>`count(*)` })
+    .from(users)
+    .where(eq(users.role, "aluno"));
+  return {
+    activeProjects: Number(p.activeProjects),
+    thematicAreas: Number(p.thematicAreas),
+    students: Number(u.students),
+  };
+}
