@@ -5,6 +5,7 @@ Registro das escolhas feitas no endurecimento de segurança (Fase 1). Itens marc
 ou cliente do projeto.
 
 ## Papéis e cadastro
+
 - **Cadastro público sempre cria `aluno`.** Antes, o cliente escolhia `professor` e ganhava privilégios.
   Professores são promovidos por um administrador em `/admin`.
   - A CONFIRMAR: convite ou código de professor gerado pelo admin (não implementado).
@@ -12,6 +13,7 @@ ou cliente do projeto.
 - Alterar o papel de alguém **encerra todas as sessões** dessa pessoa (`sessionVersion`).
 
 ## Projetos
+
 - **Aprovação de projetos (`projectApproval.approve/reject`) é exclusiva do admin**, e ninguém revisa o próprio projeto.
   Propostas de alunos (`studentProjects.review`) continuam sendo revisadas por professores.
 - **Projetos criados por professores continuam nascendo `aprovado`** (comportamento anterior mantido).
@@ -23,6 +25,7 @@ ou cliente do projeto.
   "proponente" e é notificado. Antes, qualquer professor podia tomar o projeto de outro professor.
 
 ## Membros, solicitações e tarefas
+
 - `maxMembers` conta os membros da tabela `project_members` (o responsável não entra nessa conta).
 - Uma solicitação só é aprovada se ainda estiver **pendente** e houver vaga. A verificação e a inclusão
   do membro acontecem na mesma transação.
@@ -33,6 +36,7 @@ ou cliente do projeto.
 - Competências são globais: professores criam, **somente o admin exclui**.
 
 ## Autenticação e sessão
+
 - Sessão de **7 dias**, renovada automaticamente com o uso. O cookie é `HttpOnly`, `SameSite=Lax` e
   `Secure` quando a conexão é HTTPS.
 - O logout **revoga todos os tokens** do usuário (em todos os dispositivos).
@@ -50,6 +54,7 @@ ou cliente do projeto.
 # Fase 2: dados, lógica e arquitetura
 
 ## Integridade no banco (migração `0002`)
+
 - Restrições `UNIQUE`: membro por projeto, competência por perfil e por projeto, e **no máximo uma
   solicitação pendente** por usuário/projeto (índice parcial; o histórico de rejeitadas continua permitido).
 - `UNIQUE` em `lower(email)`: o e-mail é único sem diferenciar maiúsculas.
@@ -62,6 +67,7 @@ ou cliente do projeto.
 - Migração testada sobre banco populado: nenhum dado perdido além das duplicatas e `foreign_key_check` limpo.
 
 ## Concorrência no SQLite
+
 - No libsql local, transações usam uma conexão separada com `busy_timeout = 0`, o que fazia escritas
   simultâneas falharem com `SQLITE_BUSY`. Agora há um **mutex no processo** (`server/db/client.ts`) por onde
   passam todos os statements e transações inteiras.
@@ -71,17 +77,20 @@ ou cliente do projeto.
   um timeout de 15 s transforma o travamento em erro explícito.
 
 ## Transações
+
 - Revisão de proposta de aluno, "tornar-se orientador", aprovação de solicitação e redefinição de senha
   são atômicas. A proposta é "reivindicada" com um `UPDATE` condicional: duas aprovações simultâneas
   resultam em um projeto e um `CONFLICT` (comportamento testado).
 
 ## Senhas (NIST SP 800-63B)
+
 - Mínimo de **12** caracteres, sem exigência de maiúscula, número ou símbolo. Recusa senhas comuns ou vazadas
   (10 mil da SecLists, MIT, mais termos em português) e variações delas.
 - O medidor de força roda no navegador (`shared/password.ts`); a lista de vazadas é verificada no servidor.
 - **Senhas antigas continuam válidas**: a política vale só ao criar ou trocar a senha.
 
 ## Redefinição de senha
+
 - Link de uso único, válido por 30 min; o banco guarda apenas o SHA-256 do token. Um link novo invalida o
   anterior. Ao redefinir, todas as sessões são encerradas e o bloqueio de login é zerado.
 - A resposta é sempre a mesma, exista ou não a conta.
@@ -90,11 +99,13 @@ ou cliente do projeto.
 - A CONFIRMAR: provedor de e-mail institucional (SMTP da FATEC ou serviço transacional).
 
 ## Notificações
+
 - Paginação por cursor, contador de não lidas no servidor, marcação individual e campo `link`
   (só caminhos internos). Abrir o menu não marca mais tudo como lido.
 - Alunos agora são notificados quando a proposta é aprovada ou rejeitada (antes não havia aviso).
 
 ## Pendências conhecidas (não feitas nesta fase)
+
 - **Padronização das datas.** O schema mistura texto ISO e `integer timestamp`. Corrigi o efeito visível:
   as notificações mostravam horário com 3 h de erro, porque o `CURRENT_TIMESTAMP` do SQLite é UTC sem "Z".
   Isso agora é tratado em `parseDbDate`. A migração completa de todas as colunas é grande e arriscada;

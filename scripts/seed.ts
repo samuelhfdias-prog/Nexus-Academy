@@ -18,7 +18,10 @@ import { skills, users } from "../drizzle/schema";
 import { hashPassword, validatePasswordStrength } from "../server/auth-local";
 import { getDb } from "../server/db";
 
-const BASE_SKILLS: { name: string; category: (typeof SKILL_CATEGORIES)[number] }[] = [
+const BASE_SKILLS: {
+  name: string;
+  category: (typeof SKILL_CATEGORIES)[number];
+}[] = [
   { name: "Python", category: "Programação" },
   { name: "JavaScript/TypeScript", category: "Programação" },
   { name: "Java", category: "Programação" },
@@ -40,21 +43,30 @@ async function main() {
   const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD;
   if (email) {
-    const [existing] = await db.select().from(users).where(sql`lower(${users.email}) = ${email}`).limit(1);
+    const [existing] = await db
+      .select()
+      .from(users)
+      .where(sql`lower(${users.email}) = ${email}`)
+      .limit(1);
     if (existing) {
       if (existing.role !== "admin") {
         await db
           .update(users)
-          .set({ role: "admin", sessionVersion: sql`${users.sessionVersion} + 1` })
+          .set({
+            role: "admin",
+            sessionVersion: sql`${users.sessionVersion} + 1`,
+          })
           .where(eq(users.id, existing.id));
         console.log(`✔ ${email} promovido a admin`);
       } else {
         console.log(`• ${email} já é admin`);
       }
     } else {
-      if (!password) throw new Error("Defina SEED_ADMIN_PASSWORD para criar o admin");
+      if (!password)
+        throw new Error("Defina SEED_ADMIN_PASSWORD para criar o admin");
       const check = validatePasswordStrength(password, { email });
-      if (!check.isValid) throw new Error(`Senha recusada: ${check.errors.join(" ")}`);
+      if (!check.isValid)
+        throw new Error(`Senha recusada: ${check.errors.join(" ")}`);
       await db.insert(users).values({
         openId: `local_${nanoid(32)}`,
         email,
@@ -70,13 +82,19 @@ async function main() {
     console.log("• SEED_ADMIN_EMAIL não definido: nenhum admin criado");
   }
 
-  const res = await db.insert(skills).values(BASE_SKILLS).onConflictDoNothing({ target: skills.name }).returning();
-  console.log(`✔ ${res.length} competência(s) nova(s) (${BASE_SKILLS.length - res.length} já existiam)`);
+  const res = await db
+    .insert(skills)
+    .values(BASE_SKILLS)
+    .onConflictDoNothing({ target: skills.name })
+    .returning();
+  console.log(
+    `✔ ${res.length} competência(s) nova(s) (${BASE_SKILLS.length - res.length} já existiam)`
+  );
 }
 
 main().then(
   () => process.exit(0),
-  (err) => {
+  err => {
     console.error("✖ Seed falhou:", err instanceof Error ? err.message : err);
     process.exit(1);
   }

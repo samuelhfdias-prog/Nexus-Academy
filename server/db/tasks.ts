@@ -1,5 +1,12 @@
 /** Acesso a dados — Tarefas de projeto. */
-import { desc, eq } from "drizzle-orm";import { alias } from "drizzle-orm/sqlite-core";import { type InsertProjectTask, projectTasks, users } from "../../drizzle/schema";import { getDb } from "./client";
+import { desc, eq } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
+import {
+  type InsertProjectTask,
+  projectTasks,
+  users,
+} from "../../drizzle/schema";
+import { getDb } from "./client";
 const assignee = alias(users, "assignee");
 const creator = alias(users, "creator");
 

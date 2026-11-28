@@ -1,5 +1,7 @@
 /** Acesso a dados — Usuários. */
-import { desc, eq, sql } from "drizzle-orm";import { type InsertUser, users } from "../../drizzle/schema";import { getDb } from "./client";
+import { desc, eq, sql } from "drizzle-orm";
+import { type InsertUser, users } from "../../drizzle/schema";
+import { getDb } from "./client";
 export async function getUserByOpenId(openId: string) {
   const db = await getDb();
   if (!db) return undefined;

@@ -20,7 +20,12 @@ function sweep(now: number) {
 }
 
 /** Retorna true se a chamada é permitida; false se o limite foi excedido. */
-export function hit(key: string, max: number, windowMs: number, now = Date.now()): boolean {
+export function hit(
+  key: string,
+  max: number,
+  windowMs: number,
+  now = Date.now()
+): boolean {
   sweep(now);
   const b = buckets.get(key);
   if (!b || b.resetAt <= now) {
@@ -32,7 +37,9 @@ export function hit(key: string, max: number, windowMs: number, now = Date.now()
 }
 
 /** IP do cliente. Depende de `app.set("trust proxy", n)` estar correto atrás de proxy. */
-export function clientIp(req: Pick<Request, "ip" | "socket"> | undefined): string {
+export function clientIp(
+  req: Pick<Request, "ip" | "socket"> | undefined
+): string {
   return req?.ip || req?.socket?.remoteAddress || "unknown";
 }
 

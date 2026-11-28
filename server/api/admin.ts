@@ -66,13 +66,11 @@ export const adminRouter = router({
       return link;
     }),
 
-  allProjects: adminProcedure
-    .input(pagination)
-    .query(({ input }) =>
-      getProjects({
-        page: input.page,
-        limit: input.limit,
-        includePrivate: true,
-      })
-    ),
+  allProjects: adminProcedure.input(pagination).query(({ input }) =>
+    getProjects({
+      page: input.page,
+      limit: input.limit,
+      includePrivate: true,
+    })
+  ),
 });

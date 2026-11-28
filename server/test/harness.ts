@@ -29,7 +29,9 @@ export async function setupTestDb() {
   resetDbForTests();
   const db = await getDb();
   if (!db) throw new Error("DB de teste indisponível");
-  await migrate(db, { migrationsFolder: path.resolve(import.meta.dirname, "../../drizzle") });
+  await migrate(db, {
+    migrationsFolder: path.resolve(import.meta.dirname, "../../drizzle"),
+  });
   return db;
 }
 
@@ -37,12 +39,16 @@ export async function teardownTestDb() {
   const { resetDbForTests } = await import("../db");
   resetDbForTests();
   if (dbFile) {
-    for (const f of [dbFile, `${dbFile}-wal`, `${dbFile}-shm`]) fs.rmSync(f, { force: true });
+    for (const f of [dbFile, `${dbFile}-wal`, `${dbFile}-shm`])
+      fs.rmSync(f, { force: true });
   }
 }
 
 /** Insere um usuário diretamente no banco (sem passar pela API). */
-export async function createUser(role: Role, overrides: Partial<User> = {}): Promise<User> {
+export async function createUser(
+  role: Role,
+  overrides: Partial<User> = {}
+): Promise<User> {
   const { getDb } = await import("../db");
   const db = (await getDb())!;
   const openId = `local_${nanoid(16)}`;
@@ -52,7 +58,9 @@ export async function createUser(role: Role, overrides: Partial<User> = {}): Pro
     email: overrides.email ?? `${nanoid(8)}@teste.dev`,
     role,
     loginMethod: "local",
-    passwordHash: overrides.passwordHash ?? "$2b$12$abcdefghijklmnopqrstuuJ7tA4gk1q0Wl7c0yqY8b9bFQp0u1J2y",
+    passwordHash:
+      overrides.passwordHash ??
+      "$2b$12$abcdefghijklmnopqrstuuJ7tA4gk1q0Wl7c0yqY8b9bFQp0u1J2y",
     lastSignedIn: new Date().toISOString(),
   });
   const [u] = await db.select().from(users).where(eq(users.openId, openId));
@@ -60,10 +68,17 @@ export async function createUser(role: Role, overrides: Partial<User> = {}): Pro
 }
 
 /** Contexto tRPC com cookies capturados (para inspecionar Set-Cookie). */
-export function makeCtx(user: User | null, jar: CookieJar = { set: {}, cleared: [] }): TrpcContext {
+export function makeCtx(
+  user: User | null,
+  jar: CookieJar = { set: {}, cleared: [] }
+): TrpcContext {
   return {
     user,
-    req: { protocol: "https", headers: {}, ip: `10.0.0.${Math.floor(Math.random() * 250)}` } as unknown as TrpcContext["req"],
+    req: {
+      protocol: "https",
+      headers: {},
+      ip: `10.0.0.${Math.floor(Math.random() * 250)}`,
+    } as unknown as TrpcContext["req"],
     res: {
       cookie: (name: string, value: string) => {
         jar.set[name] = value;
@@ -81,7 +96,16 @@ export async function callerFor(user: User | null, jar?: CookieJar) {
 }
 
 /** Varre um objeto recursivamente procurando chaves sensíveis. */
-export function findSensitiveKeys(value: unknown, keys = ["passwordHash", "failedLoginAttempts", "lockedUntil", "lastFailedLogin", "sessionVersion"]): string[] {
+export function findSensitiveKeys(
+  value: unknown,
+  keys = [
+    "passwordHash",
+    "failedLoginAttempts",
+    "lockedUntil",
+    "lastFailedLogin",
+    "sessionVersion",
+  ]
+): string[] {
   const found: string[] = [];
   const seen = new Set<unknown>();
   const walk = (v: unknown, p: string) => {

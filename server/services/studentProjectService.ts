@@ -94,13 +94,11 @@ export async function reviewStudentProposal(
       .returning({ id: projects.id });
 
     if (review.becomeAdvisor) {
-      await tx
-        .insert(projectMembers)
-        .values({
-          projectId: project.id,
-          userId: claimed.studentId,
-          memberRole: "proponente",
-        });
+      await tx.insert(projectMembers).values({
+        projectId: project.id,
+        userId: claimed.studentId,
+        memberRole: "proponente",
+      });
     }
     await tx
       .update(studentProjects)

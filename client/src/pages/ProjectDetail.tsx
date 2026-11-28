@@ -1,4 +1,7 @@
-import { Logo } from "@/components/Logo";import { useState } from "react";import { useParams, Link } from "wouter";import {
+import { Logo } from "@/components/Logo";
+import { useState } from "react";
+import { useParams, Link } from "wouter";
+import {
   ArrowLeft,
   Calendar,
   Users,
@@ -13,13 +16,24 @@ import { Logo } from "@/components/Logo";import { useState } from "react";import
   MessageSquare,
   CheckSquare,
   Plus,
-} from "lucide-react";import { AppLayout } from "@/components/layout/AppLayout";import { StatusBadge } from "@/components/ui/StatusBadge";import { trpc } from "@/lib/trpc";import { useAuth } from "@/_core/hooks/useAuth";import { Button } from "@/components/ui/button";import { Avatar, AvatarFallback } from "@/components/ui/avatar";import { Badge } from "@/components/ui/badge";import { Textarea } from "@/components/ui/textarea";import { toast } from "sonner";import {
+} from "lucide-react";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";import { useLocation } from "wouter";
+} from "@/components/ui/dialog";
+import { useLocation } from "wouter";
 const EVENT_ICONS: Record<string, React.ElementType> = {
   marco: Flag,
   entrega: Package,
@@ -56,7 +70,9 @@ export default function ProjectDetail() {
   const [taskAssignee, setTaskAssignee] = useState<number | "">("");
   const [taskDueDate, setTaskDueDate] = useState("");
 
-  const { data, isLoading, refetch } = trpc.projects.byId.useQuery({ id: projectId });
+  const { data, isLoading, refetch } = trpc.projects.byId.useQuery({
+    id: projectId,
+  });
 
   const requestMutation = trpc.requests.create.useMutation({
     onSuccess: () => {
@@ -64,7 +80,7 @@ export default function ProjectDetail() {
       setShowRequestDialog(false);
       setRequestMessage("");
     },
-    onError: (err) => toast.error(err.message),
+    onError: err => toast.error(err.message),
   });
 
   const becomeAdvisorMutation = trpc.projects.becomeAdvisor.useMutation({
@@ -72,13 +88,18 @@ export default function ProjectDetail() {
       toast.success("Você agora é o orientador deste projeto!");
       refetch();
     },
-    onError: (err) => toast.error(err.message),
+    onError: err => toast.error(err.message),
   });
 
-  const { data: requestsData, refetch: refetchRequests } = trpc.requests.listByProject.useQuery(
-    { projectId },
-    { enabled: !!data && (user?.id === data.project.ownerId || user?.role === "admin") }
-  );
+  const { data: requestsData, refetch: refetchRequests } =
+    trpc.requests.listByProject.useQuery(
+      { projectId },
+      {
+        enabled:
+          !!data &&
+          (user?.id === data.project.ownerId || user?.role === "admin"),
+      }
+    );
 
   const reviewRequestMutation = trpc.requests.review.useMutation({
     onSuccess: () => {
@@ -88,7 +109,7 @@ export default function ProjectDetail() {
       refetchRequests();
       refetch();
     },
-    onError: (err) => toast.error(err.message),
+    onError: err => toast.error(err.message),
   });
 
   const removeMemberMutation = trpc.projects.removeMember.useMutation({
@@ -98,7 +119,7 @@ export default function ProjectDetail() {
       setRemoveReason("");
       refetch();
     },
-    onError: (err) => toast.error(err.message),
+    onError: err => toast.error(err.message),
   });
 
   const deleteRequestMutation = trpc.requests.delete.useMutation({
@@ -107,7 +128,7 @@ export default function ProjectDetail() {
       refetchRequests();
       refetch();
     },
-    onError: (err) => toast.error(err.message),
+    onError: err => toast.error(err.message),
   });
 
   const deleteMutation = trpc.projects.delete.useMutation({
@@ -115,18 +136,19 @@ export default function ProjectDetail() {
       toast.success("Projeto removido com sucesso!");
       navigate("/projetos");
     },
-    onError: (err) => toast.error(err.message),
+    onError: err => toast.error(err.message),
   });
 
   const isOwner = user?.id === data?.project.ownerId;
   const isAdmin = user?.role === "admin";
   const canManage = isOwner || isAdmin;
-  const isMember = data?.members.some((m) => m.user.id === user?.id) || false;
+  const isMember = data?.members.some(m => m.user.id === user?.id) || false;
 
-  const { data: tasksData, refetch: refetchTasks } = trpc.projectTasks.list.useQuery(
-    { projectId },
-    { enabled: !!data && (isMember || canManage) }
-  );
+  const { data: tasksData, refetch: refetchTasks } =
+    trpc.projectTasks.list.useQuery(
+      { projectId },
+      { enabled: !!data && (isMember || canManage) }
+    );
 
   const createTaskMutation = trpc.projectTasks.create.useMutation({
     onSuccess: () => {
@@ -138,7 +160,7 @@ export default function ProjectDetail() {
       setTaskDueDate("");
       refetchTasks();
     },
-    onError: (err) => toast.error(err.message),
+    onError: err => toast.error(err.message),
   });
 
   const updateTaskStatusMutation = trpc.projectTasks.updateStatus.useMutation({
@@ -175,9 +197,13 @@ export default function ProjectDetail() {
       <AppLayout>
         <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
           <div className="text-center">
-            <h2 className="text-xl font-700 text-[#1F2937] mb-2">Projeto não encontrado</h2>
+            <h2 className="text-xl font-700 text-[#1F2937] mb-2">
+              Projeto não encontrado
+            </h2>
             <Link href="/projetos">
-              <Button variant="outline" className="rounded-full mt-4">Voltar aos Projetos</Button>
+              <Button variant="outline" className="rounded-full mt-4">
+                Voltar aos Projetos
+              </Button>
             </Link>
           </div>
         </div>
@@ -187,16 +213,22 @@ export default function ProjectDetail() {
 
   const { project, owner, members, skills, timeline } = data;
   // Membros que ocupam vaga: exclui o responsável caso também esteja na tabela de membros.
-  const otherMembers = members.filter((m) => m.user.id !== project.ownerId);
-  const tags = project.tags ? JSON.parse(project.tags) as string[] : [];
+  const otherMembers = members.filter(m => m.user.id !== project.ownerId);
+  const tags = project.tags ? (JSON.parse(project.tags) as string[]) : [];
 
   return (
     <AppLayout>
       <div className="min-h-screen bg-[#F9FAFB]">
         {/* Header */}
-        <div style={{ backgroundColor: "#24B68E" }} className="pt-8 pb-20 relative overflow-hidden">
+        <div
+          style={{ backgroundColor: "#24B68E" }}
+          className="pt-8 pb-20 relative overflow-hidden"
+        >
           <div className="container relative z-10">
-            <Link href="/projetos" className="inline-flex items-center gap-2 text-white/80 hover:text-white text-sm font-600 mb-6 transition-colors">
+            <Link
+              href="/projetos"
+              className="inline-flex items-center gap-2 text-white/80 hover:text-white text-sm font-600 mb-6 transition-colors"
+            >
               <ArrowLeft className="w-4 h-4" /> Voltar aos Projetos
             </Link>
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
@@ -206,17 +238,31 @@ export default function ProjectDetail() {
                     <Tag className="w-3 h-3" />
                     {project.thematicArea}
                   </span>
-                  <StatusBadge status={project.status} className="bg-white/20 text-white border-white/30 shadow-sm" />
+                  <StatusBadge
+                    status={project.status}
+                    className="bg-white/20 text-white border-white/30 shadow-sm"
+                  />
                 </div>
-                <h1 className="text-2xl md:text-3xl font-bold text-white mb-2 leading-tight break-words">{project.title}</h1>
+                <h1 className="text-2xl md:text-3xl font-bold text-white mb-2 leading-tight break-words">
+                  {project.title}
+                </h1>
                 <p className="text-white/80 text-sm">
-                  Responsável: <span className="text-white font-semibold">{owner?.name ?? "—"}</span>
+                  Responsável:{" "}
+                  <span className="text-white font-semibold">
+                    {owner?.name ?? "—"}
+                  </span>
                 </p>
               </div>
               {canManage && (
                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0 mt-2 sm:mt-0">
-                  <Link href={`/projetos/${project.id}/editar`} className="w-full sm:w-auto">
-                    <Button size="sm" className="w-full bg-white/20 hover:bg-white/30 text-white border-white/30 rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all duration-300">
+                  <Link
+                    href={`/projetos/${project.id}/editar`}
+                    className="w-full sm:w-auto"
+                  >
+                    <Button
+                      size="sm"
+                      className="w-full bg-white/20 hover:bg-white/30 text-white border-white/30 rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all duration-300"
+                    >
                       <Edit className="w-4 h-4" /> Editar
                     </Button>
                   </Link>
@@ -231,23 +277,37 @@ export default function ProjectDetail() {
                   </Button>
                 </div>
               )}
-              {!canManage && user?.role === "professor" && owner?.role === "aluno" && project.status !== "concluido" && (
-                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0 mt-2 sm:mt-0">
-                  <Button
-                    size="sm"
-                    onClick={() => becomeAdvisorMutation.mutate({ projectId: project.id })}
-                    disabled={becomeAdvisorMutation.isPending}
-                    className="w-full sm:w-auto bg-white/20 hover:bg-white/30 text-white border-white/30 rounded-xl shadow-sm transition-all duration-300"
-                  >
-                    {becomeAdvisorMutation.isPending ? "Processando..." : "Tornar-se Orientador"}
-                  </Button>
-                </div>
-              )}
+              {!canManage &&
+                user?.role === "professor" &&
+                owner?.role === "aluno" &&
+                project.status !== "concluido" && (
+                  <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0 mt-2 sm:mt-0">
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        becomeAdvisorMutation.mutate({ projectId: project.id })
+                      }
+                      disabled={becomeAdvisorMutation.isPending}
+                      className="w-full sm:w-auto bg-white/20 hover:bg-white/30 text-white border-white/30 rounded-xl shadow-sm transition-all duration-300"
+                    >
+                      {becomeAdvisorMutation.isPending
+                        ? "Processando..."
+                        : "Tornar-se Orientador"}
+                    </Button>
+                  </div>
+                )}
             </div>
           </div>
           <div className="absolute bottom-0 left-0 w-full">
-            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10">
-              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#F9FAFB" />
+            <svg
+              viewBox="0 0 1440 60"
+              preserveAspectRatio="none"
+              className="w-full h-10"
+            >
+              <path
+                d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z"
+                fill="#F9FAFB"
+              />
             </svg>
           </div>
         </div>
@@ -258,12 +318,19 @@ export default function ProjectDetail() {
             <div className="lg:col-span-2 space-y-6">
               {/* Description */}
               <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
-                <h2 className="font-700 text-[#1F2937] text-base mb-3">Descrição do Projeto</h2>
-                <p className="text-[#4B5563] text-sm leading-relaxed whitespace-pre-wrap">{project.description}</p>
+                <h2 className="font-700 text-[#1F2937] text-base mb-3">
+                  Descrição do Projeto
+                </h2>
+                <p className="text-[#4B5563] text-sm leading-relaxed whitespace-pre-wrap">
+                  {project.description}
+                </p>
                 {tags.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-[#F3F4F6]">
-                    {tags.map((tag) => (
-                      <span key={tag} className="px-2.5 py-1 bg-[#F3F4F6] text-[#6B7280] text-xs rounded-lg font-500">
+                    {tags.map(tag => (
+                      <span
+                        key={tag}
+                        className="px-2.5 py-1 bg-[#F3F4F6] text-[#6B7280] text-xs rounded-lg font-500"
+                      >
                         {tag}
                       </span>
                     ))}
@@ -274,7 +341,9 @@ export default function ProjectDetail() {
               {/* Skills Required */}
               {skills.length > 0 && (
                 <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
-                  <h2 className="font-700 text-[#1F2937] text-base mb-4">Competências Requeridas</h2>
+                  <h2 className="font-700 text-[#1F2937] text-base mb-4">
+                    Competências Requeridas
+                  </h2>
                   <div className="flex flex-wrap gap-2">
                     {skills.map(({ skill, projectSkill }) => (
                       <span
@@ -285,9 +354,15 @@ export default function ProjectDetail() {
                             : "bg-[#F3F4F6] text-[#6B7280] border-[#E5E7EB]"
                         }`}
                       >
-                        {projectSkill.required && <span className="w-1.5 h-1.5 rounded-full bg-[#24B68E]" />}
+                        {projectSkill.required && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#24B68E]" />
+                        )}
                         {skill.name}
-                        {!projectSkill.required && <span className="text-[10px] opacity-60">(opcional)</span>}
+                        {!projectSkill.required && (
+                          <span className="text-[10px] opacity-60">
+                            (opcional)
+                          </span>
+                        )}
                       </span>
                     ))}
                   </div>
@@ -297,30 +372,48 @@ export default function ProjectDetail() {
               {/* Timeline */}
               {timeline.length > 0 && (
                 <div className="bg-white rounded-2xl border border-[#E5E7EB] p-6">
-                  <h2 className="font-700 text-[#1F2937] text-base mb-5">Linha do Tempo</h2>
+                  <h2 className="font-700 text-[#1F2937] text-base mb-5">
+                    Linha do Tempo
+                  </h2>
                   <div className="relative">
                     <div className="absolute left-4 top-0 bottom-0 w-px bg-[#E5E7EB]" />
                     <div className="space-y-5">
                       {timeline.map(({ event, createdBy }) => {
                         const Icon = EVENT_ICONS[event.eventType] ?? Clock;
-                        const colorClass = EVENT_COLORS[event.eventType] ?? EVENT_COLORS.outro;
+                        const colorClass =
+                          EVENT_COLORS[event.eventType] ?? EVENT_COLORS.outro;
                         return (
                           <div key={event.id} className="relative pl-10">
-                            <div className={`absolute left-0 w-8 h-8 rounded-full border flex items-center justify-center ${colorClass}`}>
+                            <div
+                              className={`absolute left-0 w-8 h-8 rounded-full border flex items-center justify-center ${colorClass}`}
+                            >
                               <Icon className="w-3.5 h-3.5" />
                             </div>
                             <div>
                               <div className="flex items-center gap-2 mb-0.5">
-                                <span className="font-700 text-[#1F2937] text-sm">{event.title}</span>
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-700 border ${colorClass}`}>
+                                <span className="font-700 text-[#1F2937] text-sm">
+                                  {event.title}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-700 border ${colorClass}`}
+                                >
                                   {event.eventType}
                                 </span>
                               </div>
                               {event.description && (
-                                <p className="text-xs text-[#6B7280] mb-1">{event.description}</p>
+                                <p className="text-xs text-[#6B7280] mb-1">
+                                  {event.description}
+                                </p>
                               )}
                               <p className="text-xs text-[#9CA3AF]">
-                                {new Date(event.eventDate).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}
+                                {new Date(event.eventDate).toLocaleDateString(
+                                  "pt-BR",
+                                  {
+                                    day: "2-digit",
+                                    month: "long",
+                                    year: "numeric",
+                                  }
+                                )}
                                 {" · "}por {createdBy.name}
                               </p>
                             </div>
@@ -351,67 +444,103 @@ export default function ProjectDetail() {
                       </Button>
                     )}
                   </div>
-                  
+
                   {!tasksData || tasksData.length === 0 ? (
-                    <p className="text-sm text-[#6B7280]">Nenhuma tarefa encontrada.</p>
+                    <p className="text-sm text-[#6B7280]">
+                      Nenhuma tarefa encontrada.
+                    </p>
                   ) : (
                     <div className="space-y-3">
                       {tasksData.map(({ task, assignee }) => (
-                        <div key={task.id} className="flex flex-col sm:flex-row gap-3 border border-[#E5E7EB] rounded-xl p-4 hover:border-[#24B68E]/30 transition-colors bg-[#F9FAFB]/50">
+                        <div
+                          key={task.id}
+                          className="flex flex-col sm:flex-row gap-3 border border-[#E5E7EB] rounded-xl p-4 hover:border-[#24B68E]/30 transition-colors bg-[#F9FAFB]/50"
+                        >
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2 mb-1">
-                              <h3 className={`font-600 text-sm truncate ${task.status === "concluido" ? "text-[#9CA3AF] line-through" : "text-[#1F2937]"}`}>
+                              <h3
+                                className={`font-600 text-sm truncate ${task.status === "concluido" ? "text-[#9CA3AF] line-through" : "text-[#1F2937]"}`}
+                              >
                                 {task.title}
                               </h3>
-                              <Badge 
-                                variant="outline" 
+                              <Badge
+                                variant="outline"
                                 className={`text-[10px] shrink-0 ${
-                                  task.status === "concluido" ? "bg-green-100 text-green-700 border-green-200" :
-                                  task.status === "em_andamento" ? "bg-blue-100 text-blue-700 border-blue-200" :
-                                  "bg-gray-100 text-gray-700 border-gray-200"
+                                  task.status === "concluido"
+                                    ? "bg-green-100 text-green-700 border-green-200"
+                                    : task.status === "em_andamento"
+                                      ? "bg-blue-100 text-blue-700 border-blue-200"
+                                      : "bg-gray-100 text-gray-700 border-gray-200"
                                 }`}
                               >
                                 {task.status.replace("_", " ").toUpperCase()}
                               </Badge>
                             </div>
                             {task.description && (
-                              <p className="text-xs text-[#6B7280] line-clamp-2 mb-2">{task.description}</p>
+                              <p className="text-xs text-[#6B7280] line-clamp-2 mb-2">
+                                {task.description}
+                              </p>
                             )}
                             <div className="flex flex-wrap items-center gap-3 text-[10px] text-[#9CA3AF] font-500">
                               {assignee && (
                                 <span className="flex items-center gap-1.5">
                                   <Avatar className="w-4 h-4">
                                     <AvatarFallback className="bg-[#E5E7EB] text-[#6B7280] text-[8px]">
-                                      {assignee.name?.split(" ").map(n => n[0]).slice(0,2).join("").toUpperCase() ?? "?"}
+                                      {assignee.name
+                                        ?.split(" ")
+                                        .map(n => n[0])
+                                        .slice(0, 2)
+                                        .join("")
+                                        .toUpperCase() ?? "?"}
                                     </AvatarFallback>
                                   </Avatar>
-                                  Responsável: <span className="text-[#4B5563]">{assignee.name}</span>
+                                  Responsável:{" "}
+                                  <span className="text-[#4B5563]">
+                                    {assignee.name}
+                                  </span>
                                 </span>
                               )}
                               {task.dueDate && (
                                 <span className="flex items-center gap-1">
                                   <Calendar className="w-3 h-3" />
-                                  Entrega: {new Date(task.dueDate).toLocaleDateString("pt-BR")}
+                                  Entrega:{" "}
+                                  {new Date(task.dueDate).toLocaleDateString(
+                                    "pt-BR"
+                                  )}
                                 </span>
                               )}
                             </div>
                           </div>
                           <div className="flex items-center sm:flex-col justify-end gap-2 shrink-0">
-                            {(canManage || (assignee && assignee.id === user?.id)) && task.status !== "concluido" && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => updateTaskStatusMutation.mutate({ id: task.id, status: task.status === "pendente" ? "em_andamento" : "concluido" })}
-                                className="h-7 text-xs border-[#24B68E]/30 text-[#24B68E] hover:bg-[#F3F9F6]"
-                              >
-                                {task.status === "pendente" ? "Iniciar" : "Concluir"}
-                              </Button>
-                            )}
+                            {(canManage ||
+                              (assignee && assignee.id === user?.id)) &&
+                              task.status !== "concluido" && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    updateTaskStatusMutation.mutate({
+                                      id: task.id,
+                                      status:
+                                        task.status === "pendente"
+                                          ? "em_andamento"
+                                          : "concluido",
+                                    })
+                                  }
+                                  className="h-7 text-xs border-[#24B68E]/30 text-[#24B68E] hover:bg-[#F3F9F6]"
+                                >
+                                  {task.status === "pendente"
+                                    ? "Iniciar"
+                                    : "Concluir"}
+                                </Button>
+                              )}
                             {canManage && (
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => deleteTaskMutation.mutate({ id: task.id })}
+                                onClick={() =>
+                                  deleteTaskMutation.mutate({ id: task.id })
+                                }
                                 className="h-7 px-2 text-[#9CA3AF] hover:text-red-600 hover:bg-red-50"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -430,7 +559,9 @@ export default function ProjectDetail() {
             <div className="space-y-5">
               {/* Info Card */}
               <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5">
-                <h3 className="font-700 text-[#1F2937] text-sm mb-4">Informações</h3>
+                <h3 className="font-700 text-[#1F2937] text-sm mb-4">
+                  Informações
+                </h3>
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-[#F3F9F6] flex items-center justify-center">
@@ -439,7 +570,9 @@ export default function ProjectDetail() {
                     <div>
                       <p className="text-xs text-[#6B7280]">Início</p>
                       <p className="text-sm font-600 text-[#1F2937]">
-                        {new Date(project.startDate).toLocaleDateString("pt-BR")}
+                        {new Date(project.startDate).toLocaleDateString(
+                          "pt-BR"
+                        )}
                       </p>
                     </div>
                   </div>
@@ -449,9 +582,13 @@ export default function ProjectDetail() {
                         <CheckCircle className="w-4 h-4 text-[#24B68E]" />
                       </div>
                       <div>
-                        <p className="text-xs text-[#6B7280]">Previsão de Término</p>
+                        <p className="text-xs text-[#6B7280]">
+                          Previsão de Término
+                        </p>
                         <p className="text-sm font-600 text-[#1F2937]">
-                          {new Date(project.endDate).toLocaleDateString("pt-BR")}
+                          {new Date(project.endDate).toLocaleDateString(
+                            "pt-BR"
+                          )}
                         </p>
                       </div>
                     </div>
@@ -461,7 +598,9 @@ export default function ProjectDetail() {
                       <Users className="w-4 h-4 text-[#24B68E]" />
                     </div>
                     <div>
-                      <p className="text-xs text-[#6B7280]">Vagas preenchidas</p>
+                      <p className="text-xs text-[#6B7280]">
+                        Vagas preenchidas
+                      </p>
                       <p className="text-sm font-600 text-[#1F2937]">
                         {otherMembers.length} / {project.maxMembers ?? 10}
                       </p>
@@ -502,22 +641,39 @@ export default function ProjectDetail() {
                   </h3>
                   <div className="space-y-4">
                     {requestsData.map(({ request, user: applicant }) => (
-                      <div key={request.id} className="border border-[#E5E7EB] rounded-xl p-3">
+                      <div
+                        key={request.id}
+                        className="border border-[#E5E7EB] rounded-xl p-3"
+                      >
                         <div className="flex items-center gap-3 mb-2">
                           <Avatar className="w-8 h-8 border border-[#E5E7EB]">
                             <AvatarFallback className="bg-[#F3F4F6] text-[#6B7280] text-xs font-700">
-                              {applicant.name?.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase() ?? "?"}
+                              {applicant.name
+                                ?.split(" ")
+                                .map(n => n[0])
+                                .slice(0, 2)
+                                .join("")
+                                .toUpperCase() ?? "?"}
                             </AvatarFallback>
                           </Avatar>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-600 text-[#1F2937] truncate">{applicant.name}</p>
-                            <p className="text-xs text-[#6B7280]">{applicant.email}</p>
+                            <p className="text-sm font-600 text-[#1F2937] truncate">
+                              {applicant.name}
+                            </p>
+                            <p className="text-xs text-[#6B7280]">
+                              {applicant.email}
+                            </p>
                           </div>
-                          <Badge 
-                            variant={request.status === 'pendente' ? 'outline' : 'default'} 
-                            className={`text-[10px] ${request.status === 'aprovado' ? 'bg-[#24B68E] hover:bg-[#1E9A78]' : request.status === 'rejeitado' ? 'bg-red-500 hover:bg-red-600' : ''}`}
+                          <Badge
+                            variant={
+                              request.status === "pendente"
+                                ? "outline"
+                                : "default"
+                            }
+                            className={`text-[10px] ${request.status === "aprovado" ? "bg-[#24B68E] hover:bg-[#1E9A78]" : request.status === "rejeitado" ? "bg-red-500 hover:bg-red-600" : ""}`}
                           >
-                            {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                            {request.status.charAt(0).toUpperCase() +
+                              request.status.slice(1)}
                           </Badge>
                         </div>
                         {request.message && (
@@ -525,18 +681,24 @@ export default function ProjectDetail() {
                             {request.message}
                           </p>
                         )}
-                        {request.status === 'pendente' && (
+                        {request.status === "pendente" && (
                           <div className="flex gap-2 mt-2">
-                            <Button 
-                              size="sm" 
-                              onClick={() => reviewRequestMutation.mutate({ id: request.id, status: "aprovado", projectId: project.id })}
+                            <Button
+                              size="sm"
+                              onClick={() =>
+                                reviewRequestMutation.mutate({
+                                  id: request.id,
+                                  status: "aprovado",
+                                  projectId: project.id,
+                                })
+                              }
                               disabled={reviewRequestMutation.isPending}
                               className="flex-1 bg-[#24B68E] hover:bg-[#1E9A78] text-white h-8 text-xs rounded-lg shadow-sm"
                             >
                               Aprovar
                             </Button>
-                            <Button 
-                              size="sm" 
+                            <Button
+                              size="sm"
                               variant="outline"
                               onClick={() => setRequestToReject(request.id)}
                               disabled={reviewRequestMutation.isPending}
@@ -546,12 +708,14 @@ export default function ProjectDetail() {
                             </Button>
                           </div>
                         )}
-                        {request.status !== 'pendente' && (
+                        {request.status !== "pendente" && (
                           <div className="flex justify-end mt-2">
                             <Button
                               size="sm"
                               variant="ghost"
-                              onClick={() => deleteRequestMutation.mutate({ id: request.id })}
+                              onClick={() =>
+                                deleteRequestMutation.mutate({ id: request.id })
+                              }
                               disabled={deleteRequestMutation.isPending}
                               className="h-7 px-2 text-xs text-[#6B7280] hover:text-red-600 hover:bg-red-50 rounded-lg"
                             >
@@ -573,45 +737,65 @@ export default function ProjectDetail() {
                   Equipe ({otherMembers.length + 1})
                 </h3>
                 <div className="space-y-3">
-                    {/* Owner */}
-                    <div className="flex items-center gap-3">
-                      <Avatar className="w-8 h-8 border-2 border-[#24B68E]/20">
-                        <AvatarFallback className="bg-[#24B68E] text-white text-xs font-700">
-                          {owner?.name?.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase() ?? "?"}
+                  {/* Owner */}
+                  <div className="flex items-center gap-3">
+                    <Avatar className="w-8 h-8 border-2 border-[#24B68E]/20">
+                      <AvatarFallback className="bg-[#24B68E] text-white text-xs font-700">
+                        {owner?.name
+                          ?.split(" ")
+                          .map(n => n[0])
+                          .slice(0, 2)
+                          .join("")
+                          .toUpperCase() ?? "?"}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-600 text-[#1F2937] truncate">
+                        {owner?.name}
+                      </p>
+                      <p className="text-xs text-[#24B68E] font-600">
+                        Responsável
+                      </p>
+                    </div>
+                  </div>
+                  {otherMembers.length === 0 && (
+                    <p className="text-xs text-[#6B7280]">
+                      Nenhum outro membro ainda.
+                    </p>
+                  )}
+                  {otherMembers.map(({ member, user: memberUser }) => (
+                    <div key={member.id} className="flex items-center gap-3">
+                      <Avatar className="w-8 h-8 border border-[#E5E7EB]">
+                        <AvatarFallback className="bg-[#F3F4F6] text-[#6B7280] text-xs font-700">
+                          {memberUser.name
+                            ?.split(" ")
+                            .map(n => n[0])
+                            .slice(0, 2)
+                            .join("")
+                            .toUpperCase() ?? "?"}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-600 text-[#1F2937] truncate">{owner?.name}</p>
-                        <p className="text-xs text-[#24B68E] font-600">Responsável</p>
+                        <p className="text-sm font-600 text-[#1F2937] truncate">
+                          {memberUser.name}
+                        </p>
+                        <p className="text-xs text-[#6B7280]">
+                          {member.memberRole ?? "Membro"}
+                        </p>
                       </div>
+                      {canManage && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setMemberToRemove(member.userId)}
+                          className="h-8 w-8 p-0 text-[#9CA3AF] hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          title="Remover membro"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
                     </div>
-                    {otherMembers.length === 0 && (
-                      <p className="text-xs text-[#6B7280]">Nenhum outro membro ainda.</p>
-                    )}
-                    {otherMembers.map(({ member, user: memberUser }) => (
-                      <div key={member.id} className="flex items-center gap-3">
-                        <Avatar className="w-8 h-8 border border-[#E5E7EB]">
-                          <AvatarFallback className="bg-[#F3F4F6] text-[#6B7280] text-xs font-700">
-                            {memberUser.name?.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase() ?? "?"}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-600 text-[#1F2937] truncate">{memberUser.name}</p>
-                          <p className="text-xs text-[#6B7280]">{member.memberRole ?? "Membro"}</p>
-                        </div>
-                        {canManage && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setMemberToRemove(member.userId)}
-                            className="h-8 w-8 p-0 text-[#9CA3AF] hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Remover membro"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        )}
-                      </div>
-                    ))}
+                  ))}
                 </div>
               </div>
             </div>
@@ -623,23 +807,35 @@ export default function ProjectDetail() {
       <Dialog open={showRequestDialog} onOpenChange={setShowRequestDialog}>
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-700 text-[#1F2937]">Solicitar Participação</DialogTitle>
+            <DialogTitle className="font-700 text-[#1F2937]">
+              Solicitar Participação
+            </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-[#6B7280]">
-            Envie uma mensagem ao responsável explicando por que deseja participar deste projeto.
+            Envie uma mensagem ao responsável explicando por que deseja
+            participar deste projeto.
           </p>
           <Textarea
             placeholder="Descreva sua motivação e como pode contribuir..."
             value={requestMessage}
-            onChange={(e) => setRequestMessage(e.target.value)}
+            onChange={e => setRequestMessage(e.target.value)}
             className="min-h-[100px] rounded-xl border-[#E5E7EB] focus:border-[#24B68E]"
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowRequestDialog(false)} className="rounded-xl">
+            <Button
+              variant="outline"
+              onClick={() => setShowRequestDialog(false)}
+              className="rounded-xl"
+            >
               Cancelar
             </Button>
             <Button
-              onClick={() => requestMutation.mutate({ projectId: project.id, message: requestMessage })}
+              onClick={() =>
+                requestMutation.mutate({
+                  projectId: project.id,
+                  message: requestMessage,
+                })
+              }
               disabled={requestMutation.isPending}
               className="bg-[#24B68E] hover:bg-[#1E9A78] text-white rounded-xl font-700"
             >
@@ -653,13 +849,20 @@ export default function ProjectDetail() {
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-700 text-red-600">Remover Projeto</DialogTitle>
+            <DialogTitle className="font-700 text-red-600">
+              Remover Projeto
+            </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-[#6B7280]">
-            Tem certeza que deseja remover <strong>{project.title}</strong>? Esta ação não pode ser desfeita.
+            Tem certeza que deseja remover <strong>{project.title}</strong>?
+            Esta ação não pode ser desfeita.
           </p>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDeleteDialog(false)} className="rounded-xl">
+            <Button
+              variant="outline"
+              onClick={() => setShowDeleteDialog(false)}
+              className="rounded-xl"
+            >
               Cancelar
             </Button>
             <Button
@@ -674,31 +877,47 @@ export default function ProjectDetail() {
       </Dialog>
 
       {/* Reject Request Dialog */}
-      <Dialog open={requestToReject !== null} onOpenChange={(open) => !open && setRequestToReject(null)}>
+      <Dialog
+        open={requestToReject !== null}
+        onOpenChange={open => !open && setRequestToReject(null)}
+      >
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-700 text-[#1F2937]">Rejeitar Solicitação</DialogTitle>
+            <DialogTitle className="font-700 text-[#1F2937]">
+              Rejeitar Solicitação
+            </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-[#6B7280]">
             Por favor, justifique o motivo da rejeição. O aluno será notificado.
           </p>
           <Textarea
             value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
+            onChange={e => setRejectReason(e.target.value)}
             placeholder="Motivo da rejeição..."
             className="mt-2 min-h-[100px] resize-none rounded-xl"
           />
           <DialogFooter className="mt-2">
-            <Button variant="outline" onClick={() => setRequestToReject(null)} className="rounded-xl font-600">
+            <Button
+              variant="outline"
+              onClick={() => setRequestToReject(null)}
+              className="rounded-xl font-600"
+            >
               Cancelar
             </Button>
             <Button
               onClick={() => {
                 if (requestToReject) {
-                  reviewRequestMutation.mutate({ id: requestToReject, status: "rejeitado", projectId: project.id, reason: rejectReason });
+                  reviewRequestMutation.mutate({
+                    id: requestToReject,
+                    status: "rejeitado",
+                    projectId: project.id,
+                    reason: rejectReason,
+                  });
                 }
               }}
-              disabled={reviewRequestMutation.isPending || rejectReason.length < 5}
+              disabled={
+                reviewRequestMutation.isPending || rejectReason.length < 5
+              }
               className="bg-red-500 hover:bg-red-600 text-white rounded-xl font-700"
             >
               Confirmar Rejeição
@@ -708,31 +927,46 @@ export default function ProjectDetail() {
       </Dialog>
 
       {/* Remove Member Dialog */}
-      <Dialog open={memberToRemove !== null} onOpenChange={(open) => !open && setMemberToRemove(null)}>
+      <Dialog
+        open={memberToRemove !== null}
+        onOpenChange={open => !open && setMemberToRemove(null)}
+      >
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-700 text-[#1F2937]">Remover Membro</DialogTitle>
+            <DialogTitle className="font-700 text-[#1F2937]">
+              Remover Membro
+            </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-[#6B7280]">
             Por favor, justifique o motivo da remoção. O membro será notificado.
           </p>
           <Textarea
             value={removeReason}
-            onChange={(e) => setRemoveReason(e.target.value)}
+            onChange={e => setRemoveReason(e.target.value)}
             placeholder="Motivo da remoção..."
             className="mt-2 min-h-[100px] resize-none rounded-xl"
           />
           <DialogFooter className="mt-2">
-            <Button variant="outline" onClick={() => setMemberToRemove(null)} className="rounded-xl font-600">
+            <Button
+              variant="outline"
+              onClick={() => setMemberToRemove(null)}
+              className="rounded-xl font-600"
+            >
               Cancelar
             </Button>
             <Button
               onClick={() => {
                 if (memberToRemove) {
-                  removeMemberMutation.mutate({ projectId: project.id, userId: memberToRemove, reason: removeReason });
+                  removeMemberMutation.mutate({
+                    projectId: project.id,
+                    userId: memberToRemove,
+                    reason: removeReason,
+                  });
                 }
               }}
-              disabled={removeMemberMutation.isPending || removeReason.length < 5}
+              disabled={
+                removeMemberMutation.isPending || removeReason.length < 5
+              }
               className="bg-red-500 hover:bg-red-600 text-white rounded-xl font-700"
             >
               Confirmar Remoção
@@ -745,59 +979,91 @@ export default function ProjectDetail() {
       <Dialog open={showTaskDialog} onOpenChange={setShowTaskDialog}>
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-700 text-[#1F2937]">Nova Tarefa</DialogTitle>
+            <DialogTitle className="font-700 text-[#1F2937]">
+              Nova Tarefa
+            </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div>
-              <label htmlFor="task-title" className="text-sm font-600 text-[#374151] mb-1 block">Título da Tarefa</label>
+              <label
+                htmlFor="task-title"
+                className="text-sm font-600 text-[#374151] mb-1 block"
+              >
+                Título da Tarefa
+              </label>
               <input
                 id="task-title"
                 type="text"
                 value={taskTitle}
-                onChange={(e) => setTaskTitle(e.target.value)}
+                onChange={e => setTaskTitle(e.target.value)}
                 placeholder="Ex: Revisar documentação..."
                 className="w-full flex h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm placeholder:text-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#24B68E] focus:border-transparent transition-all"
               />
             </div>
             <div>
-              <label htmlFor="task-description" className="text-sm font-600 text-[#374151] mb-1 block">Descrição (opcional)</label>
+              <label
+                htmlFor="task-description"
+                className="text-sm font-600 text-[#374151] mb-1 block"
+              >
+                Descrição (opcional)
+              </label>
               <Textarea
                 id="task-description"
                 value={taskDescription}
-                onChange={(e) => setTaskDescription(e.target.value)}
+                onChange={e => setTaskDescription(e.target.value)}
                 placeholder="Detalhes sobre a tarefa..."
                 className="min-h-[80px] rounded-xl border-[#E5E7EB] focus:border-[#24B68E]"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label htmlFor="task-assignee" className="text-sm font-600 text-[#374151] mb-1 block">Responsável</label>
+                <label
+                  htmlFor="task-assignee"
+                  className="text-sm font-600 text-[#374151] mb-1 block"
+                >
+                  Responsável
+                </label>
                 <select
                   id="task-assignee"
                   value={taskAssignee}
-                  onChange={(e) => setTaskAssignee(e.target.value ? Number(e.target.value) : "")}
+                  onChange={e =>
+                    setTaskAssignee(
+                      e.target.value ? Number(e.target.value) : ""
+                    )
+                  }
                   className="w-full h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#24B68E] transition-all"
                 >
                   <option value="">Nenhum (Geral)</option>
                   {members.map(m => (
-                    <option key={m.user.id} value={m.user.id}>{m.user.name}</option>
+                    <option key={m.user.id} value={m.user.id}>
+                      {m.user.name}
+                    </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label htmlFor="task-due" className="text-sm font-600 text-[#374151] mb-1 block">Data de Entrega</label>
+                <label
+                  htmlFor="task-due"
+                  className="text-sm font-600 text-[#374151] mb-1 block"
+                >
+                  Data de Entrega
+                </label>
                 <input
                   id="task-due"
                   type="date"
                   value={taskDueDate}
-                  onChange={(e) => setTaskDueDate(e.target.value)}
+                  onChange={e => setTaskDueDate(e.target.value)}
                   className="w-full h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#24B68E] transition-all"
                 />
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowTaskDialog(false)} className="rounded-xl font-600">
+            <Button
+              variant="outline"
+              onClick={() => setShowTaskDialog(false)}
+              className="rounded-xl font-600"
+            >
               Cancelar
             </Button>
             <Button

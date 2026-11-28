@@ -16,10 +16,16 @@ const t = initTRPC.context<TrpcContext>().create({
   errorFormatter({ shape, error }) {
     if (!ENV.isProduction) return shape;
     const isInternal = error.code === "INTERNAL_SERVER_ERROR";
-    if (isInternal) logger.error({ err: error.cause ?? error }, "Erro interno em procedure tRPC");
+    if (isInternal)
+      logger.error(
+        { err: error.cause ?? error },
+        "Erro interno em procedure tRPC"
+      );
     return {
       ...shape,
-      message: isInternal ? "Erro interno. Tente novamente mais tarde." : shape.message,
+      message: isInternal
+        ? "Erro interno. Tente novamente mais tarde."
+        : shape.message,
       data: { ...shape.data, stack: undefined },
     };
   },
@@ -54,7 +60,10 @@ export const protectedProcedure = publicProcedure.use(requireUser);
 /** Professores e administradores. */
 export const professorProcedure = protectedProcedure.use(({ ctx, next }) => {
   if (ctx.user.role !== "professor" && ctx.user.role !== "admin") {
-    throw new TRPCError({ code: "FORBIDDEN", message: "Apenas professores e administradores podem realizar esta ação." });
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Apenas professores e administradores podem realizar esta ação.",
+    });
   }
   return next();
 });

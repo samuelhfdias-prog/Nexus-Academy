@@ -16,7 +16,11 @@ function analyticsPlugin(): Plugin {
       return [
         {
           tag: "script",
-          attrs: { defer: true, src: `${endpoint.replace(/\/+$/, "")}/umami`, "data-website-id": websiteId },
+          attrs: {
+            defer: true,
+            src: `${endpoint.replace(/\/+$/, "")}/umami`,
+            "data-website-id": websiteId,
+          },
           injectTo: "body",
         },
       ];

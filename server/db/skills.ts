@@ -1,10 +1,12 @@
 /** Acesso a dados — Competências (globais e do perfil). */
-import { and, eq } from "drizzle-orm";import {
+import { and, eq } from "drizzle-orm";
+import {
   type InsertSkill,
   type InsertUserSkill,
   skills,
   userSkills,
-} from "../../drizzle/schema";import { getDb } from "./client";
+} from "../../drizzle/schema";
+import { getDb } from "./client";
 export async function getAllSkills() {
   const db = await getDb();
   if (!db) return [];

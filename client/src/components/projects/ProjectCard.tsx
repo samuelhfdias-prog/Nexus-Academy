@@ -23,31 +23,41 @@ const AREA_COLORS: Record<string, string> = {
   "Inteligência Artificial": "bg-purple-100 text-purple-700",
   "Ciência de Dados": "bg-blue-100 text-blue-700",
   "Desenvolvimento Web": "bg-green-100 text-green-700",
-  "IoT": "bg-orange-100 text-orange-700",
-  "Segurança": "bg-red-100 text-red-700",
-  "Robótica": "bg-cyan-100 text-cyan-700",
-  "Sustentabilidade": "bg-emerald-100 text-emerald-700",
-  "Educação": "bg-yellow-100 text-yellow-700",
+  IoT: "bg-orange-100 text-orange-700",
+  Segurança: "bg-red-100 text-red-700",
+  Robótica: "bg-cyan-100 text-cyan-700",
+  Sustentabilidade: "bg-emerald-100 text-emerald-700",
+  Educação: "bg-yellow-100 text-yellow-700",
 };
 
-export function ProjectCard({ project, owner, memberCount = 0, className }: ProjectCardProps) {
-  const areaColor = AREA_COLORS[project.thematicArea] ?? "bg-[#F3F9F6] text-[#24B68E]";
+export function ProjectCard({
+  project,
+  owner,
+  memberCount = 0,
+  className,
+}: ProjectCardProps) {
+  const areaColor =
+    AREA_COLORS[project.thematicArea] ?? "bg-[#F3F9F6] text-[#24B68E]";
   const startDate = new Date(project.startDate).toLocaleDateString("pt-BR", {
     month: "short",
     year: "numeric",
   });
 
-  const tags = project.tags ? JSON.parse(project.tags) as string[] : [];
+  const tags = project.tags ? (JSON.parse(project.tags) as string[]) : [];
 
   return (
-    <Card className={`group border border-[#E5E7EB] hover:border-[#24B68E]/30 transition-all duration-200 card-hover overflow-hidden ${className}`}>
+    <Card
+      className={`group border border-[#E5E7EB] hover:border-[#24B68E]/30 transition-all duration-200 card-hover overflow-hidden ${className}`}
+    >
       {/* Top accent bar */}
       <div className="h-1 bg-gradient-to-r from-[#24B68E] to-[#38C69F]" />
-      
+
       <CardContent className="p-5">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 mb-3">
-          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-700 ${areaColor}`}>
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-700 ${areaColor}`}
+          >
             <Tag className="w-3 h-3" />
             {project.thematicArea}
           </span>
@@ -68,7 +78,10 @@ export function ProjectCard({ project, owner, memberCount = 0, className }: Proj
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-4">
             {tags.slice(0, 3).map((tag: string) => (
-              <span key={tag} className="px-2 py-0.5 bg-[#F3F4F6] text-[#6B7280] text-xs rounded-md font-500">
+              <span
+                key={tag}
+                className="px-2 py-0.5 bg-[#F3F4F6] text-[#6B7280] text-xs rounded-md font-500"
+              >
                 {tag}
               </span>
             ))}

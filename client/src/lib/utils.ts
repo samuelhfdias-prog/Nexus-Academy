@@ -11,11 +11,16 @@ export function cn(...inputs: ClassValue[]) {
  * sufixo "Z"; `new Date()` interpretaria isso como horário local (3 h de erro
  * no Brasil). Datas ISO completas ou só "AAAA-MM-DD" passam como estão.
  */
-export function parseDbDate(value: string | number | Date | null | undefined): Date | null {
+export function parseDbDate(
+  value: string | number | Date | null | undefined
+): Date | null {
   if (value == null || value === "") return null;
-  if (value instanceof Date || typeof value === "number") return new Date(value);
+  if (value instanceof Date || typeof value === "number")
+    return new Date(value);
   const sqliteUtc = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
-  return new Date(sqliteUtc.test(value) ? `${value.replace(" ", "T")}Z` : value);
+  return new Date(
+    sqliteUtc.test(value) ? `${value.replace(" ", "T")}Z` : value
+  );
 }
 
 /** "há 5 minutos", "há 2 dias" — para listas como notificações. */
@@ -32,7 +37,8 @@ export function timeAgo(value: Parameters<typeof parseDbDate>[0]): string {
     ["minute", 60],
   ];
   for (const [unit, secs] of units) {
-    if (Math.abs(seconds) >= secs) return rtf.format(Math.round(seconds / secs), unit);
+    if (Math.abs(seconds) >= secs)
+      return rtf.format(Math.round(seconds / secs), unit);
   }
   return "agora há pouco";
 }

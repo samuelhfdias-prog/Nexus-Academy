@@ -1,10 +1,8 @@
-import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";import { appRouter } from "./routers";import * as dbModule from "./db";
-import { COOKIE_NAME } from "../shared/const";import type { TrpcContext } from "./_core/context";
+import { describe, expect, it, vi } from "vitest";
+import { appRouter } from "./routers";
+import * as dbModule from "./db";
+import { COOKIE_NAME } from "../shared/const";
+import type { TrpcContext } from "./_core/context";
 // ─── Mock DB helpers ──────────────────────────────────────────────────────────
 vi.mock("./db", () => ({
   getProjects: vi.fn().mockResolvedValue({ data: [], total: 0 }),
@@ -66,7 +64,8 @@ function createUserContext(role: "aluno" | "professor" | "admin" = "aluno"): {
   ctx: TrpcContext;
   clearedCookies: { name: string; options: Record<string, unknown> }[];
 } {
-  const clearedCookies: { name: string; options: Record<string, unknown> }[] = [];
+  const clearedCookies: { name: string; options: Record<string, unknown> }[] =
+    [];
   const ctx: TrpcContext = {
     user: {
       id: 1,
@@ -124,7 +123,11 @@ describe("auth", () => {
     expect(result).toEqual({ success: true });
     expect(clearedCookies).toHaveLength(1);
     expect(clearedCookies[0]?.name).toBe(COOKIE_NAME);
-    expect(clearedCookies[0]?.options).toMatchObject({ maxAge: -1, httpOnly: true, path: "/" });
+    expect(clearedCookies[0]?.options).toMatchObject({
+      maxAge: -1,
+      httpOnly: true,
+      path: "/",
+    });
   });
 });
 
@@ -140,7 +143,9 @@ describe("projects", () => {
   it("byId → throws NOT_FOUND for non-existent project", async () => {
     const ctx = createPublicContext();
     const caller = appRouter.createCaller(ctx);
-    await expect(caller.projects.byId({ id: 9999 })).rejects.toThrow("Projeto não encontrado");
+    await expect(caller.projects.byId({ id: 9999 })).rejects.toThrow(
+      "Projeto não encontrado"
+    );
   });
 
   it("create → throws FORBIDDEN for aluno role", async () => {
@@ -193,15 +198,16 @@ describe("skills", () => {
   it("create → throws FORBIDDEN for aluno", async () => {
     const { ctx } = createUserContext("aluno");
     const caller = appRouter.createCaller(ctx);
-    await expect(
-      caller.skills.create({ name: "Python" })
-    ).rejects.toThrow();
+    await expect(caller.skills.create({ name: "Python" })).rejects.toThrow();
   });
 
   it("create → succeeds for professor", async () => {
     const { ctx } = createUserContext("professor");
     const caller = appRouter.createCaller(ctx);
-    const result = await caller.skills.create({ name: "Python", category: "Programação" });
+    const result = await caller.skills.create({
+      name: "Python",
+      category: "Programação",
+    });
     expect(result.success).toBe(true);
   });
 });
@@ -253,8 +259,14 @@ describe("admin", () => {
   it("updateUserRole → succeeds for admin", async () => {
     const { ctx } = createUserContext("admin");
     const caller = appRouter.createCaller(ctx);
-    vi.mocked(dbModule.getUserById).mockResolvedValueOnce({ id: 2, role: "aluno" } as never);
-    const result = await caller.admin.updateUserRole({ userId: 2, role: "professor" });
+    vi.mocked(dbModule.getUserById).mockResolvedValueOnce({
+      id: 2,
+      role: "aluno",
+    } as never);
+    const result = await caller.admin.updateUserRole({
+      userId: 2,
+      role: "professor",
+    });
     expect(result.success).toBe(true);
   });
 });

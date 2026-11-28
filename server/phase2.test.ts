@@ -250,14 +250,12 @@ describe("Consultas · tarefas", () => {
     await db
       .insert(projectMembers)
       .values({ projectId: p.id, userId: member.id });
-    await db
-      .insert(projectTasks)
-      .values({
-        projectId: p.id,
-        title: "T",
-        createdBy: owner.id,
-        assignedTo: member.id,
-      });
+    await db.insert(projectTasks).values({
+      projectId: p.id,
+      title: "T",
+      createdBy: owner.id,
+      assignedTo: member.id,
+    });
     const [t] = await (
       await callerFor(owner)
     ).projectTasks.list({ projectId: p.id });
@@ -270,14 +268,12 @@ describe("Consultas · tarefas", () => {
 describe("Notificações", () => {
   async function seed(user: User, n: number) {
     for (let i = 0; i < n; i++) {
-      await db
-        .insert(notifications)
-        .values({
-          userId: user.id,
-          title: `N${i}`,
-          message: "m",
-          link: `/projetos/${i}`,
-        });
+      await db.insert(notifications).values({
+        userId: user.id,
+        title: `N${i}`,
+        message: "m",
+        link: `/projetos/${i}`,
+      });
     }
   }
 

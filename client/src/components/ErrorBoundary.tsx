@@ -26,26 +26,36 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    if (import.meta.env.DEV) console.error("[ErrorBoundary]", error, info.componentStack);
+    if (import.meta.env.DEV)
+      console.error("[ErrorBoundary]", error, info.componentStack);
   }
 
   render() {
     if (!this.state.hasError) return this.props.children;
 
     return (
-      <main role="alert" className="flex items-center justify-center min-h-screen p-8 bg-background">
+      <main
+        role="alert"
+        className="flex items-center justify-center min-h-screen p-8 bg-background"
+      >
         <div className="flex flex-col items-center text-center w-full max-w-2xl p-8">
-          <AlertTriangle size={48} className="text-destructive mb-6 flex-shrink-0" aria-hidden="true" />
+          <AlertTriangle
+            size={48}
+            className="text-destructive mb-6 flex-shrink-0"
+            aria-hidden="true"
+          />
 
           <h1 className="text-xl font-bold mb-2">Algo deu errado</h1>
           <p className="text-muted-foreground mb-6">
-            Ocorreu um erro inesperado ao exibir esta página. Tente novamente; se o problema continuar, volte à página
-            inicial.
+            Ocorreu um erro inesperado ao exibir esta página. Tente novamente;
+            se o problema continuar, volte à página inicial.
           </p>
 
           {import.meta.env.DEV && (
             <div className="p-4 w-full rounded bg-muted overflow-auto mb-6 text-left">
-              <pre className="text-sm text-muted-foreground whitespace-break-spaces">{this.state.error?.stack}</pre>
+              <pre className="text-sm text-muted-foreground whitespace-break-spaces">
+                {this.state.error?.stack}
+              </pre>
             </div>
           )}
 
@@ -60,7 +70,10 @@ class ErrorBoundary extends Component<Props, State> {
               <RotateCcw size={16} aria-hidden="true" />
               Tentar novamente
             </button>
-            <a href="/" className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border hover:bg-muted">
+            <a
+              href="/"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border hover:bg-muted"
+            >
               <Home size={16} aria-hidden="true" />
               Página inicial
             </a>

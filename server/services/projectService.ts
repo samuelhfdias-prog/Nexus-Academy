@@ -49,13 +49,11 @@ export async function assignAdvisor(projectId: number, advisor: User) {
       )
       .limit(1);
     if (!already) {
-      await tx
-        .insert(projectMembers)
-        .values({
-          projectId,
-          userId: previousOwnerId,
-          memberRole: "proponente",
-        });
+      await tx.insert(projectMembers).values({
+        projectId,
+        userId: previousOwnerId,
+        memberRole: "proponente",
+      });
     }
     await tx
       .update(projects)

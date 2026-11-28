@@ -6,11 +6,25 @@ import jsxA11y from "eslint-plugin-jsx-a11y";
 import globals from "globals";
 
 export default tseslint.config(
-  { ignores: ["dist/**", "node_modules/**", "drizzle/meta/**", "client/src/components/ui/**", "*.config.js"] },
+  {
+    ignores: [
+      "dist/**",
+      "node_modules/**",
+      "drizzle/meta/**",
+      "client/src/components/ui/**",
+      "*.config.js",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["server/**/*.ts", "shared/**/*.ts", "scripts/**/*.ts", "drizzle/**/*.ts", "*.config.ts"],
+    files: [
+      "server/**/*.ts",
+      "shared/**/*.ts",
+      "scripts/**/*.ts",
+      "drizzle/**/*.ts",
+      "*.config.ts",
+    ],
     languageOptions: { globals: globals.node },
   },
   {
@@ -25,7 +39,10 @@ export default tseslint.config(
   {
     rules: {
       // Variáveis prefixadas com _ são intencionalmente ignoradas.
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
       // `any` explícito: alerta (há usos legados a migrar), não bloqueia o CI.
       "@typescript-eslint/no-explicit-any": "warn",
     },

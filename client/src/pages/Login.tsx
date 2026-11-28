@@ -54,7 +54,7 @@ export default function Login() {
       await refresh();
       navigate("/dashboard");
     },
-    onError: (error) => {
+    onError: error => {
       // SEGURANÇA: Exibir mensagem genérica do servidor.
       // O servidor nunca revela se o email existe ou qual campo está errado.
       setServerError(error.message || "E-mail ou senha incorretos.");
@@ -65,7 +65,6 @@ export default function Login() {
     setServerError(null);
     loginMutation.mutate(data);
   };
-
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#F3F9F6] to-[#E8F5F0] flex items-center justify-center p-4">
@@ -89,16 +88,20 @@ export default function Login() {
         {/* Card de Login */}
         <div className="bg-white rounded-2xl shadow-xl border border-[#E5E7EB] p-8">
           <div className="mb-6">
-            <h1 className="text-2xl font-800 text-[#1F2937]">Entrar na conta</h1>
+            <h1 className="text-2xl font-800 text-[#1F2937]">
+              Entrar na conta
+            </h1>
             <p className="text-[#6B7280] text-sm mt-1">
               Acesse a plataforma com seu email institucional
             </p>
           </div>
 
-
           {/* Alerta de Erro Genérico */}
           {serverError && (
-            <div role="alert" className="mb-4 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3">
+            <div
+              role="alert"
+              className="mb-4 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3"
+            >
               <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
               <div>
                 <p className="text-sm text-red-700">{serverError}</p>
@@ -106,10 +109,17 @@ export default function Login() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="space-y-5"
+            noValidate
+          >
             {/* Campo Email */}
             <div>
-              <label htmlFor="email" className="block text-sm font-600 text-[#374151] mb-1.5">
+              <label
+                htmlFor="email"
+                className="block text-sm font-600 text-[#374151] mb-1.5"
+              >
                 Email
               </label>
               <div className="relative">
@@ -138,10 +148,16 @@ export default function Login() {
             {/* Campo Senha */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="password" className="block text-sm font-600 text-[#374151]">
+                <label
+                  htmlFor="password"
+                  className="block text-sm font-600 text-[#374151]"
+                >
                   Senha
                 </label>
-                <Link href="/esqueci-senha" className="text-xs font-semibold text-[#1E9A78] hover:underline">
+                <Link
+                  href="/esqueci-senha"
+                  className="text-xs font-semibold text-[#1E9A78] hover:underline"
+                >
                   Esqueci minha senha
                 </Link>
               </div>
@@ -165,7 +181,11 @@ export default function Login() {
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#6B7280] transition-colors"
                   aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
                 </button>
               </div>
               {errors.password && (
@@ -184,9 +204,24 @@ export default function Login() {
             >
               {loginMutation.isPending ? (
                 <span className="flex items-center justify-center gap-2">
-                  <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  <svg
+                    className="animate-spin w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                    />
                   </svg>
                   A verificar credenciais...
                 </span>
@@ -202,7 +237,9 @@ export default function Login() {
               <div className="w-full border-t border-[#E5E7EB]" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-3 text-[#9CA3AF]">Não tem uma conta?</span>
+              <span className="bg-white px-3 text-[#9CA3AF]">
+                Não tem uma conta?
+              </span>
             </div>
           </div>
 

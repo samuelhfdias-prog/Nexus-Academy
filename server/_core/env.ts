@@ -4,7 +4,9 @@ import { z } from "zod";
 const DEV_ONLY_SECRET = "dev-only-secret-not-for-production-use-0000";
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  NODE_ENV: z
+    .enum(["development", "production", "test"])
+    .default("development"),
   JWT_SECRET: z.string().optional(),
   VITE_APP_ID: z.string().default("nexus_academic"),
   DATABASE_URL: z.string().default("file:./sqlite.db"),
@@ -15,7 +17,9 @@ const envSchema = z.object({
   /** Ex.: smtps://usuario:senha@smtp.exemplo.com:465 — sem ele, e-mails não são enviados. */
   SMTP_URL: z.string().default(""),
   MAIL_FROM: z.string().default("Nexus Academic <nao-responda@localhost>"),
-  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
+  LOG_LEVEL: z
+    .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+    .optional(),
 });
 
 export type AppEnv = ReturnType<typeof loadEnv>;
@@ -25,7 +29,9 @@ export type AppEnv = ReturnType<typeof loadEnv>;
  * segredo de sessão estiver ausente ou fraco — antes, um fallback fixo
  * permitia forjar sessões de qualquer usuário.
  */
-export function loadEnv(source: Record<string, string | undefined> = process.env) {
+export function loadEnv(
+  source: Record<string, string | undefined> = process.env
+) {
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
     throw new Error(`[Env] Configuração inválida: ${parsed.error.message}`);
@@ -41,13 +47,16 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
       );
     }
     if (e.JWT_SECRET === DEV_ONLY_SECRET) {
-      throw new Error("[Env] JWT_SECRET não pode ser o segredo de desenvolvimento.");
+      throw new Error(
+        "[Env] JWT_SECRET não pode ser o segredo de desenvolvimento."
+      );
     }
   }
 
   return {
     appId: e.VITE_APP_ID,
-    cookieSecret: e.JWT_SECRET && e.JWT_SECRET.length > 0 ? e.JWT_SECRET : DEV_ONLY_SECRET,
+    cookieSecret:
+      e.JWT_SECRET && e.JWT_SECRET.length > 0 ? e.JWT_SECRET : DEV_ONLY_SECRET,
     databaseUrl: e.DATABASE_URL,
     isProduction,
     isTest: e.NODE_ENV === "test",
@@ -55,7 +64,9 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
     appUrl: e.APP_URL.replace(/\/+$/, ""),
     smtpUrl: e.SMTP_URL,
     mailFrom: e.MAIL_FROM,
-    logLevel: e.LOG_LEVEL ?? (e.NODE_ENV === "test" ? "silent" : isProduction ? "info" : "debug"),
+    logLevel:
+      e.LOG_LEVEL ??
+      (e.NODE_ENV === "test" ? "silent" : isProduction ? "info" : "debug"),
   };
 }
 

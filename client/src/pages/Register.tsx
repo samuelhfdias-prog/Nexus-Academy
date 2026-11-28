@@ -1,4 +1,4 @@
-import { Logo } from "@/components/Logo";/**
+import { Logo } from "@/components/Logo"; /**
  * ─── Página de Registro ───────────────────────────────────────────────────────
  *
  * Implementa o fluxo de criação de conta com:
@@ -9,7 +9,12 @@ import { Logo } from "@/components/Logo";/**
  * - Feedback de erros genérico (não revela se email já existe)
  */
 
-import { useState } from "react";import { Link, useLocation } from "wouter";import { useForm } from "react-hook-form";import { zodResolver } from "@hookform/resolvers/zod";import { z } from "zod";import {
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import {
   Eye,
   EyeOff,
   Lock,
@@ -18,7 +23,11 @@ import { useState } from "react";import { Link, useLocation } from "wouter";impo
   AlertCircle,
   ShieldCheck,
   CalendarDays,
-} from "lucide-react";import { trpc } from "@/lib/trpc";import { checkPasswordPolicy, PASSWORD_MAX_LENGTH } from "@shared/password";import { PasswordStrengthMeter } from "@/components/auth/PasswordStrengthMeter";import { useAuth } from "@/_core/hooks/useAuth";
+} from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { checkPasswordPolicy, PASSWORD_MAX_LENGTH } from "@shared/password";
+import { PasswordStrengthMeter } from "@/components/auth/PasswordStrengthMeter";
+import { useAuth } from "@/_core/hooks/useAuth";
 // ─── Schema de Validação Client-Side ─────────────────────────────────────────
 // Espelha as regras do servidor para feedback imediato sem round-trip.
 const registerSchema = z
@@ -38,14 +47,25 @@ const registerSchema = z
       .optional()
       .or(z.literal("")),
     // Política NIST (shared/password.ts): comprimento, sem regras de composição.
-    password: z.string().min(1, "Senha é obrigatória").max(PASSWORD_MAX_LENGTH, "Senha muito longa"),
+    password: z
+      .string()
+      .min(1, "Senha é obrigatória")
+      .max(PASSWORD_MAX_LENGTH, "Senha muito longa"),
     confirmPassword: z.string().min(1, "Confirmação de senha é obrigatória"),
   })
   .superRefine((data, ctx) => {
-    const check = checkPasswordPolicy(data.password, { email: data.email, name: data.name });
-    if (!check.ok) ctx.addIssue({ code: "custom", path: ["password"], message: check.errors[0] });
+    const check = checkPasswordPolicy(data.password, {
+      email: data.email,
+      name: data.name,
+    });
+    if (!check.ok)
+      ctx.addIssue({
+        code: "custom",
+        path: ["password"],
+        message: check.errors[0],
+      });
   })
-  .refine((data) => data.password === data.confirmPassword, {
+  .refine(data => data.password === data.confirmPassword, {
     message: "As senhas não coincidem",
     path: ["confirmPassword"],
   });
@@ -79,10 +99,11 @@ export default function Register() {
       await refresh();
       navigate("/dashboard");
     },
-    onError: (error) => {
+    onError: error => {
       // SEGURANÇA: Mensagem genérica — não revela se o email já existe.
       setServerError(
-        error.message || "Não foi possível criar a conta. Verifique os dados e tente novamente."
+        error.message ||
+          "Não foi possível criar a conta. Verifique os dados e tente novamente."
       );
     },
   });
@@ -119,7 +140,9 @@ export default function Register() {
         {/* Card de Registro */}
         <div className="bg-white rounded-2xl shadow-xl border border-[#E5E7EB] p-8">
           <div className="mb-6">
-            <h1 className="text-2xl font-800 text-[#1F2937]">Criar nova conta</h1>
+            <h1 className="text-2xl font-800 text-[#1F2937]">
+              Criar nova conta
+            </h1>
             <p className="text-[#6B7280] text-sm mt-1">
               Junte-se à comunidade acadêmica do Nexus
             </p>
@@ -133,10 +156,17 @@ export default function Register() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="space-y-5"
+            noValidate
+          >
             {/* Campo Nome */}
             <div>
-              <label htmlFor="name" className="block text-sm font-600 text-[#374151] mb-1.5">
+              <label
+                htmlFor="name"
+                className="block text-sm font-600 text-[#374151] mb-1.5"
+              >
                 Nome completo
               </label>
               <div className="relative">
@@ -164,7 +194,10 @@ export default function Register() {
 
             {/* Campo Email */}
             <div>
-              <label htmlFor="email" className="block text-sm font-600 text-[#374151] mb-1.5">
+              <label
+                htmlFor="email"
+                className="block text-sm font-600 text-[#374151] mb-1.5"
+              >
                 Email
               </label>
               <div className="relative">
@@ -192,8 +225,12 @@ export default function Register() {
 
             {/* Campo Data de Nascimento */}
             <div>
-              <label htmlFor="birthDate" className="block text-sm font-600 text-[#374151] mb-1.5">
-                Data de nascimento <span className="text-[#9CA3AF] font-400">(opcional)</span>
+              <label
+                htmlFor="birthDate"
+                className="block text-sm font-600 text-[#374151] mb-1.5"
+              >
+                Data de nascimento{" "}
+                <span className="text-[#9CA3AF] font-400">(opcional)</span>
               </label>
               <div className="relative">
                 <CalendarDays className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF] pointer-events-none" />
@@ -216,13 +253,17 @@ export default function Register() {
 
             {/* Papel: todo cadastro público é de aluno. Professores são promovidos por um administrador. */}
             <p className="text-xs text-[#6B7280] bg-[#F3F9F6] border border-[#24B68E]/20 rounded-xl px-3 py-2.5">
-              Sua conta será criada como <strong>aluno</strong>. Professores: após o cadastro, peça a um
-              administrador da plataforma a liberação do perfil de professor.
+              Sua conta será criada como <strong>aluno</strong>. Professores:
+              após o cadastro, peça a um administrador da plataforma a liberação
+              do perfil de professor.
             </p>
 
             {/* Campo Senha com Indicador de Força */}
             <div>
-              <label htmlFor="password" className="block text-sm font-600 text-[#374151] mb-1.5">
+              <label
+                htmlFor="password"
+                className="block text-sm font-600 text-[#374151] mb-1.5"
+              >
                 Senha
               </label>
               <div className="relative">
@@ -247,7 +288,11 @@ export default function Register() {
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#6B7280] transition-colors"
                   aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
                 </button>
               </div>
 
@@ -270,7 +315,9 @@ export default function Register() {
               {/* Requisitos de senha */}
               {!passwordValue && (
                 <div className="mt-2 p-3 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB]">
-                  <p className="text-xs font-600 text-[#6B7280] mb-1.5">Requisitos de segurança:</p>
+                  <p className="text-xs font-600 text-[#6B7280] mb-1.5">
+                    Requisitos de segurança:
+                  </p>
                   <ul className="space-y-1 text-xs text-[#9CA3AF]">
                     {[
                       "Mínimo 8 caracteres",
@@ -278,7 +325,7 @@ export default function Register() {
                       "Pelo menos 1 letra minúscula (a-z)",
                       "Pelo menos 1 número (0-9)",
                       "Pelo menos 1 caractere especial (!@#$...)",
-                    ].map((req) => (
+                    ].map(req => (
                       <li key={req} className="flex items-center gap-1.5">
                         <div className="w-1.5 h-1.5 rounded-full bg-[#D1D5DB]" />
                         {req}
@@ -291,7 +338,10 @@ export default function Register() {
 
             {/* Campo Confirmar Senha */}
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-600 text-[#374151] mb-1.5">
+              <label
+                htmlFor="confirmPassword"
+                className="block text-sm font-600 text-[#374151] mb-1.5"
+              >
                 Confirmar senha
               </label>
               <div className="relative">
@@ -314,7 +364,11 @@ export default function Register() {
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#6B7280] transition-colors"
                   aria-label={showConfirm ? "Ocultar senha" : "Mostrar senha"}
                 >
-                  {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showConfirm ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
                 </button>
               </div>
               {errors.confirmPassword && (
@@ -333,9 +387,24 @@ export default function Register() {
             >
               {registerMutation.isPending ? (
                 <span className="flex items-center justify-center gap-2">
-                  <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  <svg
+                    className="animate-spin w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                    />
                   </svg>
                   A criar conta...
                 </span>
@@ -351,7 +420,9 @@ export default function Register() {
               <div className="w-full border-t border-[#E5E7EB]" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-3 text-[#9CA3AF]">Já tem uma conta?</span>
+              <span className="bg-white px-3 text-[#9CA3AF]">
+                Já tem uma conta?
+              </span>
             </div>
           </div>
 

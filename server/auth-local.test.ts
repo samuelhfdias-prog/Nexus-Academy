@@ -41,23 +41,31 @@ describe("validatePasswordStrength (NIST SP 800-63B)", () => {
     });
 
     it("aceita frase longa SEM maiúscula, número ou símbolo", () => {
-      const result = validatePasswordStrength("cafe com pao de queijo na varanda");
+      const result = validatePasswordStrength(
+        "cafe com pao de queijo na varanda"
+      );
       expect(result.isValid).toBe(true);
       expect(result.errors).toEqual([]);
     });
 
     it("não exige composição: só minúsculas e longa é válida", () => {
-      expect(validatePasswordStrength("girassolamarelodojardim").isValid).toBe(true);
+      expect(validatePasswordStrength("girassolamarelodojardim").isValid).toBe(
+        true
+      );
     });
   });
 
   describe("Senhas comuns e previsíveis", () => {
-    it.each(["passwordpassword", "Password12345678", "123456789012", "qwertyqwertyqwerty", "senha12345678", "fatecpompeia2026"])(
-      "rejeita %s",
-      (pw) => {
-        expect(validatePasswordStrength(pw).isValid).toBe(false);
-      }
-    );
+    it.each([
+      "passwordpassword",
+      "Password12345678",
+      "123456789012",
+      "qwertyqwertyqwerty",
+      "senha12345678",
+      "fatecpompeia2026",
+    ])("rejeita %s", pw => {
+      expect(validatePasswordStrength(pw).isValid).toBe(false);
+    });
 
     it("é case-insensitive", () => {
       expect(validatePasswordStrength("PASSWORDPASSWORD").isValid).toBe(false);
@@ -68,14 +76,27 @@ describe("validatePasswordStrength (NIST SP 800-63B)", () => {
     });
 
     it("rejeita senha igual ao e-mail ou contendo a parte local dele", () => {
-      expect(validatePasswordStrength("joao.pereira@fatec.sp.gov.br", { email: "joao.pereira@fatec.sp.gov.br" }).isValid).toBe(false);
-      expect(validatePasswordStrength("joao.pereira-minha-senha", { email: "joao.pereira@fatec.sp.gov.br" }).isValid).toBe(false);
+      expect(
+        validatePasswordStrength("joao.pereira@fatec.sp.gov.br", {
+          email: "joao.pereira@fatec.sp.gov.br",
+        }).isValid
+      ).toBe(false);
+      expect(
+        validatePasswordStrength("joao.pereira-minha-senha", {
+          email: "joao.pereira@fatec.sp.gov.br",
+        }).isValid
+      ).toBe(false);
     });
   });
 
   describe("Score (0-4) para o medidor", () => {
     it("fica no intervalo [0, 4] e tem rótulo", () => {
-      for (const pw of ["", "abc", "cafe com pao de queijo", "Frase-Longa com 3 tipos 2026!"]) {
+      for (const pw of [
+        "",
+        "abc",
+        "cafe com pao de queijo",
+        "Frase-Longa com 3 tipos 2026!",
+      ]) {
         const r = validatePasswordStrength(pw);
         expect(r.score).toBeGreaterThanOrEqual(0);
         expect(r.score).toBeLessThanOrEqual(4);
@@ -84,11 +105,15 @@ describe("validatePasswordStrength (NIST SP 800-63B)", () => {
     });
 
     it("senha inválida nunca passa de 1", () => {
-      expect(validatePasswordStrength("passwordpassword").score).toBeLessThanOrEqual(1);
+      expect(
+        validatePasswordStrength("passwordpassword").score
+      ).toBeLessThanOrEqual(1);
     });
 
     it("frase longa recebe score alto", () => {
-      expect(validatePasswordStrength("cafe com pao de queijo na varanda").score).toBeGreaterThanOrEqual(3);
+      expect(
+        validatePasswordStrength("cafe com pao de queijo na varanda").score
+      ).toBeGreaterThanOrEqual(3);
     });
   });
 });
@@ -159,7 +184,11 @@ describe("registerUser", () => {
 
   it("retorna erro quando DB não está disponível", async () => {
     vi.mocked(getDb).mockResolvedValue(null);
-    const result = await registerUser("test@fatec.sp.gov.br", "Nexus@2026!", "Test User");
+    const result = await registerUser(
+      "test@fatec.sp.gov.br",
+      "Nexus@2026!",
+      "Test User"
+    );
     expect(result.success).toBe(false);
     expect(result.error).toContain("indisponível");
   });
@@ -169,7 +198,11 @@ describe("registerUser", () => {
     const mockDb = { select: vi.fn() };
     vi.mocked(getDb).mockResolvedValue(mockDb as any);
 
-    const result = await registerUser("test@fatec.sp.gov.br", "fraca", "Test User");
+    const result = await registerUser(
+      "test@fatec.sp.gov.br",
+      "fraca",
+      "Test User"
+    );
     expect(result.success).toBe(false);
     expect(result.error).toBeDefined();
     // DB não deve ter sido consultado
@@ -188,7 +221,11 @@ describe("registerUser", () => {
     };
     vi.mocked(getDb).mockResolvedValue(mockDb as any);
 
-    const result = await registerUser("existente@fatec.sp.gov.br", "cafe com pao de queijo na varanda", "Test User");
+    const result = await registerUser(
+      "existente@fatec.sp.gov.br",
+      "cafe com pao de queijo na varanda",
+      "Test User"
+    );
     expect(result.success).toBe(false);
     // SEGURANÇA: Mensagem genérica — não revela que o email existe
     expect(result.error).not.toContain("email já cadastrado");
@@ -234,16 +271,18 @@ describe("loginUser", () => {
       select: vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([{
-              id: 1,
-              openId: "local_test",
-              email: "test@fatec.sp.gov.br",
-              name: "Test User",
-              role: "aluno",
-              passwordHash: realHash,
-              failedLoginAttempts: 0,
-              lockedUntil: null,
-            }]),
+            limit: vi.fn().mockResolvedValue([
+              {
+                id: 1,
+                openId: "local_test",
+                email: "test@fatec.sp.gov.br",
+                name: "Test User",
+                role: "aluno",
+                passwordHash: realHash,
+                failedLoginAttempts: 0,
+                lockedUntil: null,
+              },
+            ]),
           }),
         }),
       }),
@@ -267,16 +306,18 @@ describe("loginUser", () => {
       select: vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([{
-              id: 1,
-              openId: "local_test",
-              email: "test@fatec.sp.gov.br",
-              name: "Test User",
-              role: "aluno",
-              passwordHash: realHash,
-              failedLoginAttempts: 2,
-              lockedUntil: null,
-            }]),
+            limit: vi.fn().mockResolvedValue([
+              {
+                id: 1,
+                openId: "local_test",
+                email: "test@fatec.sp.gov.br",
+                name: "Test User",
+                role: "aluno",
+                passwordHash: realHash,
+                failedLoginAttempts: 2,
+                lockedUntil: null,
+              },
+            ]),
           }),
         }),
       }),
@@ -302,21 +343,23 @@ describe("loginUser", () => {
       select: vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([{
-              id: 1,
-              openId: "local_test",
-              email: "test@fatec.sp.gov.br",
-              name: "Test User",
-              role: "aluno",
-              passwordHash: realHash,
-              failedLoginAttempts: 4, // 4 tentativas anteriores
-              lockedUntil: null,
-            }]),
+            limit: vi.fn().mockResolvedValue([
+              {
+                id: 1,
+                openId: "local_test",
+                email: "test@fatec.sp.gov.br",
+                name: "Test User",
+                role: "aluno",
+                passwordHash: realHash,
+                failedLoginAttempts: 4, // 4 tentativas anteriores
+                lockedUntil: null,
+              },
+            ]),
           }),
         }),
       }),
       update: vi.fn().mockReturnValue({
-        set: vi.fn((data) => {
+        set: vi.fn(data => {
           updatedData = data;
           return { where: vi.fn().mockResolvedValue(undefined) };
         }),
@@ -336,16 +379,18 @@ describe("loginUser", () => {
       select: vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([{
-              id: 1,
-              openId: "local_test",
-              email: "test@fatec.sp.gov.br",
-              name: "Test User",
-              role: "aluno",
-              passwordHash: "hash",
-              failedLoginAttempts: 5,
-              lockedUntil,
-            }]),
+            limit: vi.fn().mockResolvedValue([
+              {
+                id: 1,
+                openId: "local_test",
+                email: "test@fatec.sp.gov.br",
+                name: "Test User",
+                role: "aluno",
+                passwordHash: "hash",
+                failedLoginAttempts: 5,
+                lockedUntil,
+              },
+            ]),
           }),
         }),
       }),
@@ -365,16 +410,18 @@ describe("loginUser", () => {
       select: vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([{
-              id: 42,
-              openId: "local_abc123",
-              email: "aluno@fatec.sp.gov.br",
-              name: "Aluno Teste",
-              role: "aluno",
-              passwordHash: realHash,
-              failedLoginAttempts: 0,
-              lockedUntil: null,
-            }]),
+            limit: vi.fn().mockResolvedValue([
+              {
+                id: 42,
+                openId: "local_abc123",
+                email: "aluno@fatec.sp.gov.br",
+                name: "Aluno Teste",
+                role: "aluno",
+                passwordHash: realHash,
+                failedLoginAttempts: 0,
+                lockedUntil: null,
+              },
+            ]),
           }),
         }),
       }),
@@ -402,21 +449,23 @@ describe("loginUser", () => {
       select: vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([{
-              id: 1,
-              openId: "local_test",
-              email: "test@fatec.sp.gov.br",
-              name: "Test User",
-              role: "aluno",
-              passwordHash: realHash,
-              failedLoginAttempts: 3,
-              lockedUntil: null,
-            }]),
+            limit: vi.fn().mockResolvedValue([
+              {
+                id: 1,
+                openId: "local_test",
+                email: "test@fatec.sp.gov.br",
+                name: "Test User",
+                role: "aluno",
+                passwordHash: realHash,
+                failedLoginAttempts: 3,
+                lockedUntil: null,
+              },
+            ]),
           }),
         }),
       }),
       update: vi.fn().mockReturnValue({
-        set: vi.fn((data) => {
+        set: vi.fn(data => {
           resetData = data;
           return { where: vi.fn().mockResolvedValue(undefined) };
         }),

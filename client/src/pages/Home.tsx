@@ -1,4 +1,6 @@
-import { Logo } from "@/components/Logo";import { Link } from "wouter";import {
+import { Logo } from "@/components/Logo";
+import { Link } from "wouter";
+import {
   ArrowRight,
   Users,
   BarChart3,
@@ -10,7 +12,9 @@ import { Logo } from "@/components/Logo";import { Link } from "wouter";import {
   Globe,
   ChevronRight,
   Star,
-} from "lucide-react";import { AppLayout } from "@/components/layout/AppLayout";import { useAuth } from "@/_core/hooks/useAuth";
+} from "lucide-react";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { useAuth } from "@/_core/hooks/useAuth";
 // ─── Hero Section ─────────────────────────────────────────────────────────────
 function HeroSection() {
   const { isAuthenticated } = useAuth();
@@ -18,7 +22,11 @@ function HeroSection() {
   return (
     <section
       className="relative overflow-hidden"
-      style={{ backgroundColor: "#24B68E", paddingTop: "1.5rem", paddingBottom: "10rem" }}
+      style={{
+        backgroundColor: "#24B68E",
+        paddingTop: "1.5rem",
+        paddingBottom: "10rem",
+      }}
     >
       {/* Background pattern */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -54,7 +62,9 @@ function HeroSection() {
               <span className="text-white/80">à</span> inovação
             </h1>
             <p className="text-white/80 text-lg leading-relaxed mb-8 max-w-lg">
-              Plataforma integrada para gestão e visibilidade de projetos de PD&I. Encontre projetos, registre competências e colabore com a comunidade acadêmica.
+              Plataforma integrada para gestão e visibilidade de projetos de
+              PD&I. Encontre projetos, registre competências e colabore com a
+              comunidade acadêmica.
             </p>
 
             <div className="flex flex-wrap gap-3 mb-10">
@@ -79,13 +89,15 @@ function HeroSection() {
                 { icon: Logo, value: "PD&I", label: "Projetos Ativos" },
                 { icon: Users, value: "Alunos", label: "Conectados" },
                 { icon: Lightbulb, value: "Inovação", label: "Aberta" },
-              ].map((stat) => (
+              ].map(stat => (
                 <div key={stat.label} className="flex items-center gap-2.5">
                   <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
                     <stat.icon className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <p className="text-white font-700 text-sm leading-tight">{stat.value}</p>
+                    <p className="text-white font-700 text-sm leading-tight">
+                      {stat.value}
+                    </p>
                     <p className="text-white/70 text-xs">{stat.label}</p>
                   </div>
                 </div>
@@ -112,16 +124,22 @@ function HeroSection() {
                   <div className="w-6 h-6 rounded-lg bg-[#F3F9F6] flex items-center justify-center">
                     <BarChart3 className="w-3.5 h-3.5 text-[#24B68E]" />
                   </div>
-                  <span className="text-xs font-700 text-[#1F2937]">Dashboard</span>
+                  <span className="text-xs font-700 text-[#1F2937]">
+                    Dashboard
+                  </span>
                 </div>
-                <p className="text-xs text-[#6B7280]">Indicadores em tempo real</p>
+                <p className="text-xs text-[#6B7280]">
+                  Indicadores em tempo real
+                </p>
               </div>
               <div className="absolute bottom-8 left-0 bg-white rounded-2xl p-3 shadow-xl w-40 fade-up stagger-4">
                 <div className="flex items-center gap-2 mb-1">
                   <div className="w-6 h-6 rounded-lg bg-[#F3F9F6] flex items-center justify-center">
                     <Users className="w-3.5 h-3.5 text-[#24B68E]" />
                   </div>
-                  <span className="text-xs font-700 text-[#1F2937]">Colaboração</span>
+                  <span className="text-xs font-700 text-[#1F2937]">
+                    Colaboração
+                  </span>
                 </div>
                 <p className="text-xs text-[#6B7280]">Conecte-se a projetos</p>
               </div>
@@ -132,7 +150,11 @@ function HeroSection() {
 
       {/* Curved bottom */}
       <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none">
-        <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="w-full h-24 lg:h-32">
+        <svg
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+          className="w-full h-24 lg:h-32"
+        >
           <path
             d="M0,60 C360,120 1080,0 1440,60 L1440,120 L0,120 Z"
             fill="#F9FAFB"
@@ -149,7 +171,8 @@ function FeatureCards() {
     {
       icon: Search,
       title: "Descubra Projetos",
-      description: "Explore projetos de PD&I ativos, filtre por área temática e encontre oportunidades alinhadas ao seu perfil.",
+      description:
+        "Explore projetos de PD&I ativos, filtre por área temática e encontre oportunidades alinhadas ao seu perfil.",
       color: "bg-[#F3F9F6]",
       iconBg: "bg-[#24B68E]",
       href: "/projetos",
@@ -157,7 +180,8 @@ function FeatureCards() {
     {
       icon: Award,
       title: "Registre Competências",
-      description: "Cadastre suas habilidades técnicas e acadêmicas para ser encontrado por projetos que precisam do seu perfil.",
+      description:
+        "Cadastre suas habilidades técnicas e acadêmicas para ser encontrado por projetos que precisam do seu perfil.",
       color: "bg-purple-50",
       iconBg: "bg-purple-500",
       href: "/competencias",
@@ -165,7 +189,8 @@ function FeatureCards() {
     {
       icon: BarChart3,
       title: "Acompanhe Indicadores",
-      description: "Visualize métricas de engajamento, distribuição por área e evolução dos projetos em tempo real.",
+      description:
+        "Visualize métricas de engajamento, distribuição por área e evolução dos projetos em tempo real.",
       color: "bg-blue-50",
       iconBg: "bg-blue-500",
       href: "/dashboard",
@@ -182,11 +207,17 @@ function FeatureCards() {
               href={card.href}
               className={`group block rounded-2xl p-6 ${card.color} border border-transparent hover:border-[#24B68E]/20 transition-all duration-200 card-hover fade-up stagger-${i + 1}`}
             >
-              <div className={`w-12 h-12 rounded-xl ${card.iconBg} flex items-center justify-center mb-4 transition-transform duration-200 group-hover:scale-110`}>
+              <div
+                className={`w-12 h-12 rounded-xl ${card.iconBg} flex items-center justify-center mb-4 transition-transform duration-200 group-hover:scale-110`}
+              >
                 <card.icon className="w-6 h-6 text-white" />
               </div>
-              <h3 className="font-700 text-[#1F2937] text-base mb-2">{card.title}</h3>
-              <p className="text-sm text-[#6B7280] leading-relaxed mb-4">{card.description}</p>
+              <h3 className="font-700 text-[#1F2937] text-base mb-2">
+                {card.title}
+              </h3>
+              <p className="text-sm text-[#6B7280] leading-relaxed mb-4">
+                {card.description}
+              </p>
               <span className="inline-flex items-center gap-1 text-sm font-700 text-[#24B68E] group-hover:gap-2 transition-all duration-200">
                 Explorar <ChevronRight className="w-4 h-4" />
               </span>
@@ -204,32 +235,38 @@ function FeaturesSection() {
     {
       icon: Logo,
       title: "Gestão de Projetos PD&I",
-      description: "Crie, gerencie e acompanhe projetos de pesquisa com campos estruturados: área temática, status, responsável e linha do tempo.",
+      description:
+        "Crie, gerencie e acompanhe projetos de pesquisa com campos estruturados: área temática, status, responsável e linha do tempo.",
     },
     {
       icon: Users,
       title: "Colaboração em Equipe",
-      description: "Solicite participação em projetos, gerencie membros e construa equipes multidisciplinares de forma organizada.",
+      description:
+        "Solicite participação em projetos, gerencie membros e construa equipes multidisciplinares de forma organizada.",
     },
     {
       icon: Zap,
       title: "Sistema de Competências",
-      description: "Alunos registram habilidades; projetos publicam demandas. A plataforma conecta perfis às oportunidades certas.",
+      description:
+        "Alunos registram habilidades; projetos publicam demandas. A plataforma conecta perfis às oportunidades certas.",
     },
     {
       icon: BarChart3,
       title: "Dashboard Analítico",
-      description: "Indicadores institucionais em tempo real: projetos ativos, membros engajados e distribuição por área temática.",
+      description:
+        "Indicadores institucionais em tempo real: projetos ativos, membros engajados e distribuição por área temática.",
     },
     {
       icon: Globe,
       title: "Visibilidade Institucional",
-      description: "Toda a produção científica do campus centralizada e visível, promovendo transparência e ciência aberta.",
+      description:
+        "Toda a produção científica do campus centralizada e visível, promovendo transparência e ciência aberta.",
     },
     {
       icon: Award,
       title: "Perfil Acadêmico",
-      description: "Histórico completo de participações, competências e conquistas acadêmicas num perfil profissional único.",
+      description:
+        "Histórico completo de participações, competências e conquistas acadêmicas num perfil profissional único.",
     },
   ];
 
@@ -247,7 +284,8 @@ function FeaturesSection() {
             <span className="gradient-text">gerir projetos acadêmicos</span>
           </h2>
           <p className="text-[#6B7280] text-lg max-w-2xl mx-auto leading-relaxed">
-            Uma plataforma completa que conecta alunos, professores e administradores num ecossistema de inovação organizado.
+            Uma plataforma completa que conecta alunos, professores e
+            administradores num ecossistema de inovação organizado.
           </p>
         </div>
 
@@ -260,8 +298,12 @@ function FeaturesSection() {
               <div className="w-11 h-11 rounded-xl bg-[#F3F9F6] flex items-center justify-center mb-4">
                 <feature.icon className="w-5.5 h-5.5 text-[#24B68E]" />
               </div>
-              <h3 className="font-700 text-[#1F2937] text-base mb-2">{feature.title}</h3>
-              <p className="text-sm text-[#6B7280] leading-relaxed">{feature.description}</p>
+              <h3 className="font-700 text-[#1F2937] text-base mb-2">
+                {feature.title}
+              </h3>
+              <p className="text-sm text-[#6B7280] leading-relaxed">
+                {feature.description}
+              </p>
             </div>
           ))}
         </div>
@@ -273,10 +315,30 @@ function FeaturesSection() {
 // ─── How It Works ─────────────────────────────────────────────────────────────
 function HowItWorksSection() {
   const steps = [
-    { number: "01", title: "Crie sua conta", description: "Autentique-se via Manus OAuth e configure seu perfil acadêmico com curso, semestre e bio." },
-    { number: "02", title: "Registre competências", description: "Adicione suas habilidades técnicas e acadêmicas ao seu perfil para ser encontrado por projetos." },
-    { number: "03", title: "Explore projetos", description: "Navegue pelos projetos de PD&I ativos, filtre por área temática e encontre oportunidades." },
-    { number: "04", title: "Colabore e cresça", description: "Solicite participação, contribua com projetos e construa seu histórico acadêmico." },
+    {
+      number: "01",
+      title: "Crie sua conta",
+      description:
+        "Autentique-se via Manus OAuth e configure seu perfil acadêmico com curso, semestre e bio.",
+    },
+    {
+      number: "02",
+      title: "Registre competências",
+      description:
+        "Adicione suas habilidades técnicas e acadêmicas ao seu perfil para ser encontrado por projetos.",
+    },
+    {
+      number: "03",
+      title: "Explore projetos",
+      description:
+        "Navegue pelos projetos de PD&I ativos, filtre por área temática e encontre oportunidades.",
+    },
+    {
+      number: "04",
+      title: "Colabore e cresça",
+      description:
+        "Solicite participação, contribua com projetos e construa seu histórico acadêmico.",
+    },
   ];
 
   return (
@@ -291,22 +353,33 @@ function HowItWorksSection() {
             Simples, rápido e eficiente
           </h2>
           <p className="text-[#6B7280] text-lg max-w-xl mx-auto">
-            Em poucos passos, você está conectado ao ecossistema de inovação da FATEC Pompéia.
+            Em poucos passos, você está conectado ao ecossistema de inovação da
+            FATEC Pompéia.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {steps.map((step, i) => (
-            <div key={step.number} className={`relative fade-up stagger-${i + 1}`}>
+            <div
+              key={step.number}
+              className={`relative fade-up stagger-${i + 1}`}
+            >
               {i < steps.length - 1 && (
-                <div className="hidden lg:block absolute top-8 left-full w-full h-px bg-[#E5E7EB] z-0" style={{ width: "calc(100% - 2rem)" }} />
+                <div
+                  className="hidden lg:block absolute top-8 left-full w-full h-px bg-[#E5E7EB] z-0"
+                  style={{ width: "calc(100% - 2rem)" }}
+                />
               )}
               <div className="relative z-10 text-center">
                 <div className="w-16 h-16 rounded-2xl bg-[#24B68E] text-white font-900 text-xl flex items-center justify-center mx-auto mb-4 shadow-lg">
                   {step.number}
                 </div>
-                <h3 className="font-700 text-[#1F2937] text-base mb-2">{step.title}</h3>
-                <p className="text-sm text-[#6B7280] leading-relaxed">{step.description}</p>
+                <h3 className="font-700 text-[#1F2937] text-base mb-2">
+                  {step.title}
+                </h3>
+                <p className="text-sm text-[#6B7280] leading-relaxed">
+                  {step.description}
+                </p>
               </div>
             </div>
           ))}
@@ -328,7 +401,8 @@ function CTASection() {
             Pronto para fazer parte da inovação?
           </h2>
           <p className="text-white/80 text-lg mb-8 leading-relaxed">
-            Junte-se à comunidade Nexus Academic e conecte-se a projetos de PD&I que transformam o campus da FATEC Pompéia.
+            Junte-se à comunidade Nexus Academic e conecte-se a projetos de PD&I
+            que transformam o campus da FATEC Pompéia.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <a

@@ -6,7 +6,15 @@
 
 import { useState } from "react";
 import { Link } from "wouter";
-import { CheckCircle2, Clock, ArrowLeft, Eye, GraduationCap, Layers, Calendar } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  ArrowLeft,
+  Eye,
+  GraduationCap,
+  Layers,
+  Calendar,
+} from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -58,7 +66,10 @@ function ProposalCard({ proposal, onReviewComplete }: ProposalCardProps) {
                 {proposal.project.title}
               </h3>
               <div className="flex items-center gap-2 flex-wrap">
-                <Badge variant="secondary" className="bg-amber-100 text-amber-700 font-600 text-xs">
+                <Badge
+                  variant="secondary"
+                  className="bg-amber-100 text-amber-700 font-600 text-xs"
+                >
                   <Clock className="w-3 h-3 mr-1" />
                   Aguardando Revisão
                 </Badge>
@@ -74,7 +85,9 @@ function ProposalCard({ proposal, onReviewComplete }: ProposalCardProps) {
 
         {/* Content */}
         <div className="px-6 py-4 space-y-3">
-          <p className="text-sm text-gray-600 line-clamp-2">{proposal.project.description}</p>
+          <p className="text-sm text-gray-600 line-clamp-2">
+            {proposal.project.description}
+          </p>
 
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="flex items-center gap-2 text-gray-600">
@@ -95,7 +108,9 @@ function ProposalCard({ proposal, onReviewComplete }: ProposalCardProps) {
             )}
             {proposal.project.suggestedMaxMembers && (
               <div className="flex items-center gap-2 text-gray-600 text-xs">
-                <span>Sugestão: {proposal.project.suggestedMaxMembers} membros</span>
+                <span>
+                  Sugestão: {proposal.project.suggestedMaxMembers} membros
+                </span>
               </div>
             )}
           </div>
@@ -140,17 +155,24 @@ export default function ProjectApprovalsPage() {
   const { user, isAuthenticated } = useAuth();
 
   // Access guard – professor and admin only
-  if (!isAuthenticated || (user?.role !== "professor" && user?.role !== "admin")) {
+  if (
+    !isAuthenticated ||
+    (user?.role !== "professor" && user?.role !== "admin")
+  ) {
     return (
       <AppLayout>
         <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
           <div className="text-center">
-            <h2 className="text-xl font-700 text-[#1F2937] mb-2">Acesso Restrito</h2>
+            <h2 className="text-xl font-700 text-[#1F2937] mb-2">
+              Acesso Restrito
+            </h2>
             <p className="text-[#6B7280] text-sm mb-4">
               Apenas professores e administradores podem revisar propostas.
             </p>
             <Link href="/projetos">
-              <Button variant="outline" className="rounded-full">Voltar</Button>
+              <Button variant="outline" className="rounded-full">
+                Voltar
+              </Button>
             </Link>
           </div>
         </div>
@@ -159,9 +181,11 @@ export default function ProjectApprovalsPage() {
   }
 
   const utils = trpc.useUtils();
-  const { data: pendingProposals, isLoading } = trpc.studentProjects.listPending.useQuery();
+  const { data: pendingProposals, isLoading } =
+    trpc.studentProjects.listPending.useQuery();
 
-  const handleReviewComplete = () => utils.studentProjects.listPending.invalidate();
+  const handleReviewComplete = () =>
+    utils.studentProjects.listPending.invalidate();
 
   return (
     <AppLayout>
@@ -172,19 +196,32 @@ export default function ProjectApprovalsPage() {
             <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white -translate-y-1/2 translate-x-1/2" />
           </div>
           <div className="container relative z-10">
-            <Link href="/dashboard" className="inline-flex items-center gap-2 text-white/80 hover:text-white text-sm font-600 mb-6 transition-colors">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-2 text-white/80 hover:text-white text-sm font-600 mb-6 transition-colors"
+            >
               <ArrowLeft className="w-4 h-4" /> Voltar ao Dashboard
             </Link>
             <div>
-              <h1 className="text-3xl font-800 text-white mb-2">Revisão de Propostas</h1>
+              <h1 className="text-3xl font-800 text-white mb-2">
+                Revisão de Propostas
+              </h1>
               <p className="text-white/80 text-sm">
-                Propostas de projetos enviadas por alunos aguardando sua aprovação.
+                Propostas de projetos enviadas por alunos aguardando sua
+                aprovação.
               </p>
             </div>
           </div>
           <div className="absolute bottom-0 left-0 w-full">
-            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10">
-              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#F9FAFB" />
+            <svg
+              viewBox="0 0 1440 60"
+              preserveAspectRatio="none"
+              className="w-full h-10"
+            >
+              <path
+                d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z"
+                fill="#F9FAFB"
+              />
             </svg>
           </div>
         </div>
@@ -192,8 +229,11 @@ export default function ProjectApprovalsPage() {
         <div className="container -mt-6 pb-16 relative z-10">
           {isLoading ? (
             <div className="grid grid-cols-1 gap-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-52 bg-gray-200 rounded-xl animate-pulse" />
+              {[1, 2, 3].map(i => (
+                <div
+                  key={i}
+                  className="h-52 bg-gray-200 rounded-xl animate-pulse"
+                />
               ))}
             </div>
           ) : !pendingProposals || pendingProposals.length === 0 ? (
@@ -218,14 +258,18 @@ export default function ProjectApprovalsPage() {
                 <div className="flex items-center gap-2">
                   <Clock className="w-5 h-5 text-amber-500" />
                   <span className="font-600 text-gray-900">
-                    {pendingProposals.length} proposta{pendingProposals.length !== 1 ? "s" : ""} pendente{pendingProposals.length !== 1 ? "s" : ""}
+                    {pendingProposals.length} proposta
+                    {pendingProposals.length !== 1 ? "s" : ""} pendente
+                    {pendingProposals.length !== 1 ? "s" : ""}
                   </span>
                 </div>
-                <span className="text-sm text-gray-500">Revisão recomendada</span>
+                <span className="text-sm text-gray-500">
+                  Revisão recomendada
+                </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {pendingProposals.map((p) => (
+                {pendingProposals.map(p => (
                   <ProposalCard
                     key={p.project.id}
                     proposal={p}

@@ -41,6 +41,7 @@ flowchart LR
 O **Nexus Academic** é uma aplicação full stack que permite o gerenciamento de projetos de pesquisa e desenvolvimento dentro de uma instituição acadêmica.
 
 Ela integra:
+
 - cadastro e autenticação de usuários;
 - gestão de projetos de professores;
 - submissão e revisão de propostas de alunos;
@@ -52,6 +53,7 @@ Ela integra:
 ## Objetivo do Projeto
 
 Este projeto foi desenvolvido para:
+
 - demonstrar uma solução full stack moderna;
 - conectar frontend React com backend Node.js/Express e tRPC;
 - aplicar um modelo de dados relacional com Drizzle ORM;
@@ -63,6 +65,7 @@ Este projeto foi desenvolvido para:
 ## Como o Projeto Foi Desenvolvido
 
 O desenvolvimento seguiu estas etapas principais:
+
 1. montar a estrutura de projeto com `pnpm`, `vite`, `React` e `TypeScript`;
 2. projetar o esquema de dados em `drizzle/schema.ts` para refletir usuários, projetos, demandas e aprovações;
 3. criar o backend em `server/_core/index.ts` e `server/routers.ts` usando Express e tRPC;
@@ -76,6 +79,7 @@ O desenvolvimento seguiu estas etapas principais:
 ## Tecnologias
 
 ### Frontend
+
 - React 19
 - TypeScript 5.9
 - Vite
@@ -87,6 +91,7 @@ O desenvolvimento seguiu estas etapas principais:
 - tRPC Client
 
 ### Backend
+
 - Node.js 22
 - Express
 - tRPC Server
@@ -171,6 +176,7 @@ Define o modelo de dados do banco.
   - modela entidades como usuários, projetos, competências e solicitações.
 
 O esquema inclui tabelas para:
+
 - usuários (`users`);
 - competências (`skills`);
 - competências de usuário (`user_skills`);
@@ -272,18 +278,18 @@ NODE_ENV=production JWT_SECRET=... pnpm start
 
 ## Comandos Disponíveis
 
-| Comando | O que faz |
-|---|---|
-| `pnpm dev` | Servidor de desenvolvimento |
-| `pnpm build` | Compila o frontend e empacota o backend em `dist/` |
-| `pnpm start` | Executa o build de produção |
-| `pnpm check` | TypeScript (app e testes) |
-| `pnpm lint` | ESLint (TypeScript, React Hooks, acessibilidade) |
-| `pnpm format` / `pnpm format:check` | Prettier |
-| `pnpm test` | Vitest |
-| `pnpm db:generate` | Gera migração a partir do schema (só em desenvolvimento) |
-| `pnpm db:migrate` | Aplica migrações pendentes (`db:push` é um alias) |
-| `pnpm db:seed` | Cria o primeiro admin e as competências básicas (idempotente) |
+| Comando                             | O que faz                                                     |
+| ----------------------------------- | ------------------------------------------------------------- |
+| `pnpm dev`                          | Servidor de desenvolvimento                                   |
+| `pnpm build`                        | Compila o frontend e empacota o backend em `dist/`            |
+| `pnpm start`                        | Executa o build de produção                                   |
+| `pnpm check`                        | TypeScript (app e testes)                                     |
+| `pnpm lint`                         | ESLint (TypeScript, React Hooks, acessibilidade)              |
+| `pnpm format` / `pnpm format:check` | Prettier                                                      |
+| `pnpm test`                         | Vitest                                                        |
+| `pnpm db:generate`                  | Gera migração a partir do schema (só em desenvolvimento)      |
+| `pnpm db:migrate`                   | Aplica migrações pendentes (`db:push` é um alias)             |
+| `pnpm db:seed`                      | Cria o primeiro admin e as competências básicas (idempotente) |
 
 O CI (GitHub Actions) roda install com lockfile congelado, check, lint, verificação de formatação,
 testes e build.
@@ -293,6 +299,7 @@ testes e build.
 ## Considerações Finais
 
 Este projeto foi concebido como uma plataforma completa de PD&I para um ambiente acadêmico, combinando:
+
 - experiência de usuário responsiva;
 - autenticação e autorização segura;
 - arquitetura de dados bem definida;
@@ -302,19 +309,19 @@ Ele pode ser apresentado ao professor como uma solução robusta e extensível p
 
 ### Rotas da API (tRPC)
 
-| Namespace | Procedures |
-|---|---|
-| `auth` | `me`, `login`, `register`, `logout`, `requestPasswordReset`, `resetPassword` |
-| `projects` | `list`, `byId`, `create`, `update`, `delete`, `myProjects`, `addMember`, `removeMember`, `addSkill`, `removeSkill`, `addTimelineEvent`, `becomeAdvisor` |
-| `projectApproval` | `submit`, `approve`, `reject`, `resubmit`, `listPending` |
-| `studentProjects` | `create`, `submit`, `listMine`, `listPending`, `review`, `deleteDraft` |
-| `requests` | `create`, `listByProject`, `myRequests`, `allPending`, `review`, `delete` |
-| `projectTasks` | `list`, `create`, `updateStatus`, `delete` |
-| `skills` | `list`, `create`, `delete`, `mySkills`, `addToProfile`, `removeFromProfile` |
-| `dashboard` | `stats` |
-| `profile` | `get`, `update` |
-| `notifications` | `list`, `unreadCount`, `markAsRead`, `markAllAsRead` |
-| `admin` | `users`, `updateUserRole`, `allProjects`, `createPasswordResetLink` |
+| Namespace         | Procedures                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth`            | `me`, `login`, `register`, `logout`, `requestPasswordReset`, `resetPassword`                                                                            |
+| `projects`        | `list`, `byId`, `create`, `update`, `delete`, `myProjects`, `addMember`, `removeMember`, `addSkill`, `removeSkill`, `addTimelineEvent`, `becomeAdvisor` |
+| `projectApproval` | `submit`, `approve`, `reject`, `resubmit`, `listPending`                                                                                                |
+| `studentProjects` | `create`, `submit`, `listMine`, `listPending`, `review`, `deleteDraft`                                                                                  |
+| `requests`        | `create`, `listByProject`, `myRequests`, `allPending`, `review`, `delete`                                                                               |
+| `projectTasks`    | `list`, `create`, `updateStatus`, `delete`                                                                                                              |
+| `skills`          | `list`, `create`, `delete`, `mySkills`, `addToProfile`, `removeFromProfile`                                                                             |
+| `dashboard`       | `stats`                                                                                                                                                 |
+| `profile`         | `get`, `update`                                                                                                                                         |
+| `notifications`   | `list`, `unreadCount`, `markAsRead`, `markAllAsRead`                                                                                                    |
+| `admin`           | `users`, `updateUserRole`, `allProjects`, `createPasswordResetLink`                                                                                     |
 
 Verificação de saúde: `GET /healthz`.
 

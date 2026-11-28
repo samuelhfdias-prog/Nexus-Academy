@@ -41,14 +41,14 @@ flowchart LR
 
 ## Technology stack
 
-| Layer | Technologies |
-| --- | --- |
-| Frontend | React 19, TypeScript 5.9, Vite, Wouter and Tailwind CSS |
-| Components and data | shadcn/ui, Recharts, TanStack Query and tRPC Client |
-| Backend | Node.js 22, Express and tRPC Server |
-| Data | Drizzle ORM with relational database support |
-| Validation and security | Zod, bcrypt, jose and secure session cookies |
-| Quality | Vitest, TypeScript checks and Prettier |
+| Layer                   | Technologies                                            |
+| ----------------------- | ------------------------------------------------------- |
+| Frontend                | React 19, TypeScript 5.9, Vite, Wouter and Tailwind CSS |
+| Components and data     | shadcn/ui, Recharts, TanStack Query and tRPC Client     |
+| Backend                 | Node.js 22, Express and tRPC Server                     |
+| Data                    | Drizzle ORM with relational database support            |
+| Validation and security | Zod, bcrypt, jose and secure session cookies            |
+| Quality                 | Vitest, TypeScript checks and Prettier                  |
 
 ## Development approach
 
@@ -143,36 +143,36 @@ NODE_ENV=production JWT_SECRET=... pnpm start
 
 ## Commands
 
-| Command | Action |
-| --- | --- |
-| `pnpm dev` | Development server (Express + Vite) |
-| `pnpm build` | Build the frontend and bundle the backend into `dist/` |
-| `pnpm start` | Start the production build |
-| `pnpm check` | TypeScript checks (app and tests) |
-| `pnpm lint` | ESLint (TypeScript, React Hooks, accessibility) |
-| `pnpm format` / `pnpm format:check` | Prettier |
-| `pnpm test` | Vitest (integration tests run on a real temporary SQLite database) |
-| `pnpm db:generate` | Generate a migration from schema changes (development only) |
-| `pnpm db:migrate` | Apply pending migrations (`db:push` is an alias) |
-| `pnpm db:seed` | Create the first admin and base skills (idempotent) |
+| Command                             | Action                                                             |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| `pnpm dev`                          | Development server (Express + Vite)                                |
+| `pnpm build`                        | Build the frontend and bundle the backend into `dist/`             |
+| `pnpm start`                        | Start the production build                                         |
+| `pnpm check`                        | TypeScript checks (app and tests)                                  |
+| `pnpm lint`                         | ESLint (TypeScript, React Hooks, accessibility)                    |
+| `pnpm format` / `pnpm format:check` | Prettier                                                           |
+| `pnpm test`                         | Vitest (integration tests run on a real temporary SQLite database) |
+| `pnpm db:generate`                  | Generate a migration from schema changes (development only)        |
+| `pnpm db:migrate`                   | Apply pending migrations (`db:push` is an alias)                   |
+| `pnpm db:seed`                      | Create the first admin and base skills (idempotent)                |
 
 CI (GitHub Actions) runs install with a frozen lockfile, check, lint, format check, test and build.
 
 ## tRPC API overview
 
-| Namespace | Procedures |
-| --- | --- |
-| `auth` | `me`, `login`, `register`, `logout`, `requestPasswordReset`, `resetPassword` |
-| `projects` | `list`, `byId`, `create`, `update`, `delete`, `myProjects`, `addMember`, `removeMember`, `addSkill`, `removeSkill`, `addTimelineEvent`, `becomeAdvisor` |
-| `projectApproval` | `submit`, `approve`, `reject`, `resubmit`, `listPending` |
-| `studentProjects` | `create`, `submit`, `listMine`, `listPending`, `review`, `deleteDraft` |
-| `requests` | `create`, `listByProject`, `myRequests`, `allPending`, `review`, `delete` |
-| `projectTasks` | `list`, `create`, `updateStatus`, `delete` |
-| `skills` | `list`, `create`, `delete`, `mySkills`, `addToProfile`, `removeFromProfile` |
-| `dashboard` | `stats` |
-| `profile` | `get`, `update` |
-| `notifications` | `list`, `unreadCount`, `markAsRead`, `markAllAsRead` |
-| `admin` | `users`, `updateUserRole`, `allProjects`, `createPasswordResetLink` |
+| Namespace         | Procedures                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth`            | `me`, `login`, `register`, `logout`, `requestPasswordReset`, `resetPassword`                                                                            |
+| `projects`        | `list`, `byId`, `create`, `update`, `delete`, `myProjects`, `addMember`, `removeMember`, `addSkill`, `removeSkill`, `addTimelineEvent`, `becomeAdvisor` |
+| `projectApproval` | `submit`, `approve`, `reject`, `resubmit`, `listPending`                                                                                                |
+| `studentProjects` | `create`, `submit`, `listMine`, `listPending`, `review`, `deleteDraft`                                                                                  |
+| `requests`        | `create`, `listByProject`, `myRequests`, `allPending`, `review`, `delete`                                                                               |
+| `projectTasks`    | `list`, `create`, `updateStatus`, `delete`                                                                                                              |
+| `skills`          | `list`, `create`, `delete`, `mySkills`, `addToProfile`, `removeFromProfile`                                                                             |
+| `dashboard`       | `stats`                                                                                                                                                 |
+| `profile`         | `get`, `update`                                                                                                                                         |
+| `notifications`   | `list`, `unreadCount`, `markAsRead`, `markAllAsRead`                                                                                                    |
+| `admin`           | `users`, `updateUserRole`, `allProjects`, `createPasswordResetLink`                                                                                     |
 
 Health check: `GET /healthz`.
 

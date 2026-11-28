@@ -1,15 +1,21 @@
-import { Logo } from "@/components/Logo";import { useState } from "react";import { Link } from "wouter";import {
-  Search,
-  Plus,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";import { AppLayout } from "@/components/layout/AppLayout";import { ProjectCard } from "@/components/projects/ProjectCard";import { trpc } from "@/lib/trpc";import { useAuth } from "@/_core/hooks/useAuth";import { Button } from "@/components/ui/button";import { Input } from "@/components/ui/input";import {
+import { Logo } from "@/components/Logo";
+import { useState } from "react";
+import { Link } from "wouter";
+import { Search, Plus, SlidersHorizontal, X } from "lucide-react";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { ProjectCard } from "@/components/projects/ProjectCard";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";import { Badge } from "@/components/ui/badge";
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 const THEMATIC_AREAS = [
   "Inteligência Artificial",
   "Ciência de Dados",
@@ -47,7 +53,7 @@ export default function Projects() {
   });
 
   const activeFilters = [
-    status !== "todos" && STATUS_OPTIONS.find((s) => s.value === status)?.label,
+    status !== "todos" && STATUS_OPTIONS.find(s => s.value === status)?.label,
     area !== "todas" && area,
   ].filter(Boolean) as string[];
 
@@ -58,27 +64,32 @@ export default function Projects() {
     setPage(1);
   };
 
-  const canCreate = isAuthenticated && (user?.role === "professor" || user?.role === "admin");
+  const canCreate =
+    isAuthenticated && (user?.role === "professor" || user?.role === "admin");
   const totalProjects = data?.total ?? 0;
-  const projectsCountText = totalProjects === 1
-    ? "1 projeto encontrado na plataforma"
-    : `${totalProjects} projetos encontrados na plataforma`;
+  const projectsCountText =
+    totalProjects === 1
+      ? "1 projeto encontrado na plataforma"
+      : `${totalProjects} projetos encontrados na plataforma`;
 
   return (
     <AppLayout>
       <div className="min-h-screen" style={{ backgroundColor: "#F9FAFB" }}>
         {/* Page Header */}
-        <div style={{ backgroundColor: "#24B68E" }} className="pt-8 pb-16 relative overflow-hidden">
+        <div
+          style={{ backgroundColor: "#24B68E" }}
+          className="pt-8 pb-16 relative overflow-hidden"
+        >
           <div className="absolute inset-0 opacity-10">
             <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white -translate-y-1/2 translate-x-1/2 relative z-10" />
           </div>
           <div className="container relative z-10">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-3xl font-800 text-white mb-2">Projetos de PD&I</h1>
-                <p className="text-white/80 text-sm">
-                  {projectsCountText}
-                </p>
+                <h1 className="text-3xl font-800 text-white mb-2">
+                  Projetos de PD&I
+                </h1>
+                <p className="text-white/80 text-sm">{projectsCountText}</p>
               </div>
               {canCreate && (
                 <Link href="/projetos/novo">
@@ -91,8 +102,15 @@ export default function Projects() {
             </div>
           </div>
           <div className="absolute bottom-0 left-0 w-full">
-            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10">
-              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#F9FAFB" />
+            <svg
+              viewBox="0 0 1440 60"
+              preserveAspectRatio="none"
+              className="w-full h-10"
+            >
+              <path
+                d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z"
+                fill="#F9FAFB"
+              />
             </svg>
           </div>
         </div>
@@ -106,7 +124,10 @@ export default function Projects() {
                 <Input
                   placeholder="Buscar projetos por título ou descrição..."
                   value={search}
-                  onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                  onChange={e => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
                   className="pl-9 border-[#E5E7EB] focus:border-[#24B68E] focus:ring-[#24B68E]/20 rounded-xl"
                 />
               </div>
@@ -128,31 +149,51 @@ export default function Projects() {
             {/* Expanded Filters */}
             {showFilters && (
               <div className="mt-4 pt-4 border-t border-[#F3F4F6] flex flex-col sm:flex-row gap-3">
-                <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
+                <Select
+                  value={status}
+                  onValueChange={v => {
+                    setStatus(v);
+                    setPage(1);
+                  }}
+                >
                   <SelectTrigger className="flex-1 rounded-xl border-[#E5E7EB]">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
-                    {STATUS_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                    {STATUS_OPTIONS.map(opt => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
 
-                <Select value={area} onValueChange={(v) => { setArea(v); setPage(1); }}>
+                <Select
+                  value={area}
+                  onValueChange={v => {
+                    setArea(v);
+                    setPage(1);
+                  }}
+                >
                   <SelectTrigger className="flex-1 rounded-xl border-[#E5E7EB]">
                     <SelectValue placeholder="Área Temática" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="todas">Todas as Áreas</SelectItem>
-                    {THEMATIC_AREAS.map((a) => (
-                      <SelectItem key={a} value={a}>{a}</SelectItem>
+                    {THEMATIC_AREAS.map(a => (
+                      <SelectItem key={a} value={a}>
+                        {a}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
 
                 {activeFilters.length > 0 && (
-                  <Button variant="ghost" onClick={clearFilters} className="text-[#6B7280] hover:text-red-500 rounded-xl">
+                  <Button
+                    variant="ghost"
+                    onClick={clearFilters}
+                    className="text-[#6B7280] hover:text-red-500 rounded-xl"
+                  >
                     <X className="w-4 h-4 mr-1" /> Limpar
                   </Button>
                 )}
@@ -162,8 +203,12 @@ export default function Projects() {
             {/* Active Filter Tags */}
             {activeFilters.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
-                {activeFilters.map((f) => (
-                  <Badge key={f} variant="secondary" className="bg-[#F3F9F6] text-[#24B68E] border border-[#24B68E]/20 font-600">
+                {activeFilters.map(f => (
+                  <Badge
+                    key={f}
+                    variant="secondary"
+                    className="bg-[#F3F9F6] text-[#24B68E] border border-[#24B68E]/20 font-600"
+                  >
                     {f}
                   </Badge>
                 ))}
@@ -175,7 +220,10 @@ export default function Projects() {
           {isLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="bg-white rounded-2xl border border-[#E5E7EB] p-5 h-56">
+                <div
+                  key={i}
+                  className="bg-white rounded-2xl border border-[#E5E7EB] p-5 h-56"
+                >
                   <div className="skeleton h-4 w-24 mb-3 rounded" />
                   <div className="skeleton h-5 w-3/4 mb-2 rounded" />
                   <div className="skeleton h-4 w-full mb-1 rounded" />
@@ -186,7 +234,7 @@ export default function Projects() {
           ) : data?.data && data.data.length > 0 ? (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {data.data.map(({ project, owner, memberCount }) => (
+                {data.data.map(({ project, owner, memberCount }) => (
                   <ProjectCard
                     key={project.id}
                     project={project}
@@ -201,7 +249,7 @@ export default function Projects() {
                 <div className="flex justify-center gap-2 mt-10">
                   <Button
                     variant="outline"
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    onClick={() => setPage(p => Math.max(1, p - 1))}
                     disabled={page === 1}
                     className="rounded-xl"
                   >
@@ -212,7 +260,7 @@ export default function Projects() {
                   </span>
                   <Button
                     variant="outline"
-                    onClick={() => setPage((p) => p + 1)}
+                    onClick={() => setPage(p => p + 1)}
                     disabled={page >= Math.ceil(data.total / 12)}
                     className="rounded-xl"
                   >
@@ -226,14 +274,20 @@ export default function Projects() {
               <div className="w-20 h-20 rounded-2xl bg-[#F3F9F6] flex items-center justify-center mx-auto mb-4">
                 <Logo className="w-10 h-10 text-[#24B68E]/40" />
               </div>
-              <h3 className="font-700 text-[#1F2937] text-lg mb-2">Nenhum projeto encontrado</h3>
+              <h3 className="font-700 text-[#1F2937] text-lg mb-2">
+                Nenhum projeto encontrado
+              </h3>
               <p className="text-[#6B7280] text-sm mb-6">
                 {activeFilters.length > 0 || search
                   ? "Tente ajustar os filtros ou a busca."
                   : "Ainda não há projetos cadastrados na plataforma."}
               </p>
               {(activeFilters.length > 0 || search) && (
-                <Button onClick={clearFilters} variant="outline" className="rounded-full border-[#24B68E] text-[#24B68E]">
+                <Button
+                  onClick={clearFilters}
+                  variant="outline"
+                  className="rounded-full border-[#24B68E] text-[#24B68E]"
+                >
                   Limpar filtros
                 </Button>
               )}

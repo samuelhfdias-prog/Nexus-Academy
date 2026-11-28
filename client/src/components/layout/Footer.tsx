@@ -1,6 +1,6 @@
 import { Logo } from "@/components/Logo";
 import { Link } from "wouter";
-import {  Mail, MapPin, Github, Linkedin } from "lucide-react";
+import { Mail, MapPin, Github, Linkedin } from "lucide-react";
 
 const FOOTER_LINKS = {
   plataforma: [
@@ -23,7 +23,10 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand */}
           <div className="lg:col-span-2">
-            <Link href="/" className="flex items-center gap-2.5 mb-4 group w-fit">
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 mb-4 group w-fit"
+            >
               <div className="w-9 h-9 rounded-xl bg-[#24B68E] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
                 <Logo className="w-5 h-5 text-white" />
               </div>
@@ -33,7 +36,9 @@ export function Footer() {
               </span>
             </Link>
             <p className="text-white/60 text-sm leading-relaxed max-w-sm mb-6">
-              Plataforma integrada para gestão e visibilidade de projetos de Pesquisa, Desenvolvimento e Inovação (PD&I) no campus da FATEC Pompéia.
+              Plataforma integrada para gestão e visibilidade de projetos de
+              Pesquisa, Desenvolvimento e Inovação (PD&I) no campus da FATEC
+              Pompéia.
             </p>
             <div className="flex items-center gap-3">
               <a
@@ -64,16 +69,24 @@ export function Footer() {
             </div>
 
             <div className="mt-8">
-              <p className="font-700 text-xs uppercase tracking-wider text-white/40 mb-3">Patrocínio Institucional</p>
-              <img src="/images/fatec-patrocinador.png" alt="FATEC Pompéia" className="h-10 object-contain brightness-0 invert opacity-70 hover:opacity-100 transition-opacity" />
+              <p className="font-700 text-xs uppercase tracking-wider text-white/40 mb-3">
+                Patrocínio Institucional
+              </p>
+              <img
+                src="/images/fatec-patrocinador.png"
+                alt="FATEC Pompéia"
+                className="h-10 object-contain brightness-0 invert opacity-70 hover:opacity-100 transition-opacity"
+              />
             </div>
           </div>
 
           {/* Plataforma */}
           <div>
-            <h4 className="font-700 text-sm uppercase tracking-wider text-white/40 mb-4">Plataforma</h4>
+            <h4 className="font-700 text-sm uppercase tracking-wider text-white/40 mb-4">
+              Plataforma
+            </h4>
             <ul className="space-y-2.5">
-              {FOOTER_LINKS.plataforma.map((link) => (
+              {FOOTER_LINKS.plataforma.map(link => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -88,13 +101,17 @@ export function Footer() {
 
           {/* Contato */}
           <div>
-            <h4 className="font-700 text-sm uppercase tracking-wider text-white/40 mb-4">Contato</h4>
+            <h4 className="font-700 text-sm uppercase tracking-wider text-white/40 mb-4">
+              Contato
+            </h4>
             <ul className="space-y-3">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#24B68E] mt-0.5 shrink-0" />
                 <span className="text-sm text-white/60">
-                  FATEC Pompéia - Shunji Nishimura<br />
-                  Av. Prefeito Fábio Marques, 313<br />
+                  FATEC Pompéia - Shunji Nishimura
+                  <br />
+                  Av. Prefeito Fábio Marques, 313
+                  <br />
                   Pompéia - SP
                 </span>
               </li>
@@ -116,7 +133,8 @@ export function Footer() {
       <div className="border-t border-white/10">
         <div className="container py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-white/40">
-            © {new Date().getFullYear()} Nexus Academic · FATEC Pompéia · Todos os direitos reservados
+            © {new Date().getFullYear()} Nexus Academic · FATEC Pompéia · Todos
+            os direitos reservados
           </p>
           <p className="text-xs text-white/30">
             Projeto Integrador de Sistemas Inteligentes II · 2026

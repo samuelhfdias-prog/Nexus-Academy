@@ -34,19 +34,30 @@ class SessionService {
     return new TextEncoder().encode(ENV.cookieSecret);
   }
 
-  async createSessionToken(user: SessionUser, ttlMs: number = SESSION_TTL_MS): Promise<string> {
+  async createSessionToken(
+    user: SessionUser,
+    ttlMs: number = SESSION_TTL_MS
+  ): Promise<string> {
     const exp = Math.floor((Date.now() + ttlMs) / 1000);
-    return new SignJWT({ openId: user.openId, appId: ENV.appId, sv: user.sessionVersion ?? 0 })
+    return new SignJWT({
+      openId: user.openId,
+      appId: ENV.appId,
+      sv: user.sessionVersion ?? 0,
+    })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
       .setIssuedAt()
       .setExpirationTime(exp)
       .sign(this.secret());
   }
 
-  async verifySession(token: string | undefined | null): Promise<SessionPayload | null> {
+  async verifySession(
+    token: string | undefined | null
+  ): Promise<SessionPayload | null> {
     if (!token) return null;
     try {
-      const { payload } = await jwtVerify(token, this.secret(), { algorithms: ["HS256"] });
+      const { payload } = await jwtVerify(token, this.secret(), {
+        algorithms: ["HS256"],
+      });
       const { openId, appId, sv, exp } = payload as Record<string, unknown>;
       if (typeof openId !== "string" || !openId) return null;
       if (appId !== ENV.appId) return null;
@@ -64,13 +75,16 @@ class SessionService {
   }
 
   /** Autentica e devolve também a sessão (usada para renovação deslizante). */
-  async authenticate(req: Pick<Request, "headers">): Promise<{ user: User; session: SessionPayload }> {
+  async authenticate(
+    req: Pick<Request, "headers">
+  ): Promise<{ user: User; session: SessionPayload }> {
     const session = await this.verifySession(this.readToken(req));
     if (!session) throw ForbiddenError("Sessão inválida");
 
     const user = await db.getUserByOpenId(session.openId);
     if (!user) throw ForbiddenError("Usuário não encontrado");
-    if ((user.sessionVersion ?? 0) !== session.sv) throw ForbiddenError("Sessão revogada");
+    if ((user.sessionVersion ?? 0) !== session.sv)
+      throw ForbiddenError("Sessão revogada");
 
     return { user, session };
   }

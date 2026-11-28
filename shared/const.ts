@@ -1,7 +1,7 @@
 export const COOKIE_NAME = "app_session_id";
 export const ONE_YEAR_MS = 1000 * 60 * 60 * 24 * 365;
-export const UNAUTHED_ERR_MSG = 'Please login (10001)';
-export const NOT_ADMIN_ERR_MSG = 'You do not have required permission (10002)';
+export const UNAUTHED_ERR_MSG = "Please login (10001)";
+export const NOT_ADMIN_ERR_MSG = "You do not have required permission (10002)";
 
 // ─── Whitelists (fonte única de verdade para frontend e backend) ───────────────
 
@@ -25,7 +25,7 @@ export const THEMATIC_AREAS = [
   "Realidade Virtual/Aumentada",
 ] as const;
 
-export type ThematicArea = typeof THEMATIC_AREAS[number];
+export type ThematicArea = (typeof THEMATIC_AREAS)[number];
 
 /**
  * Categorias de competências permitidas.
@@ -44,4 +44,4 @@ export const SKILL_CATEGORIES = [
   "Outros",
 ] as const;
 
-export type SkillCategory = typeof SKILL_CATEGORIES[number];
+export type SkillCategory = (typeof SKILL_CATEGORIES)[number];

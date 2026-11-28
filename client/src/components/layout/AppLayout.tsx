@@ -8,11 +8,17 @@ interface AppLayoutProps {
   hideFooter?: boolean;
 }
 
-export function AppLayout({ children, transparentNav = false, hideFooter = false }: AppLayoutProps) {
+export function AppLayout({
+  children,
+  transparentNav = false,
+  hideFooter = false,
+}: AppLayoutProps) {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar transparent={transparentNav} />
-      <main className={`flex-1 flex flex-col ${transparentNav ? "" : "pt-[72px] lg:pt-[88px]"}`}>
+      <main
+        className={`flex-1 flex flex-col ${transparentNav ? "" : "pt-[72px] lg:pt-[88px]"}`}
+      >
         {children}
       </main>
       {!hideFooter && <Footer />}

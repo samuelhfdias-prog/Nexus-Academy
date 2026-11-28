@@ -44,11 +44,13 @@ export function StudentProjectProposalForm({
 
   const createMutation = trpc.studentProjects.create.useMutation({
     onSuccess: () => {
-      toast.success("Proposta de projeto criada com sucesso! Você pode editá-la antes de submetê-la.");
+      toast.success(
+        "Proposta de projeto criada com sucesso! Você pode editá-la antes de submetê-la."
+      );
       resetForm();
       onSuccess?.();
     },
-    onError: (err) => {
+    onError: err => {
       toast.error(err.message || "Erro ao criar proposta");
     },
   });
@@ -71,7 +73,7 @@ export function StudentProjectProposalForm({
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
-    setTags(tags.filter((t) => t !== tagToRemove));
+    setTags(tags.filter(t => t !== tagToRemove));
   };
 
   const handleSubmit = async () => {
@@ -111,7 +113,8 @@ export function StudentProjectProposalForm({
             Tem uma ideia de projeto?
           </h3>
           <p className="text-sm text-gray-600">
-            Proponha um novo projeto e um professor poderá aprová-lo para a plataforma.
+            Proponha um novo projeto e um professor poderá aprová-lo para a
+            plataforma.
           </p>
           <Button
             onClick={() => navigate("/meus-projetos/propor")}
@@ -130,8 +133,9 @@ export function StudentProjectProposalForm({
       <Alert className="border-blue-200 bg-blue-50">
         <Send className="h-4 w-4 text-blue-600" />
         <AlertDescription className="text-blue-900">
-          Preencha o formulário abaixo para propor um novo projeto. Sua proposta será
-          revisada por um professor que poderá aprová-la ou pedir melhorias.
+          Preencha o formulário abaixo para propor um novo projeto. Sua proposta
+          será revisada por um professor que poderá aprová-la ou pedir
+          melhorias.
         </AlertDescription>
       </Alert>
 
@@ -145,7 +149,7 @@ export function StudentProjectProposalForm({
             id="title"
             placeholder="Ex: Sistema de Recomendação de IA para E-commerce"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={e => setTitle(e.target.value)}
             maxLength={255}
             className="rounded-lg"
           />
@@ -161,7 +165,7 @@ export function StudentProjectProposalForm({
             id="description"
             placeholder="Descreva detalhadamente sua ideia de projeto, objetivos e possíveis impactos..."
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={e => setDescription(e.target.value)}
             maxLength={5000}
             rows={6}
             className="rounded-lg resize-none"
@@ -181,7 +185,7 @@ export function StudentProjectProposalForm({
               <SelectValue placeholder="Selecione uma área..." />
             </SelectTrigger>
             <SelectContent>
-              {THEMATIC_AREAS.map((area) => (
+              {THEMATIC_AREAS.map(area => (
                 <SelectItem key={area} value={area}>
                   {area}
                 </SelectItem>
@@ -200,8 +204,8 @@ export function StudentProjectProposalForm({
               id="tags"
               placeholder="Adicione uma tag e pressione + ou Enter"
               value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              onKeyPress={(e) => {
+              onChange={e => setTagInput(e.target.value)}
+              onKeyPress={e => {
                 if (e.key === "Enter") {
                   e.preventDefault();
                   handleAddTag();
@@ -223,7 +227,7 @@ export function StudentProjectProposalForm({
           </div>
           {tags.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              {tags.map((tag) => (
+              {tags.map(tag => (
                 <Badge
                   key={tag}
                   variant="secondary"
@@ -249,7 +253,9 @@ export function StudentProjectProposalForm({
             min={1}
             max={50}
             value={suggestedMaxMembers}
-            onChange={(e) => setSuggestedMaxMembers(parseInt(e.target.value) || 5)}
+            onChange={e =>
+              setSuggestedMaxMembers(parseInt(e.target.value) || 5)
+            }
             className="rounded-lg"
           />
           <p className="text-xs text-gray-500">

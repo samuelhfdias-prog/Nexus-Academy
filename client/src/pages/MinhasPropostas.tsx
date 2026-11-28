@@ -6,8 +6,15 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import {
-  ArrowLeft, Plus, Clock, CheckCircle2, XCircle,
-  Send, FileEdit, Trash2, AlertTriangle,
+  ArrowLeft,
+  Plus,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  Send,
+  FileEdit,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { trpc } from "@/lib/trpc";
@@ -17,7 +24,11 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { StudentProjectProposalForm } from "@/components/projects/StudentProjectProposalForm";
 
@@ -70,7 +81,12 @@ interface ProposalRowProps {
   isLoading: boolean;
 }
 
-function ProposalRow({ proposal, onSubmit, onDelete, isLoading }: ProposalRowProps) {
+function ProposalRow({
+  proposal,
+  onSubmit,
+  onDelete,
+  isLoading,
+}: ProposalRowProps) {
   const p = proposal.project;
   const statusConf = STATUS_CONFIG[p.status] ?? STATUS_CONFIG.rascunho;
   const StatusIcon = statusConf.Icon;
@@ -99,7 +115,9 @@ function ProposalRow({ proposal, onSubmit, onDelete, isLoading }: ProposalRowPro
             <div className="mt-3 flex items-start gap-2 p-3 bg-red-50 rounded-lg border border-red-100">
               <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
               <div>
-                <p className="text-xs font-700 text-red-700 mb-0.5">Motivo da rejeição:</p>
+                <p className="text-xs font-700 text-red-700 mb-0.5">
+                  Motivo da rejeição:
+                </p>
                 <p className="text-xs text-red-600">{p.rejectionReason}</p>
               </div>
             </div>
@@ -109,7 +127,11 @@ function ProposalRow({ proposal, onSubmit, onDelete, isLoading }: ProposalRowPro
           {p.status === "aprovado" && p.linkedProjectId && (
             <div className="mt-3">
               <Link href={`/projetos/${p.linkedProjectId}`}>
-                <Button size="sm" variant="outline" className="rounded-xl text-[#24B68E] border-[#24B68E]/30 hover:bg-[#F3F9F6] text-xs">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-xl text-[#24B68E] border-[#24B68E]/30 hover:bg-[#F3F9F6] text-xs"
+                >
                   <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
                   Ver Projeto Oficial
                 </Button>
@@ -162,12 +184,16 @@ export default function MinhasPropostasPage() {
       <AppLayout>
         <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center">
           <div className="text-center">
-            <h2 className="text-xl font-700 text-[#1F2937] mb-2">Acesso Restrito</h2>
+            <h2 className="text-xl font-700 text-[#1F2937] mb-2">
+              Acesso Restrito
+            </h2>
             <p className="text-[#6B7280] text-sm mb-4">
               Esta área é exclusiva para alunos.
             </p>
             <Link href="/dashboard">
-              <Button variant="outline" className="rounded-full">Voltar</Button>
+              <Button variant="outline" className="rounded-full">
+                Voltar
+              </Button>
             </Link>
           </div>
         </div>
@@ -175,14 +201,15 @@ export default function MinhasPropostasPage() {
     );
   }
 
-  const { data: proposals, isLoading } = trpc.studentProjects.listMine.useQuery();
+  const { data: proposals, isLoading } =
+    trpc.studentProjects.listMine.useQuery();
 
   const submitMutation = trpc.studentProjects.submit.useMutation({
-    onSuccess: (data) => {
+    onSuccess: data => {
       toast.success(data.message);
       utils.studentProjects.listMine.invalidate();
     },
-    onError: (err) => toast.error(err.message),
+    onError: err => toast.error(err.message),
   });
 
   const deleteMutation = trpc.studentProjects.deleteDraft.useMutation({
@@ -191,7 +218,7 @@ export default function MinhasPropostasPage() {
       setConfirmDeleteId(null);
       utils.studentProjects.listMine.invalidate();
     },
-    onError: (err) => toast.error(err.message),
+    onError: err => toast.error(err.message),
   });
 
   const isActing = submitMutation.isPending || deleteMutation.isPending;
@@ -200,14 +227,22 @@ export default function MinhasPropostasPage() {
     <AppLayout>
       <div className="min-h-screen bg-[#F9FAFB]">
         {/* Header */}
-        <div style={{ backgroundColor: "#24B68E" }} className="pt-8 pb-16 relative overflow-hidden">
+        <div
+          style={{ backgroundColor: "#24B68E" }}
+          className="pt-8 pb-16 relative overflow-hidden"
+        >
           <div className="container relative z-10">
-            <Link href="/dashboard" className="inline-flex items-center gap-2 text-white/80 hover:text-white text-sm font-600 mb-6 transition-colors">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-2 text-white/80 hover:text-white text-sm font-600 mb-6 transition-colors"
+            >
               <ArrowLeft className="w-4 h-4" /> Dashboard
             </Link>
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-800 text-white mb-1">Minhas Propostas</h1>
+                <h1 className="text-2xl font-800 text-white mb-1">
+                  Minhas Propostas
+                </h1>
                 <p className="text-white/80 text-sm">
                   Proponha projetos e acompanhe o processo de aprovação.
                 </p>
@@ -221,8 +256,15 @@ export default function MinhasPropostasPage() {
             </div>
           </div>
           <div className="absolute bottom-0 left-0 w-full">
-            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-10">
-              <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#F9FAFB" />
+            <svg
+              viewBox="0 0 1440 60"
+              preserveAspectRatio="none"
+              className="w-full h-10"
+            >
+              <path
+                d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z"
+                fill="#F9FAFB"
+              />
             </svg>
           </div>
         </div>
@@ -230,7 +272,9 @@ export default function MinhasPropostasPage() {
         <div className="container -mt-6 pb-16">
           {/* Status guide */}
           <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 mb-6 shadow-sm">
-            <p className="text-xs font-700 text-[#6B7280] uppercase tracking-wide mb-3">Fluxo das Propostas</p>
+            <p className="text-xs font-700 text-[#6B7280] uppercase tracking-wide mb-3">
+              Fluxo das Propostas
+            </p>
             <div className="flex items-center gap-2 flex-wrap text-xs text-[#6B7280]">
               <span className="flex items-center gap-1 px-2 py-1 bg-gray-100 rounded-full">
                 <FileEdit className="w-3 h-3" /> Rascunho
@@ -252,8 +296,11 @@ export default function MinhasPropostasPage() {
 
           {isLoading ? (
             <div className="space-y-4">
-              {[1, 2].map((i) => (
-                <div key={i} className="h-32 bg-gray-200 rounded-xl animate-pulse" />
+              {[1, 2].map(i => (
+                <div
+                  key={i}
+                  className="h-32 bg-gray-200 rounded-xl animate-pulse"
+                />
               ))}
             </div>
           ) : !proposals || proposals.length === 0 ? (
@@ -261,9 +308,12 @@ export default function MinhasPropostasPage() {
               <div className="w-16 h-16 rounded-2xl bg-[#F3F9F6] flex items-center justify-center mx-auto mb-4">
                 <FileEdit className="w-8 h-8 text-[#24B68E]/40" />
               </div>
-              <h3 className="text-lg font-700 text-[#1F2937] mb-2">Nenhuma proposta ainda</h3>
+              <h3 className="text-lg font-700 text-[#1F2937] mb-2">
+                Nenhuma proposta ainda
+              </h3>
               <p className="text-[#6B7280] text-sm mb-6">
-                Tem uma ideia de projeto? Proponha e um professor poderá orientar você!
+                Tem uma ideia de projeto? Proponha e um professor poderá
+                orientar você!
               </p>
               <Button
                 onClick={() => setShowNewForm(true)}
@@ -274,12 +324,14 @@ export default function MinhasPropostasPage() {
             </Card>
           ) : (
             <div className="space-y-4">
-              {proposals.map((proposal) => (
+              {proposals.map(proposal => (
                 <ProposalRow
                   key={proposal.project.id}
                   proposal={proposal}
-                  onSubmit={(id) => submitMutation.mutate({ studentProjectId: id })}
-                  onDelete={(id) => setConfirmDeleteId(id)}
+                  onSubmit={id =>
+                    submitMutation.mutate({ studentProjectId: id })
+                  }
+                  onDelete={id => setConfirmDeleteId(id)}
                   isLoading={isActing}
                 />
               ))}
@@ -292,7 +344,9 @@ export default function MinhasPropostasPage() {
       <Dialog open={showNewForm} onOpenChange={setShowNewForm}>
         <DialogContent className="max-w-2xl rounded-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-700 text-[#1F2937]">Nova Proposta de Projeto</DialogTitle>
+            <DialogTitle className="font-700 text-[#1F2937]">
+              Nova Proposta de Projeto
+            </DialogTitle>
           </DialogHeader>
           <StudentProjectProposalForm
             onSuccess={() => {
@@ -304,20 +358,33 @@ export default function MinhasPropostasPage() {
       </Dialog>
 
       {/* Confirm Delete Dialog */}
-      <Dialog open={confirmDeleteId !== null} onOpenChange={() => setConfirmDeleteId(null)}>
+      <Dialog
+        open={confirmDeleteId !== null}
+        onOpenChange={() => setConfirmDeleteId(null)}
+      >
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-700 text-red-600">Excluir Rascunho</DialogTitle>
+            <DialogTitle className="font-700 text-red-600">
+              Excluir Rascunho
+            </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-[#6B7280]">
-            Tem certeza que deseja excluir este rascunho? Esta ação não pode ser desfeita.
+            Tem certeza que deseja excluir este rascunho? Esta ação não pode ser
+            desfeita.
           </p>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmDeleteId(null)} className="rounded-xl">
+            <Button
+              variant="outline"
+              onClick={() => setConfirmDeleteId(null)}
+              className="rounded-xl"
+            >
               Cancelar
             </Button>
             <Button
-              onClick={() => confirmDeleteId !== null && deleteMutation.mutate({ studentProjectId: confirmDeleteId })}
+              onClick={() =>
+                confirmDeleteId !== null &&
+                deleteMutation.mutate({ studentProjectId: confirmDeleteId })
+              }
               disabled={deleteMutation.isPending}
               className="bg-red-500 hover:bg-red-600 text-white rounded-xl font-700"
             >

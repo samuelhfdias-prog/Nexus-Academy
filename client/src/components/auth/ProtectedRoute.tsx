@@ -34,7 +34,9 @@ export function ProtectedRoute({
       <div className="min-h-screen flex items-center justify-center bg-[#F9FAFB]">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-8 h-8 text-[#24B68E] animate-spin" />
-          <p className="text-sm text-[#6B7280] font-600">A verificar acesso...</p>
+          <p className="text-sm text-[#6B7280] font-600">
+            A verificar acesso...
+          </p>
         </div>
       </div>
     );
@@ -45,7 +47,11 @@ export function ProtectedRoute({
     return <Redirect to="/login" />;
   }
 
-  if (allowedRoles.length > 0 && user && !allowedRoles.includes(user.role as "aluno" | "professor" | "admin")) {
+  if (
+    allowedRoles.length > 0 &&
+    user &&
+    !allowedRoles.includes(user.role as "aluno" | "professor" | "admin")
+  ) {
     return <Redirect to={fallback} />;
   }
 

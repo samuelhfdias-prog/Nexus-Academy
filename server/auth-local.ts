@@ -40,7 +40,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import bcrypt from "bcrypt";
-import { checkPasswordPolicy, type PasswordContext, type PasswordLabel } from "@shared/password";
+import {
+  checkPasswordPolicy,
+  type PasswordContext,
+  type PasswordLabel,
+} from "@shared/password";
 import { logger } from "./_core/logger";
 import { eq } from "drizzle-orm";
 import { users, type User } from "../drizzle/schema";
@@ -67,7 +71,10 @@ const LOCKOUT_MAX_MS = 15 * 60 * 1000;
 
 export function lockoutDurationMs(failedAttempts: number): number {
   if (failedAttempts < MAX_LOGIN_ATTEMPTS) return 0;
-  return Math.min(LOCKOUT_MAX_MS, LOCKOUT_BASE_MS * 2 ** (failedAttempts - MAX_LOGIN_ATTEMPTS));
+  return Math.min(
+    LOCKOUT_MAX_MS,
+    LOCKOUT_BASE_MS * 2 ** (failedAttempts - MAX_LOGIN_ATTEMPTS)
+  );
 }
 
 /**
@@ -79,15 +86,50 @@ export const LOGIN_FAILED_MSG =
   "E-mail ou senha incorretos. Após várias tentativas seguidas, aguarde alguns minutos antes de tentar de novo.";
 
 /** Hash fictício para igualar o tempo de resposta quando o usuário não existe. */
-const DUMMY_HASH = bcrypt.hashSync("dummy_password_for_constant_timing", BCRYPT_ROUNDS);
+const DUMMY_HASH = bcrypt.hashSync(
+  "dummy_password_for_constant_timing",
+  BCRYPT_ROUNDS
+);
 
 /** Termos comuns no contexto brasileiro/da instituição que não estão na lista em inglês. */
 const EXTRA_COMMON_PT = [
-  "senha", "minhasenha", "senhasenha", "mudar", "mudarsenha", "trocar", "brasil", "fatec",
-  "fatecpompeia", "pompeia", "nexus", "nexusacademic", "academic", "academico", "aluno",
-  "professor", "admin", "administrador", "flamengo", "corinthians", "palmeiras", "saopaulo",
-  "santos", "gremio", "cruzeiro", "vasco", "botafogo", "fluminense", "internacional",
-  "amor", "teamo", "jesus", "deus", "deuseamor", "mudar123", "qwertyuiop", "asdfghjkl",
+  "senha",
+  "minhasenha",
+  "senhasenha",
+  "mudar",
+  "mudarsenha",
+  "trocar",
+  "brasil",
+  "fatec",
+  "fatecpompeia",
+  "pompeia",
+  "nexus",
+  "nexusacademic",
+  "academic",
+  "academico",
+  "aluno",
+  "professor",
+  "admin",
+  "administrador",
+  "flamengo",
+  "corinthians",
+  "palmeiras",
+  "saopaulo",
+  "santos",
+  "gremio",
+  "cruzeiro",
+  "vasco",
+  "botafogo",
+  "fluminense",
+  "internacional",
+  "amor",
+  "teamo",
+  "jesus",
+  "deus",
+  "deuseamor",
+  "mudar123",
+  "qwertyuiop",
+  "asdfghjkl",
 ];
 
 /**
@@ -96,13 +138,22 @@ const EXTRA_COMMON_PT = [
  */
 const COMMON_PASSWORDS: ReadonlySet<string> = (() => {
   const file = path.resolve(import.meta.dirname, "data/common-passwords.txt");
-  const alt = path.resolve(import.meta.dirname, "../server/data/common-passwords.txt"); // build em dist/
+  const alt = path.resolve(
+    import.meta.dirname,
+    "../server/data/common-passwords.txt"
+  ); // build em dist/
   const source = fs.existsSync(file) ? file : alt;
   try {
-    const words = fs.readFileSync(source, "utf8").split(/\r?\n/).map((w) => w.trim().toLowerCase()).filter(Boolean);
+    const words = fs
+      .readFileSync(source, "utf8")
+      .split(/\r?\n/)
+      .map(w => w.trim().toLowerCase())
+      .filter(Boolean);
     return new Set([...words, ...EXTRA_COMMON_PT]);
   } catch {
-    logger.warn("Lista de senhas comuns não encontrada; usando apenas a lista embutida");
+    logger.warn(
+      "Lista de senhas comuns não encontrada; usando apenas a lista embutida"
+    );
     return new Set(EXTRA_COMMON_PT);
   }
 })();
@@ -142,25 +193,39 @@ function repeatedUnit(s: string) {
 
 export function isCommonPassword(password: string) {
   const lower = password.toLowerCase();
-  if (COMMON_PASSWORDS.has(lower) || COMMON_PASSWORDS.has(repeatedUnit(lower))) return true;
+  if (COMMON_PASSWORDS.has(lower) || COMMON_PASSWORDS.has(repeatedUnit(lower)))
+    return true;
   const core = letterCore(password);
   // Se, tirando números e símbolos, sobra só uma senha comum, a senha é previsível.
-  return core.length > 0 && (COMMON_PASSWORDS.has(core) || COMMON_PASSWORDS.has(repeatedUnit(core)));
+  return (
+    core.length > 0 &&
+    (COMMON_PASSWORDS.has(core) || COMMON_PASSWORDS.has(repeatedUnit(core)))
+  );
 }
 
 /**
  * Valida a senha: regras compartilhadas com o cliente (shared/password.ts)
  * mais a checagem contra senhas comuns ou vazadas, feita só no servidor.
  */
-export function validatePasswordStrength(password: string, ctx: PasswordContext = {}): PasswordValidation {
+export function validatePasswordStrength(
+  password: string,
+  ctx: PasswordContext = {}
+): PasswordValidation {
   const policy = checkPasswordPolicy(password, ctx);
   const errors = [...policy.errors];
   if (password.length > 0 && isCommonPassword(password)) {
-    errors.push("Esta senha é muito comum ou já apareceu em vazamentos. Escolha outra.");
+    errors.push(
+      "Esta senha é muito comum ou já apareceu em vazamentos. Escolha outra."
+    );
   }
   const isValid = errors.length === 0;
   const score = isValid ? policy.score : Math.min(policy.score, 1);
-  return { isValid, score, errors, label: isValid ? policy.label : score === 0 ? "Muito fraca" : "Fraca" };
+  return {
+    isValid,
+    score,
+    errors,
+    label: isValid ? policy.label : score === 0 ? "Muito fraca" : "Fraca",
+  };
 }
 
 // ─── Funções de Hash ─────────────────────────────────────────────────────────
@@ -199,7 +264,10 @@ export async function hashPassword(password: string): Promise<string> {
  * @param hash - Hash bcrypt armazenado no banco de dados
  * @returns true se a senha corresponde ao hash
  */
-export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+export async function verifyPassword(
+  password: string,
+  hash: string
+): Promise<boolean> {
   return bcrypt.compare(password, hash);
 }
 
@@ -220,27 +288,46 @@ export async function registerUser(
 ): Promise<AuthResult> {
   const db = await getDb();
   if (!db) {
-    return { success: false, error: "Serviço temporariamente indisponível. Tente novamente em instantes." };
+    return {
+      success: false,
+      error:
+        "Serviço temporariamente indisponível. Tente novamente em instantes.",
+    };
   }
 
   const validation = validatePasswordStrength(password, { email, name });
   if (!validation.isValid) {
-    return { success: false, error: validation.errors[0] ?? "Senha não atende aos requisitos de segurança" };
+    return {
+      success: false,
+      error:
+        validation.errors[0] ?? "Senha não atende aos requisitos de segurança",
+    };
   }
 
   const normalizedEmail = email.toLowerCase().trim();
 
   try {
-    const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, normalizedEmail)).limit(1);
+    const existing = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, normalizedEmail))
+      .limit(1);
     if (existing.length > 0) {
       return {
         success: false,
-        error: "Não foi possível concluir o cadastro. Verifique os dados informados ou faça login.",
+        error:
+          "Não foi possível concluir o cadastro. Verifique os dados informados ou faça login.",
       };
     }
   } catch (dbError) {
-    logger.error({ err: dbError }, "[Auth] Database error during registration check");
-    return { success: false, error: "Erro interno. Tente novamente mais tarde." };
+    logger.error(
+      { err: dbError },
+      "[Auth] Database error during registration check"
+    );
+    return {
+      success: false,
+      error: "Erro interno. Tente novamente mais tarde.",
+    };
   }
 
   let passwordHash: string;
@@ -268,9 +355,16 @@ export async function registerUser(
     return { success: false, error: "Erro ao criar conta. Tente novamente." };
   }
 
-  const [newUser] = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const [newUser] = await db
+    .select()
+    .from(users)
+    .where(eq(users.openId, openId))
+    .limit(1);
   if (!newUser) {
-    return { success: false, error: "Erro interno ao finalizar criação de conta." };
+    return {
+      success: false,
+      error: "Erro interno ao finalizar criação de conta.",
+    };
   }
   return { success: true, user: newUser };
 }
@@ -288,19 +382,33 @@ export async function registerUser(
  *   (1, 2, 4, 8, 15 min).
  * - Todas as falhas retornam exatamente a mesma mensagem.
  */
-export async function loginUser(email: string, password: string): Promise<AuthResult> {
+export async function loginUser(
+  email: string,
+  password: string
+): Promise<AuthResult> {
   const db = await getDb();
   if (!db) {
-    return { success: false, error: "Serviço temporariamente indisponível. Tente novamente em instantes." };
+    return {
+      success: false,
+      error:
+        "Serviço temporariamente indisponível. Tente novamente em instantes.",
+    };
   }
 
   let user: User | undefined;
   try {
-    const result = await db.select().from(users).where(eq(users.email, email.toLowerCase().trim())).limit(1);
+    const result = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email.toLowerCase().trim()))
+      .limit(1);
     user = result[0];
   } catch (dbError) {
     logger.error({ err: dbError }, "[Auth] Database error during login");
-    return { success: false, error: "Erro interno. Tente novamente mais tarde." };
+    return {
+      success: false,
+      error: "Erro interno. Tente novamente mais tarde.",
+    };
   }
 
   if (!user || !user.passwordHash) {
@@ -337,16 +445,28 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
         })
         .where(eq(users.id, user.id));
     } catch (updateError) {
-      logger.error({ err: updateError }, "[Auth] Failed to update failed attempts");
+      logger.error(
+        { err: updateError },
+        "[Auth] Failed to update failed attempts"
+      );
     }
-    if (lockMs > 0) logger.warn({ userId: user.id, lockMinutes: lockMs / 60000 }, "[Auth] Conta bloqueada temporariamente");
+    if (lockMs > 0)
+      logger.warn(
+        { userId: user.id, lockMinutes: lockMs / 60000 },
+        "[Auth] Conta bloqueada temporariamente"
+      );
     return { success: false, error: LOGIN_FAILED_MSG };
   }
 
   try {
     await db
       .update(users)
-      .set({ failedLoginAttempts: 0, lockedUntil: null, lastFailedLogin: null, lastSignedIn: now.toISOString() })
+      .set({
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        lastFailedLogin: null,
+        lastSignedIn: now.toISOString(),
+      })
       .where(eq(users.id, user.id));
   } catch (updateError) {
     logger.error({ err: updateError }, "[Auth] Failed to reset login counters");

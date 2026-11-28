@@ -1,16 +1,13 @@
 /** Acesso a dados — Solicitações de participação. */
+import { and, desc, eq, sql } from "drizzle-orm";
 import {
-  and,
-  desc,
-  eq,
-  sql,
-} from "drizzle-orm";import {
   type InsertParticipationRequest,
   participationRequests,
   projectMembers,
   projects,
   users,
-} from "../../drizzle/schema";import { getDb } from "./client";
+} from "../../drizzle/schema";
+import { getDb } from "./client";
 export async function createParticipationRequest(
   data: InsertParticipationRequest
 ) {

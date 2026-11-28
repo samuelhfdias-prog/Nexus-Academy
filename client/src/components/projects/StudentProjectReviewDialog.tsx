@@ -4,7 +4,13 @@
  */
 
 import { useState } from "react";
-import { AlertCircle, CheckCircle, XCircle, GraduationCap, Users } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle,
+  XCircle,
+  GraduationCap,
+  Users,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -45,7 +51,9 @@ export function StudentProjectReviewDialog({
   const [step, setStep] = useState<"choose" | "approve" | "reject">("choose");
   const [rejectionReason, setRejectionReason] = useState("");
   const [becomeAdvisor, setBecomeAdvisor] = useState(true);
-  const [maxMembers, setMaxMembers] = useState(proposal.suggestedMaxMembers ?? 10);
+  const [maxMembers, setMaxMembers] = useState(
+    proposal.suggestedMaxMembers ?? 10
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const reviewMutation = trpc.studentProjects.review.useMutation();
@@ -110,12 +118,18 @@ export function StudentProjectReviewDialog({
 
         {/* Proposal summary always visible */}
         <div className="bg-[#F9FAFB] rounded-xl border border-[#E5E7EB] p-4 space-y-1">
-          <p className="text-xs text-[#6B7280] font-600 uppercase tracking-wide">Proposta</p>
+          <p className="text-xs text-[#6B7280] font-600 uppercase tracking-wide">
+            Proposta
+          </p>
           <p className="font-700 text-[#1F2937]">{proposal.title}</p>
           <div className="flex items-center gap-2 flex-wrap">
-            <Badge variant="secondary" className="text-xs">{proposal.thematicArea}</Badge>
+            <Badge variant="secondary" className="text-xs">
+              {proposal.thematicArea}
+            </Badge>
             {proposal.studentName && (
-              <span className="text-xs text-[#6B7280]">por {proposal.studentName}</span>
+              <span className="text-xs text-[#6B7280]">
+                por {proposal.studentName}
+              </span>
             )}
           </div>
         </div>
@@ -162,10 +176,13 @@ export function StudentProjectReviewDialog({
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <GraduationCap className="w-4 h-4 text-[#24B68E]" />
-                    <span className="font-700 text-[#1F2937] text-sm">Tornar-se Orientador</span>
+                    <span className="font-700 text-[#1F2937] text-sm">
+                      Tornar-se Orientador
+                    </span>
                   </div>
                   <p className="text-xs text-[#6B7280] leading-relaxed">
-                    Cria um projeto oficial e você vira o orientador. O aluno entra como membro proponente.
+                    Cria um projeto oficial e você vira o orientador. O aluno
+                    entra como membro proponente.
                   </p>
                 </div>
                 <Switch
@@ -185,11 +202,14 @@ export function StudentProjectReviewDialog({
                     min={1}
                     max={100}
                     value={maxMembers}
-                    onChange={(e) => setMaxMembers(parseInt(e.target.value) || 10)}
+                    onChange={e =>
+                      setMaxMembers(parseInt(e.target.value) || 10)
+                    }
                     className="rounded-lg border-[#E5E7EB] h-9 text-sm"
                   />
                   <p className="text-xs text-[#9CA3AF]">
-                    Sugestão do aluno: {proposal.suggestedMaxMembers ?? 5} membros
+                    Sugestão do aluno: {proposal.suggestedMaxMembers ?? 5}{" "}
+                    membros
                   </p>
                 </div>
               )}
@@ -212,8 +232,8 @@ export function StudentProjectReviewDialog({
                 {isSubmitting
                   ? "Processando..."
                   : becomeAdvisor
-                  ? "Aprovar e Orientar"
-                  : "Confirmar Aprovação"}
+                    ? "Aprovar e Orientar"
+                    : "Confirmar Aprovação"}
               </Button>
             </DialogFooter>
           </div>
@@ -225,25 +245,31 @@ export function StudentProjectReviewDialog({
             <Alert className="bg-red-50 border-red-200">
               <XCircle className="h-4 w-4 text-red-600" />
               <AlertDescription className="text-red-800">
-                Rejeitar <strong>{proposal.title}</strong>. O aluno poderá revisar e reenviar.
+                Rejeitar <strong>{proposal.title}</strong>. O aluno poderá
+                revisar e reenviar.
               </AlertDescription>
             </Alert>
 
             <div className="space-y-2">
-              <Label htmlFor="rejection-reason" className="text-sm font-700 text-[#1F2937]">
+              <Label
+                htmlFor="rejection-reason"
+                className="text-sm font-700 text-[#1F2937]"
+              >
                 Motivo da Rejeição *
               </Label>
               <Textarea
                 id="rejection-reason"
                 placeholder="Explique o motivo e o que pode ser melhorado (mínimo 5 caracteres)..."
                 value={rejectionReason}
-                onChange={(e) => setRejectionReason(e.target.value)}
+                onChange={e => setRejectionReason(e.target.value)}
                 minLength={5}
                 maxLength={500}
                 rows={4}
                 className="resize-none rounded-xl border-[#E5E7EB] focus:border-[#24B68E]"
               />
-              <p className="text-xs text-[#9CA3AF]">{rejectionReason.length}/500</p>
+              <p className="text-xs text-[#9CA3AF]">
+                {rejectionReason.length}/500
+              </p>
             </div>
 
             <DialogFooter className="gap-2">

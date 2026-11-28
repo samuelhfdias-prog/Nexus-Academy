@@ -1,7 +1,11 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import { COOKIE_NAME } from "@shared/const";
 import type { User } from "../../drizzle/schema";
-import { getSessionCookieOptions, SESSION_RENEW_THRESHOLD_MS, SESSION_TTL_MS } from "./cookies";
+import {
+  getSessionCookieOptions,
+  SESSION_RENEW_THRESHOLD_MS,
+  SESSION_TTL_MS,
+} from "./cookies";
 import { sdk } from "./sdk";
 
 export type TrpcContext = {
@@ -10,7 +14,9 @@ export type TrpcContext = {
   user: User | null;
 };
 
-export async function createContext(opts: CreateExpressContextOptions): Promise<TrpcContext> {
+export async function createContext(
+  opts: CreateExpressContextOptions
+): Promise<TrpcContext> {
   let user: User | null = null;
 
   try {
@@ -21,7 +27,10 @@ export async function createContext(opts: CreateExpressContextOptions): Promise<
     const msLeft = session.exp * 1000 - Date.now();
     if (msLeft < SESSION_RENEW_THRESHOLD_MS) {
       const token = await sdk.createSessionToken(authed);
-      opts.res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(opts.req), maxAge: SESSION_TTL_MS });
+      opts.res.cookie(COOKIE_NAME, token, {
+        ...getSessionCookieOptions(opts.req),
+        maxAge: SESSION_TTL_MS,
+      });
     }
   } catch {
     // Autenticação é opcional para procedures públicas.
