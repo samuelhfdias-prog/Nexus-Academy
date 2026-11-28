@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { appRouter } from "./routers";
+import * as dbModule from "./db";
 import { COOKIE_NAME } from "../shared/const";
 import type { TrpcContext } from "./_core/context";
 
@@ -47,6 +48,8 @@ vi.mock("./db", () => ({
   upsertUser: vi.fn().mockResolvedValue(undefined),
   getUserByOpenId: vi.fn().mockResolvedValue(undefined),
   getDb: vi.fn().mockResolvedValue(null),
+  bumpSessionVersion: vi.fn().mockResolvedValue(undefined),
+  countAdmins: vi.fn().mockResolvedValue(2),
 }));
 
 // ─── Context Factories ────────────────────────────────────────────────────────
@@ -248,6 +251,7 @@ describe("admin", () => {
   it("updateUserRole → succeeds for admin", async () => {
     const { ctx } = createUserContext("admin");
     const caller = appRouter.createCaller(ctx);
+    vi.mocked(dbModule.getUserById).mockResolvedValueOnce({ id: 2, role: "aluno" } as never);
     const result = await caller.admin.updateUserRole({ userId: 2, role: "professor" });
     expect(result.success).toBe(true);
   });

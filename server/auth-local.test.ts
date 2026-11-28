@@ -16,7 +16,9 @@ import {
   verifyPassword,
   loginUser,
   registerUser,
+  LOGIN_FAILED_MSG,
 } from "./auth-local";
+import { toSelfUser } from "./_core/userDto";
 
 // ─── Mock do módulo de banco de dados ────────────────────────────────────────
 vi.mock("./db", () => ({
@@ -271,7 +273,7 @@ describe("loginUser", () => {
     const result = await loginUser("naoexiste@fatec.sp.gov.br", "Nexus@2026!");
     expect(result.success).toBe(false);
     // SEGURANÇA: Mensagem idêntica à de senha errada (não revela se email existe)
-    expect(result.error).toBe("Credenciais inválidas. Verifique o email e a senha.");
+    expect(result.error).toBe(LOGIN_FAILED_MSG);
   });
 
   it("retorna mensagem genérica quando senha está errada (anti-enumeração)", async () => {
@@ -304,10 +306,10 @@ describe("loginUser", () => {
     const result = await loginUser("test@fatec.sp.gov.br", "SenhaErrada@2026!");
     expect(result.success).toBe(false);
     // SEGURANÇA: Mesma mensagem para email inexistente e senha errada
-    expect(result.error).toBe("Credenciais inválidas. Verifique o email e a senha.");
+    expect(result.error).toBe(LOGIN_FAILED_MSG);
   });
 
-  it("informa tentativas restantes quando senha está errada", async () => {
+  it("não revela tentativas restantes quando senha está errada", async () => {
     const realHash = await bcrypt.hash("SenhaCorreta@2026!", 4);
     const mockDb = {
       select: vi.fn().mockReturnValue({
@@ -336,8 +338,9 @@ describe("loginUser", () => {
 
     const result = await loginUser("test@fatec.sp.gov.br", "SenhaErrada@2026!");
     expect(result.success).toBe(false);
-    // Deve informar tentativas restantes (5 - 3 = 2)
-    expect(result.remainingAttempts).toBe(2);
+    // SEGURANÇA: não informa tentativas restantes (isso revelaria que o e-mail existe)
+    expect(result.error).toBe(LOGIN_FAILED_MSG);
+    expect(result).not.toHaveProperty("remainingAttempts");
   });
 
   it("bloqueia conta após 5 tentativas falhadas (account lockout)", async () => {
@@ -375,7 +378,7 @@ describe("loginUser", () => {
     expect(updatedData.lockedUntil).toBeInstanceOf(Date);
   });
 
-  it("informa tempo de bloqueio quando conta está bloqueada", async () => {
+  it("conta bloqueada recebe mensagem genérica (sem revelar o bloqueio)", async () => {
     const lockedUntil = new Date(Date.now() + 10 * 60 * 1000); // 10 min no futuro
     const mockDb = {
       select: vi.fn().mockReturnValue({
@@ -399,8 +402,9 @@ describe("loginUser", () => {
 
     const result = await loginUser("test@fatec.sp.gov.br", "qualquer");
     expect(result.success).toBe(false);
-    expect(result.error).toContain("bloqueada");
-    expect(result.lockedUntil).toBeDefined();
+    // SEGURANÇA: conta bloqueada recebe a mesma mensagem de credenciais inválidas
+    expect(result.error).toBe(LOGIN_FAILED_MSG);
+    expect(result).not.toHaveProperty("lockedUntil");
   });
 
   it("login bem-sucedido retorna dados do utilizador sem passwordHash", async () => {
@@ -435,8 +439,8 @@ describe("loginUser", () => {
     expect(result.user).toBeDefined();
     expect(result.user?.id).toBe(42);
     expect(result.user?.email).toBe("aluno@fatec.sp.gov.br");
-    // SEGURANÇA: passwordHash NUNCA deve ser retornado ao cliente
-    expect((result.user as any)?.passwordHash).toBeUndefined();
+    // SEGURANÇA: o DTO enviado ao cliente NUNCA contém passwordHash
+    expect(toSelfUser(result.user!)).not.toHaveProperty("passwordHash");
   });
 
   it("login bem-sucedido reseta contadores de segurança", async () => {

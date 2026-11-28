@@ -38,7 +38,7 @@
 
 import bcrypt from "bcrypt";
 import { eq } from "drizzle-orm";
-import { users } from "../drizzle/schema";
+import { users, type User } from "../drizzle/schema";
 import { getDb } from "./db";
 import { nanoid } from "nanoid";
 
@@ -56,8 +56,25 @@ const BCRYPT_ROUNDS = 12;
 /** Máximo de tentativas de login antes de bloquear a conta. */
 const MAX_LOGIN_ATTEMPTS = 5;
 
-/** Tempo de bloqueio em milissegundos (15 minutos). */
-const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
+/** Bloqueio progressivo: 1 min na 5ª falha, dobrando a cada nova falha, até 15 min. */
+const LOCKOUT_BASE_MS = 60 * 1000;
+const LOCKOUT_MAX_MS = 15 * 60 * 1000;
+
+export function lockoutDurationMs(failedAttempts: number): number {
+  if (failedAttempts < MAX_LOGIN_ATTEMPTS) return 0;
+  return Math.min(LOCKOUT_MAX_MS, LOCKOUT_BASE_MS * 2 ** (failedAttempts - MAX_LOGIN_ATTEMPTS));
+}
+
+/**
+ * Mensagem ÚNICA para qualquer falha de login (e-mail inexistente, senha
+ * errada ou conta bloqueada). Mensagens diferentes permitiriam descobrir
+ * quais e-mails estão cadastrados (CWE-203).
+ */
+export const LOGIN_FAILED_MSG =
+  "E-mail ou senha incorretos. Após várias tentativas seguidas, aguarde alguns minutos antes de tentar de novo.";
+
+/** Hash fictício para igualar o tempo de resposta quando o usuário não existe. */
+const DUMMY_HASH = bcrypt.hashSync("dummy_password_for_constant_timing", BCRYPT_ROUNDS);
 
 /**
  * Lista de senhas comuns que devem ser rejeitadas.
@@ -94,19 +111,10 @@ export interface PasswordValidation {
 /** Resultado de operações de autenticação (login/registro). */
 export interface AuthResult {
   success: boolean;
-  user?: {
-    id: number;
-    openId: string;
-    name: string | null;
-    email: string | null;
-    role: "aluno" | "professor" | "admin";
-  };
+  /** Linha completa do usuário — uso interno. Converter com toSelfUser() antes de responder. */
+  user?: User;
   /** Mensagem de erro genérica (nunca revela detalhes internos). */
   error?: string;
-  /** Tentativas restantes antes do bloqueio. */
-  remainingAttempts?: number;
-  /** Data/hora até quando a conta está bloqueada. */
-  lockedUntil?: Date;
 }
 
 // ─── Validação de Força de Senha ─────────────────────────────────────────────
@@ -244,25 +252,16 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 // ─── Registro de Utilizador ──────────────────────────────────────────────────
 
 /**
- * Regista um novo utilizador com senha segura.
+ * Cadastra um novo usuário com senha segura.
  *
- * Fluxo de segurança:
- * 1. Valida força da senha antes de qualquer operação de banco.
- * 2. Verifica duplicidade de email com mensagem genérica (anti-enumeração).
- * 3. Gera hash bcrypt com salt automático.
- * 4. Persiste apenas o hash — NUNCA a senha em texto puro.
- * 5. Gera openId único prefixado com "local_" para distinguir de contas OAuth.
- *
- * @param email - Email do utilizador (identificador único)
- * @param password - Senha em texto puro (será imediatamente descartada após hash)
- * @param name - Nome completo do utilizador
- * @param role - Papel no sistema (padrão: "aluno")
+ * SEGURANÇA: todo cadastro público nasce com papel "aluno". Promoção a
+ * professor/admin é feita somente por um administrador (admin.updateUserRole).
+ * Antes, o cliente podia enviar role="professor" e ganhar privilégios.
  */
 export async function registerUser(
   email: string,
   password: string,
   name: string,
-  role: "aluno" | "professor" = "aluno",
   birthDate?: string
 ): Promise<AuthResult> {
   const db = await getDb();
@@ -270,29 +269,19 @@ export async function registerUser(
     return { success: false, error: "Serviço temporariamente indisponível. Tente novamente em instantes." };
   }
 
-  // ── Passo 1: Validar força da senha ──
   const validation = validatePasswordStrength(password);
   if (!validation.isValid) {
-    return {
-      success: false,
-      error: validation.errors[0] ?? "Senha não atende aos requisitos de segurança",
-    };
+    return { success: false, error: validation.errors[0] ?? "Senha não atende aos requisitos de segurança" };
   }
 
-  // ── Passo 2: Verificar duplicidade de email ──
-  // SEGURANÇA: Mensagem genérica para prevenir enumeração de utilizadores.
-  // Um atacante não deve conseguir descobrir quais emails estão cadastrados.
-  try {
-    const existing = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.email, email.toLowerCase().trim()))
-      .limit(1);
+  const normalizedEmail = email.toLowerCase().trim();
 
+  try {
+    const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, normalizedEmail)).limit(1);
     if (existing.length > 0) {
       return {
         success: false,
-        error: "Não foi possível completar o registro. Verifique os dados informados e tente novamente.",
+        error: "Não foi possível concluir o cadastro. Verifique os dados informados ou faça login.",
       };
     }
   } catch (dbError) {
@@ -300,8 +289,6 @@ export async function registerUser(
     return { success: false, error: "Erro interno. Tente novamente mais tarde." };
   }
 
-  // ── Passo 3: Gerar hash bcrypt ──
-  // A senha em texto puro é descartada após esta operação.
   let passwordHash: string;
   try {
     passwordHash = await hashPassword(password);
@@ -310,17 +297,15 @@ export async function registerUser(
     return { success: false, error: "Erro interno ao processar credenciais." };
   }
 
-  // ── Passo 4: Persistir utilizador com hash ──
   const openId = `local_${nanoid(32)}`;
-
   try {
     await db.insert(users).values({
       openId,
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
       name: name.trim(),
-      passwordHash, // Apenas o hash — NUNCA texto puro
+      passwordHash,
       loginMethod: "local",
-      role,
+      role: "aluno",
       birthDate: birthDate ?? null,
       lastSignedIn: new Date().toISOString(),
     });
@@ -329,48 +314,25 @@ export async function registerUser(
     return { success: false, error: "Erro ao criar conta. Tente novamente." };
   }
 
-  // ── Passo 5: Retornar dados do utilizador criado ──
-  const [newUser] = await db
-    .select()
-    .from(users)
-    .where(eq(users.openId, openId))
-    .limit(1);
-
+  const [newUser] = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
   if (!newUser) {
     return { success: false, error: "Erro interno ao finalizar criação de conta." };
   }
-
-  return {
-    success: true,
-    user: {
-      id: newUser.id,
-      openId: newUser.openId,
-      name: newUser.name,
-      email: newUser.email,
-      role: newUser.role,
-    },
-  };
+  return { success: true, user: newUser };
 }
 
 // ─── Login Local ─────────────────────────────────────────────────────────────
 
 /**
- * Autentica um utilizador com email e senha.
+ * Autentica um usuário com e-mail e senha.
  *
- * Fluxo de segurança:
- * 1. Busca utilizador por email.
- * 2. Se não encontrado: executa hash "fantasma" para manter timing constante
- *    e retorna mensagem genérica (previne enumeração de utilizadores por timing).
- * 3. Verifica bloqueio de conta (account lockout).
- * 4. Verifica senha com bcrypt.compare() (timing constante integrado).
- * 5. Em caso de falha: incrementa contador e bloqueia se necessário.
- * 6. Em caso de sucesso: reseta contadores e atualiza lastSignedIn.
- *
- * IMPORTANTE: Mensagens de erro são intencionalmente genéricas.
- * Nunca revelar se o email existe ou não no sistema.
- *
- * @param email - Email fornecido pelo utilizador
- * @param password - Senha fornecida pelo utilizador
+ * - Usuário inexistente: compara com um hash fictício (mesmo custo de tempo).
+ * - Conta bloqueada: a senha ainda é verificada (tempo constante), mas o login
+ *   é recusado e o contador NÃO aumenta — assim um atacante não consegue
+ *   prolongar indefinidamente o bloqueio de uma vítima.
+ * - Falha: incrementa o contador; a partir da 5ª, bloqueio progressivo
+ *   (1, 2, 4, 8, 15 min).
+ * - Todas as falhas retornam exatamente a mesma mensagem.
  */
 export async function loginUser(email: string, password: string): Promise<AuthResult> {
   const db = await getDb();
@@ -378,47 +340,20 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
     return { success: false, error: "Serviço temporariamente indisponível. Tente novamente em instantes." };
   }
 
-  // ── Passo 1: Buscar utilizador por email ──
-  let user;
+  let user: User | undefined;
   try {
-    const result = await db
-      .select()
-      .from(users)
-      .where(eq(users.email, email.toLowerCase().trim()))
-      .limit(1);
+    const result = await db.select().from(users).where(eq(users.email, email.toLowerCase().trim())).limit(1);
     user = result[0];
   } catch (dbError) {
     console.error("[Auth] Database error during login:", dbError);
     return { success: false, error: "Erro interno. Tente novamente mais tarde." };
   }
 
-  // ── Passo 2: Timing constante quando utilizador não existe ──
-  // SEGURANÇA (CWE-203): Executar operação de hash mesmo quando o utilizador
-  // não existe, para que o tempo de resposta seja idêntico ao de uma senha errada.
-  // Sem isso, um atacante poderia medir o tempo de resposta para descobrir
-  // quais emails estão cadastrados (user enumeration via timing attack).
   if (!user || !user.passwordHash) {
-    await bcrypt.hash("dummy_password_for_constant_timing_prevention", BCRYPT_ROUNDS);
-    return {
-      success: false,
-      error: "Credenciais inválidas. Verifique o email e a senha.",
-    };
+    await bcrypt.compare(password, DUMMY_HASH);
+    return { success: false, error: LOGIN_FAILED_MSG };
   }
 
-  // ── Passo 3: Verificar bloqueio de conta (Account Lockout) ──
-  // Previne ataques de força bruta online ao limitar tentativas consecutivas.
-  if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
-    const remainingMs = new Date(user.lockedUntil).getTime() - Date.now();
-    const remainingMin = Math.ceil(remainingMs / 60000);
-    return {
-      success: false,
-      error: `Conta temporariamente bloqueada por segurança. Tente novamente em ${remainingMin} minuto(s).`,
-      lockedUntil: new Date(user.lockedUntil),
-    };
-  }
-
-  // ── Passo 4: Verificar senha com bcrypt ──
-  // bcrypt.compare() usa timing constante internamente (safe comparison).
   let isValid: boolean;
   try {
     isValid = await verifyPassword(password, user.passwordHash);
@@ -427,56 +362,41 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
     return { success: false, error: "Erro interno ao verificar credenciais." };
   }
 
+  const now = new Date();
+  const isLocked = user.lockedUntil instanceof Date && user.lockedUntil > now;
+  if (isLocked) {
+    return { success: false, error: LOGIN_FAILED_MSG };
+  }
+
   if (!isValid) {
-    // ── Passo 5a: Incrementar tentativas falhadas ──
-    const newAttempts = (user.failedLoginAttempts ?? 0) + 1;
-    const updateData: Record<string, unknown> = {
-      failedLoginAttempts: newAttempts,
-      lastFailedLogin: new Date().toISOString(),
-    };
-
-    // Bloquear conta se exceder o limite de tentativas
-    if (newAttempts >= MAX_LOGIN_ATTEMPTS) {
-      updateData.lockedUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
-      console.warn(`[Auth] Account locked for email hash: ${email.substring(0, 3)}***`);
-    }
-
+    const attempts = (user.failedLoginAttempts ?? 0) + 1;
+    const lockMs = lockoutDurationMs(attempts);
     try {
-      await db.update(users).set(updateData).where(eq(users.id, user.id));
+      await db
+        .update(users)
+        .set({
+          failedLoginAttempts: attempts,
+          // Date (não string): a coluna é integer({ mode: "timestamp" }).
+          // Passar toISOString() lançava TypeError e o bloqueio nunca funcionava.
+          lastFailedLogin: now,
+          lockedUntil: lockMs > 0 ? new Date(now.getTime() + lockMs) : null,
+        })
+        .where(eq(users.id, user.id));
     } catch (updateError) {
       console.error("[Auth] Failed to update failed attempts:", updateError);
     }
-
-    const remaining = Math.max(0, MAX_LOGIN_ATTEMPTS - newAttempts);
-    return {
-      success: false,
-      // SEGURANÇA: Mensagem genérica — não revela qual campo está errado.
-      error: "Credenciais inválidas. Verifique o email e a senha.",
-      remainingAttempts: remaining,
-    };
+    if (lockMs > 0) console.warn(`[Auth] Conta ${user.id} bloqueada por ${lockMs / 60000} min`);
+    return { success: false, error: LOGIN_FAILED_MSG };
   }
 
-  // ── Passo 5b: Login bem-sucedido — resetar contadores de segurança ──
   try {
-    await db.update(users).set({
-      failedLoginAttempts: 0,
-      lockedUntil: null,
-      lastFailedLogin: null,
-      lastSignedIn: new Date().toISOString(),
-    }).where(eq(users.id, user.id));
+    await db
+      .update(users)
+      .set({ failedLoginAttempts: 0, lockedUntil: null, lastFailedLogin: null, lastSignedIn: now.toISOString() })
+      .where(eq(users.id, user.id));
   } catch (updateError) {
     console.error("[Auth] Failed to reset login counters:", updateError);
-    // Não falhar o login por erro no reset de contadores
   }
 
-  return {
-    success: true,
-    user: {
-      id: user.id,
-      openId: user.openId,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    },
-  };
+  return { success: true, user };
 }

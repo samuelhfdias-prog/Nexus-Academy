@@ -42,6 +42,16 @@ export async function getDb() {
   return _db;
 }
 
+/** Escapa curingas do LIKE para que a busca trate % e _ como texto. */
+export function escapeLike(term: string) {
+  return term.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/** Apenas para testes: descarta a conexão para que DATABASE_URL seja relido. */
+export function resetDbForTests() {
+  _db = null;
+}
+
 // ─── Users ────────────────────────────────────────────────────────────────────
 
 export async function upsertUser(user: InsertUser): Promise<void> {
@@ -171,6 +181,7 @@ export async function getProjects(filters?: {
   search?: string;
   page?: number;
   limit?: number;
+  /** Admin: inclui privados, pausados e não aprovados. */
   includePrivate?: boolean;
 }) {
   const db = await getDb();
@@ -188,10 +199,11 @@ export async function getProjects(filters?: {
     conditions.push(eq(projects.thematicArea, filters.thematicArea));
   }
   if (filters?.search) {
+    const pattern = `%${escapeLike(filters.search)}%`;
     conditions.push(
       or(
-        like(projects.title, `%${filters.search}%`),
-        like(projects.description, `%${filters.search}%`)
+        sql`${projects.title} LIKE ${pattern} ESCAPE '\\'`,
+        sql`${projects.description} LIKE ${pattern} ESCAPE '\\'`
       )
     );
   }
@@ -199,6 +211,8 @@ export async function getProjects(filters?: {
   // Se não estivermos forçando a inclusão de privados/pausados (ex: admin), esconder
   if (!filters?.includePrivate) {
     conditions.push(eq(projects.isPublic, true));
+    // Projetos em rascunho, pendentes ou rejeitados não são públicos.
+    conditions.push(eq(projects.approvalStatus, "aprovado"));
     // Se não filtrar por status específico que mostre pausados, oculta pausados
     if (filters?.status !== "em_pausa") {
       conditions.push(or(eq(projects.status, "ativo"), eq(projects.status, "concluido")));
@@ -210,7 +224,7 @@ export async function getProjects(filters?: {
   const data = await db
     .select({
       project: projects,
-      owner: { id: users.id, name: users.name, email: users.email, role: users.role },
+      owner: { id: users.id, name: users.name, role: users.role },
       memberCount: sql<number>`(SELECT count(*) FROM ${projectMembers} WHERE ${projectMembers.projectId} = ${projects.id})`,
     })
     .from(projects)
@@ -234,7 +248,7 @@ export async function getProjectById(id: number) {
   const result = await db
     .select({
       project: projects,
-      owner: { id: users.id, name: users.name, email: users.email, role: users.role },
+      owner: { id: users.id, name: users.name, role: users.role, avatarUrl: users.avatarUrl },
     })
     .from(projects)
     .leftJoin(users, eq(projects.ownerId, users.id))
@@ -266,7 +280,7 @@ export async function getProjectMembers(projectId: number) {
   const db = await getDb();
   if (!db) return [];
   return db
-    .select({ member: projectMembers, user: { id: users.id, name: users.name, email: users.email, role: users.role, avatarUrl: users.avatarUrl } })
+    .select({ member: projectMembers, user: { id: users.id, name: users.name, role: users.role, avatarUrl: users.avatarUrl } })
     .from(projectMembers)
     .innerJoin(users, eq(projectMembers.userId, users.id))
     .where(eq(projectMembers.projectId, projectId));
@@ -459,27 +473,37 @@ export async function deleteProjectTask(id: number) {
 
 // ─── Dashboard Stats ──────────────────────────────────────────────────────────
 
-export async function getDashboardStats() {
+/**
+ * @param includeAll true apenas para admin. Demais usuários veem somente
+ *   indicadores de projetos públicos e aprovados.
+ */
+export async function getDashboardStats(includeAll = false) {
   const db = await getDb();
   if (!db) return null;
 
-  const [totalProjects] = await db.select({ count: sql<number>`count(*)` }).from(projects);
+  const visible = includeAll
+    ? undefined
+    : and(eq(projects.isPublic, true), eq(projects.approvalStatus, "aprovado"));
+
+  const [totalProjects] = await db.select({ count: sql<number>`count(*)` }).from(projects).where(visible);
   const [activeProjects] = await db
     .select({ count: sql<number>`count(*)` })
     .from(projects)
-    .where(eq(projects.status, "ativo"));
+    .where(and(eq(projects.status, "ativo"), visible));
   const [totalMembers] = await db.select({ count: sql<number>`count(*)` }).from(users);
   const [totalSkills] = await db.select({ count: sql<number>`count(*)` }).from(skills);
 
   const byArea = await db
     .select({ area: projects.thematicArea, count: sql<number>`count(*)` })
     .from(projects)
+    .where(visible)
     .groupBy(projects.thematicArea)
     .orderBy(desc(sql<number>`count(*)`));
 
   const byStatus = await db
     .select({ status: projects.status, count: sql<number>`count(*)` })
     .from(projects)
+    .where(visible)
     .groupBy(projects.status);
 
   const recentProjects = await db
@@ -489,6 +513,7 @@ export async function getDashboardStats() {
     })
     .from(projects)
     .leftJoin(users, eq(projects.ownerId, users.id))
+    .where(visible)
     .orderBy(desc(projects.createdAt))
     .limit(5);
 
@@ -503,21 +528,25 @@ export async function getDashboardStats() {
   };
 }
 
-export async function getUserProjects(userId: number) {
+/** @param publicOnly true quando quem consulta é um terceiro (perfil alheio). */
+export async function getUserProjects(userId: number, publicOnly = false) {
   const db = await getDb();
-  if (!db) return [];
+  if (!db) return { owned: [], memberOf: [] };
+  const visible = publicOnly
+    ? and(eq(projects.isPublic, true), eq(projects.approvalStatus, "aprovado"))
+    : undefined;
 
   const owned = await db
     .select({ project: projects })
     .from(projects)
-    .where(eq(projects.ownerId, userId))
+    .where(and(eq(projects.ownerId, userId), visible))
     .orderBy(desc(projects.createdAt));
 
   const memberOf = await db
     .select({ project: projects })
     .from(projectMembers)
     .innerJoin(projects, eq(projectMembers.projectId, projects.id))
-    .where(eq(projectMembers.userId, userId))
+    .where(and(eq(projectMembers.userId, userId), visible))
     .orderBy(desc(projects.createdAt));
 
   return { owned: owned.map((r) => r.project), memberOf: memberOf.map((r) => r.project) };
@@ -623,4 +652,98 @@ export async function markNotificationsRead(userId: number) {
   const db = await getDb();
   if (!db) return;
   await db.update(notifications).set({ read: true }).where(eq(notifications.userId, userId));
+}
+
+// ─── Consultas de suporte à autorização ──────────────────────────────────────
+
+export async function getTaskById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const [row] = await db.select().from(projectTasks).where(eq(projectTasks.id, id)).limit(1);
+  return row ?? null;
+}
+
+export async function getParticipationRequestById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const [row] = await db.select().from(participationRequests).where(eq(participationRequests.id, id)).limit(1);
+  return row ?? null;
+}
+
+export async function countProjectMembers(projectId: number) {
+  const db = await getDb();
+  if (!db) return 0;
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(projectMembers)
+    .where(eq(projectMembers.projectId, projectId));
+  return Number(count);
+}
+
+/** Projetos aguardando aprovação — sem paginação herdada e incluindo privados. */
+export async function getPendingProjects() {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select({ project: projects, owner: { id: users.id, name: users.name, role: users.role } })
+    .from(projects)
+    .leftJoin(users, eq(projects.ownerId, users.id))
+    .where(eq(projects.approvalStatus, "pendente_aprovacao"))
+    .orderBy(desc(projects.submittedAt));
+}
+
+export class CapacityError extends Error {}
+export class StateConflictError extends Error {}
+
+/**
+ * Aprova uma solicitação e adiciona o membro na MESMA transação, revalidando
+ * status e capacidade dentro dela (evita duplicidade e corrida entre aprovações).
+ */
+export async function approveParticipationRequest(requestId: number, reviewerId: number, maxMembers: number | null) {
+  const db = await getDb();
+  if (!db) throw new Error("DB indisponível");
+  return db.transaction(async (tx) => {
+    const [req] = await tx.select().from(participationRequests).where(eq(participationRequests.id, requestId)).limit(1);
+    if (!req || req.status !== "pendente") throw new StateConflictError("Solicitação já foi revisada.");
+
+    const [already] = await tx
+      .select({ id: projectMembers.id })
+      .from(projectMembers)
+      .where(and(eq(projectMembers.projectId, req.projectId), eq(projectMembers.userId, req.userId)))
+      .limit(1);
+
+    if (!already) {
+      const [{ count }] = await tx
+        .select({ count: sql<number>`count(*)` })
+        .from(projectMembers)
+        .where(eq(projectMembers.projectId, req.projectId));
+      if (maxMembers != null && Number(count) >= maxMembers) {
+        throw new CapacityError("O projeto já atingiu o número máximo de membros.");
+      }
+      await tx.insert(projectMembers).values({ projectId: req.projectId, userId: req.userId });
+    }
+
+    await tx
+      .update(participationRequests)
+      .set({ status: "aprovado", reviewedBy: reviewerId, reviewedAt: new Date().toISOString() })
+      .where(eq(participationRequests.id, requestId));
+    return req;
+  });
+}
+
+/** Invalida todas as sessões ativas do usuário. */
+export async function bumpSessionVersion(userId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db
+    .update(users)
+    .set({ sessionVersion: sql`${users.sessionVersion} + 1` })
+    .where(eq(users.id, userId));
+}
+
+export async function countAdmins() {
+  const db = await getDb();
+  if (!db) return 0;
+  const [{ count }] = await db.select({ count: sql<number>`count(*)` }).from(users).where(eq(users.role, "admin"));
+  return Number(count);
 }

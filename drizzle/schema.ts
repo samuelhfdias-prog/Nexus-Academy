@@ -28,6 +28,8 @@ export const users = sqliteTable("users", {
   failedLoginAttempts: integer("failedLoginAttempts", { mode: "number" }).default(0).notNull(),
   lockedUntil: integer("lockedUntil", { mode: "timestamp" }),
   lastFailedLogin: integer("lastFailedLogin", { mode: "timestamp" }),
+  // Incrementado no logout, troca de papel ou de senha: invalida JWTs antigos.
+  sessionVersion: integer("sessionVersion", { mode: "number" }).default(0).notNull(),
   createdAt: timestampNow(),
   updatedAt: timestampUpdate(),
   lastSignedIn: text("lastSignedIn").default(sql`CURRENT_TIMESTAMP`).notNull(),

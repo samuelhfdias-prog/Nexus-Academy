@@ -2,12 +2,51 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
+import helmet from "helmet";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { registerOAuthRoutes } from "./oauth";
+import { ENV } from "./env";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+
+/**
+ * Cabeçalhos de segurança. A CSP só é aplicada em produção porque o servidor de
+ * desenvolvimento do Vite injeta scripts inline (HMR).
+ */
+function securityHeaders() {
+  const analyticsOrigin = (() => {
+    try {
+      return process.env.VITE_ANALYTICS_ENDPOINT ? new URL(process.env.VITE_ANALYTICS_ENDPOINT).origin : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  return helmet({
+    contentSecurityPolicy: ENV.isProduction
+      ? {
+          useDefaults: true,
+          directives: {
+            "default-src": ["'self'"],
+            "script-src": ["'self'", ...(analyticsOrigin ? [analyticsOrigin] : [])],
+            "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+            "font-src": ["'self'", "https://fonts.gstatic.com", "data:"],
+            "img-src": ["'self'", "data:", "blob:"],
+            "connect-src": ["'self'", ...(analyticsOrigin ? [analyticsOrigin] : [])],
+            "frame-ancestors": ["'none'"],
+            "object-src": ["'none'"],
+            "base-uri": ["'self'"],
+            "form-action": ["'self'"],
+            // HSTS já força HTTPS; este diretivo quebraria `pnpm start` servido em HTTP.
+            "upgrade-insecure-requests": null,
+          },
+        }
+      : false,
+    strictTransportSecurity: ENV.isProduction ? { maxAge: 15552000, includeSubDomains: true } : false,
+    crossOriginEmbedderPolicy: false,
+  });
+}
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -31,11 +70,18 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
-  // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
+
+  app.disable("x-powered-by");
+  // Necessário atrás de proxy reverso (Nginx, Render, Railway…) para que
+  // req.ip e req.protocol reflitam o cliente real (rate limit e cookie secure).
+  if (ENV.trustProxy > 0) app.set("trust proxy", ENV.trustProxy);
+
+  app.use(securityHeaders());
+
+  // A API só recebe JSON pequeno; 50 MB permitia esgotar memória com um único POST.
+  app.use(express.json({ limit: "100kb" }));
+  app.use(express.urlencoded({ limit: "100kb", extended: false }));
   registerStorageProxy(app);
-  registerOAuthRoutes(app);
   // tRPC API
   app.use(
     "/api/trpc",
