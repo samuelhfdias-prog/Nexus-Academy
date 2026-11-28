@@ -22,6 +22,7 @@ export function isMailConfigured() {
  * Envia um e-mail. Nunca lança: falhas de envio são registradas e o chamador
  * segue (ex.: o pedido de redefinição sempre responde igual, por segurança).
  *
+ * Com SMTP_URL: envia por SMTP (inclusive em testes; ver mailer.test.ts).
  * Sem SMTP_URL:
  * - testes: guarda em `mailOutboxForTests`;
  * - desenvolvimento: registra o conteúdo no log (para copiar o link);
@@ -29,12 +30,12 @@ export function isMailConfigured() {
  *   pode gerar o link de redefinição pelo painel.
  */
 export async function sendMail(mail: Mail): Promise<boolean> {
-  if (ENV.isTest) {
-    mailOutboxForTests.push(mail);
-    return true;
-  }
   const t = getTransporter();
   if (!t) {
+    if (ENV.isTest) {
+      mailOutboxForTests.push(mail);
+      return true;
+    }
     if (ENV.isProduction) {
       logger.warn(
         { subject: mail.subject },
