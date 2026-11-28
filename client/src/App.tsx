@@ -16,6 +16,8 @@ import Skills from "./pages/Skills";
 import About from "./pages/About";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import MinhasPropostas from "./pages/MinhasPropostas";
 import ProjectApprovals from "./pages/ProjectApprovals";
 
@@ -29,6 +31,8 @@ function Router() {
       <Route path="/competencias" component={Skills} />
       <Route path="/login" component={Login} />
       <Route path="/registro" component={Register} />
+      <Route path="/esqueci-senha" component={ForgotPassword} />
+      <Route path="/redefinir-senha" component={ResetPassword} />
 
       {/* IMPORTANT: rotas estáticas /projetos/* devem vir ANTES de /projetos/:id
           para que o wouter não capture "novo" e "editar" como parâmetros dinâmicos */}

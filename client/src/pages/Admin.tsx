@@ -12,6 +12,7 @@ import { getLoginUrl } from "@/const";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ResetLinkButton } from "@/components/admin/ResetLinkButton";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -282,6 +283,7 @@ export default function Admin() {
                               </SelectContent>
                             </Select>
                           )}
+                          {u.loginMethod === "local" && <ResetLinkButton userId={u.id} userName={u.name} />}
                         </div>
                       </div>
                     ))}

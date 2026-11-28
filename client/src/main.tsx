@@ -19,7 +19,7 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
 
   // Evita loop de redirecionamento nas próprias telas de autenticação.
   const { pathname } = window.location;
-  if (pathname === LOGIN_PATH || pathname === "/registro") return;
+  if ([LOGIN_PATH, "/registro", "/esqueci-senha", "/redefinir-senha"].includes(pathname)) return;
   window.location.href = LOGIN_PATH;
 };
 

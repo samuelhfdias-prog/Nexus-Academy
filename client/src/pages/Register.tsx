@@ -4,13 +4,13 @@ import { Logo } from "@/components/Logo";
  *
  * Implementa o fluxo de criação de conta com:
  * - Validação client-side com Zod (espelha regras do servidor)
- * - Indicador visual de força de senha em tempo real (score 0-5)
+ * - Medidor de força calculado no navegador (mesmas regras do servidor, NIST SP 800-63B)
  * - Confirmação de senha com verificação de igualdade
  * - Cadastro sempre como aluno (papéis maiores são concedidos por um admin)
  * - Feedback de erros genérico (não revela se email já existe)
  */
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,6 +20,8 @@ import {
   CheckCircle, ShieldCheck, CalendarDays,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { checkPasswordPolicy, PASSWORD_MAX_LENGTH } from "@shared/password";
+import { PasswordStrengthMeter } from "@/components/auth/PasswordStrengthMeter";
 import { useAuth } from "@/_core/hooks/useAuth";
 
 // ─── Schema de Validação Client-Side ─────────────────────────────────────────
@@ -40,15 +42,13 @@ const registerSchema = z
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida")
       .optional()
       .or(z.literal("")),
-    password: z
-      .string()
-      .min(8, "Senha deve ter pelo menos 8 caracteres")
-      .max(128, "Senha muito longa")
-      .regex(/[A-Z]/, "Deve conter pelo menos uma letra maiúscula")
-      .regex(/[a-z]/, "Deve conter pelo menos uma letra minúscula")
-      .regex(/[0-9]/, "Deve conter pelo menos um número")
-      .regex(/[!@#$%^&*()\-_=+\[\]{};':"\\|,.<>/?`~]/, "Deve conter pelo menos um caractere especial"),
+    // Política NIST (shared/password.ts): comprimento, sem regras de composição.
+    password: z.string().min(1, "Senha é obrigatória").max(PASSWORD_MAX_LENGTH, "Senha muito longa"),
     confirmPassword: z.string().min(1, "Confirmação de senha é obrigatória"),
+  })
+  .superRefine((data, ctx) => {
+    const check = checkPasswordPolicy(data.password, { email: data.email, name: data.name });
+    if (!check.ok) ctx.addIssue({ code: "custom", path: ["password"], message: check.errors[0] });
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "As senhas não coincidem",
@@ -57,80 +57,6 @@ const registerSchema = z
 
 type RegisterFormData = z.infer<typeof registerSchema>;
 
-// ─── Componente: Indicador de Força de Senha ──────────────────────────────────
-interface PasswordStrengthIndicatorProps {
-  password: string;
-  score: number;
-  label: string;
-  errors: string[];
-}
-
-function PasswordStrengthIndicator({ password, score, label, errors }: PasswordStrengthIndicatorProps) {
-  if (!password) return null;
-
-  const colors = [
-    "bg-red-500",    // 0 - Muito fraca
-    "bg-red-400",    // 1 - Muito fraca
-    "bg-orange-400", // 2 - Fraca
-    "bg-yellow-400", // 3 - Média
-    "bg-green-400",  // 4 - Forte
-    "bg-green-500",  // 5 - Muito forte
-  ];
-
-  const textColors = [
-    "text-red-600",    // 0
-    "text-red-500",    // 1
-    "text-orange-500", // 2
-    "text-yellow-600", // 3
-    "text-green-600",  // 4
-    "text-green-700",  // 5
-  ];
-
-  const barColor = colors[score] ?? "bg-gray-200";
-  const textColor = textColors[score] ?? "text-gray-500";
-
-  return (
-    <div className="mt-2 space-y-2">
-      {/* Barra de progresso */}
-      <div className="flex items-center gap-2">
-        <div className="flex-1 flex gap-1">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div
-              key={i}
-              className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
-                i < score ? barColor : "bg-[#E5E7EB]"
-              }`}
-            />
-          ))}
-        </div>
-        <span className={`text-xs font-600 min-w-[80px] text-right ${textColor}`}>
-          {label}
-        </span>
-      </div>
-
-      {/* Erros de validação */}
-      {errors.length > 0 && (
-        <ul className="space-y-1">
-          {errors.map((err, i) => (
-            <li key={i} className="flex items-start gap-1.5 text-xs text-red-600">
-              <AlertCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-              {err}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {/* Confirmação quando senha é válida */}
-      {errors.length === 0 && score >= 3 && (
-        <p className="flex items-center gap-1.5 text-xs text-green-600">
-          <CheckCircle className="w-3.5 h-3.5" />
-          Senha atende a todos os requisitos de segurança
-        </p>
-      )}
-    </div>
-  );
-}
-
 // ─── Componente Principal ─────────────────────────────────────────────────────
 export default function Register() {
   const [, navigate] = useLocation();
@@ -138,11 +64,6 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [passwordStrength, setPasswordStrength] = useState<{
-    score: number;
-    label: string;
-    errors: string[];
-  }>({ score: 0, label: "Muito fraca", errors: [] });
 
   const {
     register,
@@ -154,29 +75,8 @@ export default function Register() {
   });
 
   const passwordValue = watch("password") ?? "";
-
-  // Verificar força da senha em tempo real via API do servidor
-  const checkStrengthMutation = trpc.auth.checkPasswordStrength.useMutation({
-    onSuccess: (data) => {
-      setPasswordStrength({
-        score: data.score,
-        label: data.label,
-        errors: data.errors,
-      });
-    },
-  });
-
-  // Debounce da verificação de força de senha
-  useEffect(() => {
-    if (!passwordValue) {
-      setPasswordStrength({ score: 0, label: "Muito fraca", errors: [] });
-      return;
-    }
-    const timer = setTimeout(() => {
-      checkStrengthMutation.mutate({ password: passwordValue });
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [passwordValue]);
+  const emailValue = watch("email") ?? "";
+  const nameValue = watch("name") ?? "";
 
   const registerMutation = trpc.auth.register.useMutation({
     onSuccess: async () => {
@@ -336,7 +236,9 @@ export default function Register() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
-                  placeholder="Mínimo 8 caracteres"
+                  placeholder="Mínimo 12 caracteres (uma frase serve)"
+                  aria-describedby="password-help"
+                  aria-invalid={errors.password ? true : undefined}
                   {...register("password")}
                   className={`w-full pl-10 pr-12 py-3 rounded-xl border text-sm transition-colors outline-none focus:ring-2 focus:ring-[#24B68E]/30 ${
                     errors.password
@@ -355,19 +257,19 @@ export default function Register() {
               </div>
 
               {/* Erros de validação client-side */}
-              {errors.password && (
+              {/* Com texto digitado, o medidor abaixo já lista os problemas; evita mensagem duplicada. */}
+              {errors.password && !passwordValue && (
                 <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" />
                   {errors.password.message}
                 </p>
               )}
 
-              {/* Indicador de força de senha (validação server-side em tempo real) */}
-              <PasswordStrengthIndicator
+              {/* Medidor de força (calculado no navegador; a lista de senhas vazadas é checada no envio) */}
+              <PasswordStrengthMeter
+                id="password-help"
                 password={passwordValue}
-                score={passwordStrength.score}
-                label={passwordStrength.label}
-                errors={!errors.password ? passwordStrength.errors : []}
+                context={{ email: emailValue, name: nameValue }}
               />
 
               {/* Requisitos de senha */}

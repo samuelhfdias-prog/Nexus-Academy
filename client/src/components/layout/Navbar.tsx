@@ -1,7 +1,7 @@
 import { Logo } from "@/components/Logo";
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X,  ChevronDown, LogOut, User, LayoutDashboard, Settings, Bell } from "lucide-react";
+import { Menu, X,  ChevronDown, LogOut, User, LayoutDashboard, Settings } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import {
@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { NotificationBell } from "./NotificationBell";
 
 const NAV_LINKS = [
   { href: "/projetos", label: "Projetos" },
@@ -33,18 +34,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [location] = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
-  const utils = trpc.useUtils();
   const logoutMutation = trpc.auth.logout.useMutation({ onSuccess: () => logout() });
-
-  const { data: notificationsData } = trpc.notifications.listMine.useQuery(undefined, {
-    enabled: isAuthenticated,
-  });
-
-  const markReadMutation = trpc.notifications.markAsRead.useMutation({
-    onSuccess: () => utils.notifications.listMine.invalidate(),
-  });
-
-  const unreadCount = notificationsData?.filter((n) => !n.read).length || 0;
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -137,37 +127,7 @@ export function Navbar({ transparent = false }: NavbarProps) {
           <div className="hidden lg:flex items-center gap-3">
             {isAuthenticated && user ? (
               <>
-                <DropdownMenu onOpenChange={(open) => { if (open && unreadCount > 0) markReadMutation.mutate(); }}>
-                  <DropdownMenuTrigger asChild>
-                    <button className={`relative p-2 rounded-full transition-colors ${isTransparent ? "text-white hover:bg-white/10" : "text-[#1F2937] hover:bg-[#F3F9F6]"}`}>
-                      <Bell className="w-5 h-5" />
-                      {unreadCount > 0 && (
-                        <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
-                      )}
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-80 mt-1 max-h-[400px] overflow-y-auto">
-                    <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between sticky top-0 bg-white z-10">
-                      <p className="font-700 text-[#1F2937]">Notificações</p>
-                    </div>
-                    {notificationsData && notificationsData.length > 0 ? (
-                      <div className="py-2">
-                        {notificationsData.map((notif) => (
-                          <div key={notif.id} className={`px-4 py-3 border-b border-[#E5E7EB] last:border-0 ${notif.read ? "opacity-70" : "bg-[#F9FAFB]"}`}>
-                            <p className="text-sm font-700 text-[#1F2937] mb-1">{notif.title}</p>
-                            <p className="text-xs text-[#4B5563] leading-relaxed">{notif.message}</p>
-                            <p className="text-[10px] text-[#9CA3AF] mt-2">{new Date(notif.createdAt).toLocaleDateString("pt-BR")} {new Date(notif.createdAt).toLocaleTimeString("pt-BR")}</p>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="px-4 py-8 text-center">
-                        <Bell className="w-8 h-8 text-[#9CA3AF] mx-auto mb-2 opacity-20" />
-                        <p className="text-sm text-[#6B7280]">Nenhuma notificação</p>
-                      </div>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <NotificationBell inverted={isTransparent} />
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

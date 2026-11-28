@@ -187,6 +187,8 @@ export default function ProjectDetail() {
   }
 
   const { project, owner, members, skills, timeline } = data;
+  // Membros que ocupam vaga: exclui o responsável caso também esteja na tabela de membros.
+  const otherMembers = members.filter((m) => m.user.id !== project.ownerId);
   const tags = project.tags ? JSON.parse(project.tags) as string[] : [];
 
   return (
@@ -460,9 +462,9 @@ export default function ProjectDetail() {
                       <Users className="w-4 h-4 text-[#24B68E]" />
                     </div>
                     <div>
-                      <p className="text-xs text-[#6B7280]">Membros</p>
+                      <p className="text-xs text-[#6B7280]">Vagas preenchidas</p>
                       <p className="text-sm font-600 text-[#1F2937]">
-                        {members.length} / {project.maxMembers ?? 10}
+                        {otherMembers.length} / {project.maxMembers ?? 10}
                       </p>
                     </div>
                   </div>
@@ -568,12 +570,10 @@ export default function ProjectDetail() {
               {/* Members */}
               <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5">
                 <h3 className="font-700 text-[#1F2937] text-sm mb-4">
-                  Equipe ({members.length})
+                  {/* Responsável + membros (o responsável não ocupa vaga de "Membros n/máx"). */}
+                  Equipe ({otherMembers.length + 1})
                 </h3>
-                {members.length === 0 ? (
-                  <p className="text-xs text-[#6B7280]">Nenhum membro ainda.</p>
-                ) : (
-                  <div className="space-y-3">
+                <div className="space-y-3">
                     {/* Owner */}
                     <div className="flex items-center gap-3">
                       <Avatar className="w-8 h-8 border-2 border-[#24B68E]/20">
@@ -586,7 +586,10 @@ export default function ProjectDetail() {
                         <p className="text-xs text-[#24B68E] font-600">Responsável</p>
                       </div>
                     </div>
-                    {members.map(({ member, user: memberUser }) => (
+                    {otherMembers.length === 0 && (
+                      <p className="text-xs text-[#6B7280]">Nenhum outro membro ainda.</p>
+                    )}
+                    {otherMembers.map(({ member, user: memberUser }) => (
                       <div key={member.id} className="flex items-center gap-3">
                         <Avatar className="w-8 h-8 border border-[#E5E7EB]">
                           <AvatarFallback className="bg-[#F3F4F6] text-[#6B7280] text-xs font-700">
@@ -610,8 +613,7 @@ export default function ProjectDetail() {
                         )}
                       </div>
                     ))}
-                  </div>
-                )}
+                </div>
               </div>
             </div>
           </div>

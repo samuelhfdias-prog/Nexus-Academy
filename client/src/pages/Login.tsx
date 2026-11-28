@@ -137,9 +137,14 @@ export default function Login() {
 
             {/* Campo Senha */}
             <div>
-              <label htmlFor="password" className="block text-sm font-600 text-[#374151] mb-1.5">
-                Senha
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="password" className="block text-sm font-600 text-[#374151]">
+                  Senha
+                </label>
+                <Link href="/esqueci-senha" className="text-xs font-semibold text-[#1E9A78] hover:underline">
+                  Esqueci minha senha
+                </Link>
+              </div>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
                 <input
