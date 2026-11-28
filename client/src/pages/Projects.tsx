@@ -1,22 +1,15 @@
-import { Logo } from "@/components/Logo";
-import { useState, useMemo } from "react";
-import { Link } from "wouter";
-import { Search, Filter, Plus,  SlidersHorizontal, X } from "lucide-react";
-import { AppLayout } from "@/components/layout/AppLayout";
-import { ProjectCard } from "@/components/projects/ProjectCard";
-import { trpc } from "@/lib/trpc";
-import { useAuth } from "@/_core/hooks/useAuth";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
+import { Logo } from "@/components/Logo";import { useState } from "react";import { Link } from "wouter";import {
+  Search,
+  Plus,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";import { AppLayout } from "@/components/layout/AppLayout";import { ProjectCard } from "@/components/projects/ProjectCard";import { trpc } from "@/lib/trpc";import { useAuth } from "@/_core/hooks/useAuth";import { Button } from "@/components/ui/button";import { Input } from "@/components/ui/input";import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-
+} from "@/components/ui/select";import { Badge } from "@/components/ui/badge";
 const THEMATIC_AREAS = [
   "Inteligência Artificial",
   "Ciência de Dados",

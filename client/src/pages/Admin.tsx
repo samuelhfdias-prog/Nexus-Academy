@@ -1,24 +1,24 @@
-import { Logo } from "@/components/Logo";
-import { useState } from "react";
-import { Link } from "wouter";
-import {
-  Users,  CheckCircle, XCircle, Clock,
-  Shield, ArrowRight, RefreshCw, ChevronRight, Settings
-} from "lucide-react";
-import { AppLayout } from "@/components/layout/AppLayout";
-import { trpc } from "@/lib/trpc";
-import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
-import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { ResetLinkButton } from "@/components/admin/ResetLinkButton";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import { toast } from "sonner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
+import { Logo } from "@/components/Logo";import { useState } from "react";import { Link } from "wouter";import {
+  Users,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Shield,
+  ArrowRight,
+  ChevronRight,
+  Settings,
+} from "lucide-react";import { AppLayout } from "@/components/layout/AppLayout";import { trpc } from "@/lib/trpc";import { useAuth } from "@/_core/hooks/useAuth";import { getLoginUrl } from "@/const";import { Button } from "@/components/ui/button";import { Avatar, AvatarFallback } from "@/components/ui/avatar";import { StatusBadge } from "@/components/ui/StatusBadge";import { ResetLinkButton } from "@/components/admin/ResetLinkButton";import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";import { toast } from "sonner";import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 const ROLE_LABELS: Record<string, string> = {
   aluno: "Aluno",
   professor: "Professor",

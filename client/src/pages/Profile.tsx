@@ -1,25 +1,20 @@
-import { Logo } from "@/components/Logo";
-import { useState } from "react";
-import { Link } from "wouter";
-import {
-  User, Edit, Save, X,  Award, Calendar,
-  Building, GraduationCap, ArrowRight, Plus, Trash2
-} from "lucide-react";
-import { AppLayout } from "@/components/layout/AppLayout";
-import { trpc } from "@/lib/trpc";
-import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import { toast } from "sonner";
-
+import { Logo } from "@/components/Logo";import { useState } from "react";import { Link } from "wouter";import {
+  Edit,
+  Save,
+  X,
+  Award,
+  Calendar,
+  Building,
+  GraduationCap,
+  ArrowRight,
+  Plus,
+} from "lucide-react";import { AppLayout } from "@/components/layout/AppLayout";import { trpc } from "@/lib/trpc";import { useAuth } from "@/_core/hooks/useAuth";import { getLoginUrl } from "@/const";import { Button } from "@/components/ui/button";import { Input } from "@/components/ui/input";import { Textarea } from "@/components/ui/textarea";import { Label } from "@/components/ui/label";import { Avatar, AvatarFallback } from "@/components/ui/avatar";import { StatusBadge } from "@/components/ui/StatusBadge";import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";import { toast } from "sonner";
 const LEVEL_LABELS: Record<string, string> = {
   basico: "Básico",
   intermediario: "Intermediário",
@@ -33,7 +28,7 @@ const LEVEL_COLORS: Record<string, string> = {
 };
 
 export default function Profile() {
-  const { user, isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");

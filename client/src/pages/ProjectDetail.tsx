@@ -1,25 +1,25 @@
-import { Logo } from "@/components/Logo";
-import { useState } from "react";
-import { useParams, Link } from "wouter";
-import {
-  ArrowLeft, Calendar, Users, Tag, Clock, CheckCircle,
-  PauseCircle, PlayCircle, UserPlus, Edit, Trash2,
-  Flag, Package, MessageSquare, CheckSquare, Plus
-} from "lucide-react";
-import { AppLayout } from "@/components/layout/AppLayout";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { trpc } from "@/lib/trpc";
-import { useAuth } from "@/_core/hooks/useAuth";
-import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { toast } from "sonner";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from "@/components/ui/dialog";
-import { useLocation } from "wouter";
-
+import { Logo } from "@/components/Logo";import { useState } from "react";import { useParams, Link } from "wouter";import {
+  ArrowLeft,
+  Calendar,
+  Users,
+  Tag,
+  Clock,
+  CheckCircle,
+  UserPlus,
+  Edit,
+  Trash2,
+  Flag,
+  Package,
+  MessageSquare,
+  CheckSquare,
+  Plus,
+} from "lucide-react";import { AppLayout } from "@/components/layout/AppLayout";import { StatusBadge } from "@/components/ui/StatusBadge";import { trpc } from "@/lib/trpc";import { useAuth } from "@/_core/hooks/useAuth";import { Button } from "@/components/ui/button";import { Avatar, AvatarFallback } from "@/components/ui/avatar";import { Badge } from "@/components/ui/badge";import { Textarea } from "@/components/ui/textarea";import { toast } from "sonner";import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";import { useLocation } from "wouter";
 const EVENT_ICONS: Record<string, React.ElementType> = {
   marco: Flag,
   entrega: Package,
@@ -57,7 +57,6 @@ export default function ProjectDetail() {
   const [taskDueDate, setTaskDueDate] = useState("");
 
   const { data, isLoading, refetch } = trpc.projects.byId.useQuery({ id: projectId });
-  const utils = trpc.useUtils();
 
   const requestMutation = trpc.requests.create.useMutation({
     onSuccess: () => {
@@ -357,7 +356,7 @@ export default function ProjectDetail() {
                     <p className="text-sm text-[#6B7280]">Nenhuma tarefa encontrada.</p>
                   ) : (
                     <div className="space-y-3">
-                      {tasksData.map(({ task, assignee, creator }) => (
+                      {tasksData.map(({ task, assignee }) => (
                         <div key={task.id} className="flex flex-col sm:flex-row gap-3 border border-[#E5E7EB] rounded-xl p-4 hover:border-[#24B68E]/30 transition-colors bg-[#F9FAFB]/50">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2 mb-1">
@@ -750,8 +749,9 @@ export default function ProjectDetail() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div>
-              <label className="text-sm font-600 text-[#374151] mb-1 block">Título da Tarefa</label>
+              <label htmlFor="task-title" className="text-sm font-600 text-[#374151] mb-1 block">Título da Tarefa</label>
               <input
+                id="task-title"
                 type="text"
                 value={taskTitle}
                 onChange={(e) => setTaskTitle(e.target.value)}
@@ -760,8 +760,9 @@ export default function ProjectDetail() {
               />
             </div>
             <div>
-              <label className="text-sm font-600 text-[#374151] mb-1 block">Descrição (opcional)</label>
+              <label htmlFor="task-description" className="text-sm font-600 text-[#374151] mb-1 block">Descrição (opcional)</label>
               <Textarea
+                id="task-description"
                 value={taskDescription}
                 onChange={(e) => setTaskDescription(e.target.value)}
                 placeholder="Detalhes sobre a tarefa..."
@@ -770,8 +771,9 @@ export default function ProjectDetail() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-600 text-[#374151] mb-1 block">Responsável</label>
+                <label htmlFor="task-assignee" className="text-sm font-600 text-[#374151] mb-1 block">Responsável</label>
                 <select
+                  id="task-assignee"
                   value={taskAssignee}
                   onChange={(e) => setTaskAssignee(e.target.value ? Number(e.target.value) : "")}
                   className="w-full h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#24B68E] transition-all"
@@ -783,8 +785,9 @@ export default function ProjectDetail() {
                 </select>
               </div>
               <div>
-                <label className="text-sm font-600 text-[#374151] mb-1 block">Data de Entrega</label>
+                <label htmlFor="task-due" className="text-sm font-600 text-[#374151] mb-1 block">Data de Entrega</label>
                 <input
+                  id="task-due"
                   type="date"
                   value={taskDueDate}
                   onChange={(e) => setTaskDueDate(e.target.value)}

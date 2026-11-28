@@ -217,8 +217,11 @@ export function Navbar({ transparent = false }: NavbarProps) {
 
       {/* Mobile Menu Overlay */}
       {mobileOpen && (
-        <div 
-          className="lg:hidden fixed inset-0 top-[72px] bg-black/40 z-40 backdrop-blur-sm transition-opacity"
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Fechar menu"
+          className="lg:hidden fixed inset-0 top-[72px] bg-black/40 z-40 backdrop-blur-sm transition-opacity cursor-default"
           onClick={() => setMobileOpen(false)}
         />
       )}

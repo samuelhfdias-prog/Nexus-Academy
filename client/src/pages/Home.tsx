@@ -1,8 +1,5 @@
-import { Logo } from "@/components/Logo";
-import { Link } from "wouter";
-import {
+import { Logo } from "@/components/Logo";import { Link } from "wouter";import {
   ArrowRight,
-  
   Users,
   BarChart3,
   Lightbulb,
@@ -13,11 +10,7 @@ import {
   Globe,
   ChevronRight,
   Star,
-} from "lucide-react";
-import { AppLayout } from "@/components/layout/AppLayout";
-import { trpc } from "@/lib/trpc";
-import { useAuth } from "@/_core/hooks/useAuth";
-
+} from "lucide-react";import { AppLayout } from "@/components/layout/AppLayout";import { useAuth } from "@/_core/hooks/useAuth";
 // ─── Hero Section ─────────────────────────────────────────────────────────────
 function HeroSection() {
   const { isAuthenticated } = useAuth();

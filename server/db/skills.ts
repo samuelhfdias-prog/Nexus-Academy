@@ -1,31 +1,10 @@
 /** Acesso a dados — Competências (globais e do perfil). */
-import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
-import {
-  type InsertNotification,
-  type InsertParticipationRequest,
-  type InsertProject,
-  type InsertProjectMember,
-  type InsertProjectSkill,
-  type InsertProjectTask,
-  type InsertProjectTimeline,
+import { and, eq } from "drizzle-orm";import {
   type InsertSkill,
-  type InsertStudentProject,
-  type InsertUser,
   type InsertUserSkill,
-  notifications,
-  participationRequests,
-  projectMembers,
-  projectSkills,
-  projectTasks,
-  projectTimeline,
-  projects,
   skills,
-  studentProjects,
   userSkills,
-  users,
-} from "../../drizzle/schema";
-import { getDb } from "./client";
-
+} from "../../drizzle/schema";import { getDb } from "./client";
 export async function getAllSkills() {
   const db = await getDb();
   if (!db) return [];

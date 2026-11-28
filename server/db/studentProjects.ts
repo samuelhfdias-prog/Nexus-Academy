@@ -1,31 +1,5 @@
 /** Acesso a dados — Propostas de projeto de alunos. */
-import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
-import {
-  type InsertNotification,
-  type InsertParticipationRequest,
-  type InsertProject,
-  type InsertProjectMember,
-  type InsertProjectSkill,
-  type InsertProjectTask,
-  type InsertProjectTimeline,
-  type InsertSkill,
-  type InsertStudentProject,
-  type InsertUser,
-  type InsertUserSkill,
-  notifications,
-  participationRequests,
-  projectMembers,
-  projectSkills,
-  projectTasks,
-  projectTimeline,
-  projects,
-  skills,
-  studentProjects,
-  userSkills,
-  users,
-} from "../../drizzle/schema";
-import { getDb } from "./client";
-
+import { desc, eq } from "drizzle-orm";import { type InsertStudentProject, studentProjects, users } from "../../drizzle/schema";import { getDb } from "./client";
 export async function createStudentProject(data: InsertStudentProject) {
   const db = await getDb();
   if (!db) return null;

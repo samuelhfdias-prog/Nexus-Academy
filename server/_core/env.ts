@@ -8,7 +8,6 @@ const envSchema = z.object({
   JWT_SECRET: z.string().optional(),
   VITE_APP_ID: z.string().default("nexus_academic"),
   DATABASE_URL: z.string().default("file:./sqlite.db"),
-  OWNER_OPEN_ID: z.string().default(""),
   /** Número de proxies reversos confiáveis à frente do app (para req.ip correto). */
   TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
   /** URL pública do app, usada em links enviados por e-mail. */
@@ -17,8 +16,6 @@ const envSchema = z.object({
   SMTP_URL: z.string().default(""),
   MAIL_FROM: z.string().default("Nexus Academic <nao-responda@localhost>"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
-  BUILT_IN_FORGE_API_URL: z.string().default(""),
-  BUILT_IN_FORGE_API_KEY: z.string().default(""),
 });
 
 export type AppEnv = ReturnType<typeof loadEnv>;
@@ -52,7 +49,6 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
     appId: e.VITE_APP_ID,
     cookieSecret: e.JWT_SECRET && e.JWT_SECRET.length > 0 ? e.JWT_SECRET : DEV_ONLY_SECRET,
     databaseUrl: e.DATABASE_URL,
-    ownerOpenId: e.OWNER_OPEN_ID,
     isProduction,
     isTest: e.NODE_ENV === "test",
     trustProxy: e.TRUST_PROXY,
@@ -60,8 +56,6 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
     smtpUrl: e.SMTP_URL,
     mailFrom: e.MAIL_FROM,
     logLevel: e.LOG_LEVEL ?? (e.NODE_ENV === "test" ? "silent" : isProduction ? "info" : "debug"),
-    forgeApiUrl: e.BUILT_IN_FORGE_API_URL,
-    forgeApiKey: e.BUILT_IN_FORGE_API_KEY,
   };
 }
 

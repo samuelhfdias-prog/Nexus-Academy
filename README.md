@@ -103,71 +103,78 @@ The backend enforces authentication through `protectedProcedure` and administrat
 
 ```text
 nexus_academic/
-|-- client/              # React and Vite frontend
-|-- drizzle/             # Drizzle schema and relationships
-|-- server/              # Express, tRPC, authentication and data access
-|-- shared/              # Shared constants and TypeScript types
-|-- check-db.js
-|-- migrate.js
-|-- migrate-tasks.ts
-|-- package.json
-|-- tsconfig.json
-`-- vite.config.ts
+|-- client/src/          # React + Vite frontend (pages, components, hooks)
+|-- drizzle/             # Schema, relations and versioned SQL migrations
+|-- server/
+|   |-- _core/           # App factory, tRPC setup, auth/session, env, logger, mailer
+|   |-- api/             # tRPC routers, one file per domain
+|   |-- services/        # Multi-step business rules (transactions)
+|   |-- db/              # Data access, one module per domain
+|   `-- data/            # Common-password list (SecLists, MIT)
+|-- shared/              # Code shared by client and server (constants, password policy)
+|-- scripts/seed.ts      # Creates the first admin and base skills
+`-- docs/decisions.md    # Security and product decisions
 ```
-
-Important backend files:
-
-- `server/_core/index.ts`: Express startup, parsers, tRPC and static delivery
-- `server/_core/trpc.ts`: public, protected and administrator procedures
-- `server/_core/context.ts`: session user loading
-- `server/auth-local.ts`: password validation, BCrypt and login lockout
-- `server/db.ts`: Drizzle queries and data operations
-- `server/routers.ts`: authentication, projects, requests, skills and administration procedures
 
 ## Requirements
 
-- Node.js 22 or newer
-- pnpm 10 or newer
-- SQLite, MySQL or TiDB according to the selected configuration
-- Required environment variables configured locally
+- Node.js 22 or newer and pnpm 10 (version pinned in `packageManager`)
+- SQLite via libSQL (single file; run **one** server instance per database file)
 
-## Install and run
+## Setup
 
 ```bash
 pnpm install
+cp .env.example .env        # set JWT_SECRET (required in production)
+pnpm db:migrate
+SEED_ADMIN_EMAIL=you@fatec.sp.gov.br SEED_ADMIN_PASSWORD='a long unique passphrase' pnpm db:seed
 pnpm dev
 ```
+
+Public sign-up always creates students. Promote professors in **/admin**. The seed is the only way to
+create the first administrator.
 
 Production:
 
 ```bash
 pnpm build
-pnpm start
+NODE_ENV=production JWT_SECRET=... pnpm start
 ```
 
 ## Commands
 
 | Command | Action |
 | --- | --- |
-| `pnpm dev` | Start the development server |
-| `pnpm build` | Build the frontend and package the backend |
-| `pnpm start` | Start the production application |
-| `pnpm check` | Run TypeScript checks |
-| `pnpm format` | Format code with Prettier |
-| `pnpm test` | Run tests |
-| `pnpm db:push` | Generate and apply Drizzle migrations |
+| `pnpm dev` | Development server (Express + Vite) |
+| `pnpm build` | Build the frontend and bundle the backend into `dist/` |
+| `pnpm start` | Start the production build |
+| `pnpm check` | TypeScript checks (app and tests) |
+| `pnpm lint` | ESLint (TypeScript, React Hooks, accessibility) |
+| `pnpm format` / `pnpm format:check` | Prettier |
+| `pnpm test` | Vitest (integration tests run on a real temporary SQLite database) |
+| `pnpm db:generate` | Generate a migration from schema changes (development only) |
+| `pnpm db:migrate` | Apply pending migrations (`db:push` is an alias) |
+| `pnpm db:seed` | Create the first admin and base skills (idempotent) |
+
+CI (GitHub Actions) runs install with a frozen lockfile, check, lint, format check, test and build.
 
 ## tRPC API overview
 
 | Namespace | Procedures |
 | --- | --- |
-| `auth` | `me`, `logout` |
-| `projects` | `list`, `byId`, `create`, `update`, `delete`, `myProjects`, member, skill and timeline operations |
-| `requests` | `create`, `listByProject`, `myRequests`, `allPending`, `review` |
-| `skills` | `list`, `create`, `mySkills`, `addToProfile`, `removeFromProfile` |
+| `auth` | `me`, `login`, `register`, `logout`, `requestPasswordReset`, `resetPassword` |
+| `projects` | `list`, `byId`, `create`, `update`, `delete`, `myProjects`, `addMember`, `removeMember`, `addSkill`, `removeSkill`, `addTimelineEvent`, `becomeAdvisor` |
+| `projectApproval` | `submit`, `approve`, `reject`, `resubmit`, `listPending` |
+| `studentProjects` | `create`, `submit`, `listMine`, `listPending`, `review`, `deleteDraft` |
+| `requests` | `create`, `listByProject`, `myRequests`, `allPending`, `review`, `delete` |
+| `projectTasks` | `list`, `create`, `updateStatus`, `delete` |
+| `skills` | `list`, `create`, `delete`, `mySkills`, `addToProfile`, `removeFromProfile` |
 | `dashboard` | `stats` |
 | `profile` | `get`, `update` |
-| `admin` | `users`, `updateUserRole`, `allProjects` |
+| `notifications` | `list`, `unreadCount`, `markAsRead`, `markAllAsRead` |
+| `admin` | `users`, `updateUserRole`, `allProjects`, `createPasswordResetLink` |
+
+Health check: `GET /healthz`.
 
 ## License
 

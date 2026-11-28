@@ -1,31 +1,16 @@
 /** Acesso a dados — Solicitações de participação. */
-import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import {
-  type InsertNotification,
+  and,
+  desc,
+  eq,
+  sql,
+} from "drizzle-orm";import {
   type InsertParticipationRequest,
-  type InsertProject,
-  type InsertProjectMember,
-  type InsertProjectSkill,
-  type InsertProjectTask,
-  type InsertProjectTimeline,
-  type InsertSkill,
-  type InsertStudentProject,
-  type InsertUser,
-  type InsertUserSkill,
-  notifications,
   participationRequests,
   projectMembers,
-  projectSkills,
-  projectTasks,
-  projectTimeline,
   projects,
-  skills,
-  studentProjects,
-  userSkills,
   users,
-} from "../../drizzle/schema";
-import { getDb } from "./client";
-
+} from "../../drizzle/schema";import { getDb } from "./client";
 export async function createParticipationRequest(
   data: InsertParticipationRequest
 ) {

@@ -1,5 +1,4 @@
-import { Logo } from "@/components/Logo";
-/**
+import { Logo } from "@/components/Logo";/**
  * ─── Página de Registro ───────────────────────────────────────────────────────
  *
  * Implementa o fluxo de criação de conta com:
@@ -10,20 +9,16 @@ import { Logo } from "@/components/Logo";
  * - Feedback de erros genérico (não revela se email já existe)
  */
 
-import { useState } from "react";
-import { Link, useLocation } from "wouter";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import {
-  Eye, EyeOff, Lock, Mail, User, AlertCircle,
-  CheckCircle, ShieldCheck, CalendarDays,
-} from "lucide-react";
-import { trpc } from "@/lib/trpc";
-import { checkPasswordPolicy, PASSWORD_MAX_LENGTH } from "@shared/password";
-import { PasswordStrengthMeter } from "@/components/auth/PasswordStrengthMeter";
-import { useAuth } from "@/_core/hooks/useAuth";
-
+import { useState } from "react";import { Link, useLocation } from "wouter";import { useForm } from "react-hook-form";import { zodResolver } from "@hookform/resolvers/zod";import { z } from "zod";import {
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  User,
+  AlertCircle,
+  ShieldCheck,
+  CalendarDays,
+} from "lucide-react";import { trpc } from "@/lib/trpc";import { checkPasswordPolicy, PASSWORD_MAX_LENGTH } from "@shared/password";import { PasswordStrengthMeter } from "@/components/auth/PasswordStrengthMeter";import { useAuth } from "@/_core/hooks/useAuth";
 // ─── Schema de Validação Client-Side ─────────────────────────────────────────
 // Espelha as regras do servidor para feedback imediato sem round-trip.
 const registerSchema = z

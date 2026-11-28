@@ -8,7 +8,6 @@ import { pingDb } from "../db/client";
 import { createContext } from "./context";
 import { ENV } from "./env";
 import { logger } from "./logger";
-import { registerStorageProxy } from "./storageProxy";
 
 /**
  * Cabeçalhos de segurança. A CSP só é aplicada em produção porque o servidor de
@@ -118,7 +117,6 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
   // A API só recebe JSON pequeno; 50 MB permitia esgotar memória com um único POST.
   app.use(express.json({ limit: "100kb" }));
   app.use(express.urlencoded({ limit: "100kb", extended: false }));
-  registerStorageProxy(app);
 
   app.use(
     "/api/trpc",

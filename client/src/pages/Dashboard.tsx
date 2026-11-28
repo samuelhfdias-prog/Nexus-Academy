@@ -1,19 +1,28 @@
-import { Logo } from "@/components/Logo";
-import { Link } from "wouter";
-import {
-   Users, Zap, TrendingUp, ArrowRight, BarChart2,
-  CheckCircle, PauseCircle, PlayCircle, Plus, Bell, FileEdit, GraduationCap
-} from "lucide-react";
-import { AppLayout } from "@/components/layout/AppLayout";
-import { trpc } from "@/lib/trpc";
-import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, PieChart, Pie, Cell, Legend
+import { Logo } from "@/components/Logo";import { Link } from "wouter";import {
+  Users,
+  Zap,
+  TrendingUp,
+  ArrowRight,
+  BarChart2,
+  CheckCircle,
+  PlayCircle,
+  Plus,
+  Bell,
+  FileEdit,
+  GraduationCap,
+} from "lucide-react";import { AppLayout } from "@/components/layout/AppLayout";import { trpc } from "@/lib/trpc";import { useAuth } from "@/_core/hooks/useAuth";import { getLoginUrl } from "@/const";import { StatusBadge } from "@/components/ui/StatusBadge";import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
 } from "recharts";
-
 const COLORS = ["#24B68E", "#38C69F", "#1E9A78", "#6EE7C5", "#0F8A6A", "#A7F3D0"];
 
 function StatCard({

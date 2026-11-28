@@ -1,32 +1,22 @@
 /** Acesso a dados — Projetos, membros, competências exigidas, timeline e indicadores. */
-import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import {
-  type InsertNotification,
-  type InsertParticipationRequest,
+  and,
+  desc,
+  eq,
+  or,
+  sql,
+} from "drizzle-orm";import {
   type InsertProject,
   type InsertProjectMember,
   type InsertProjectSkill,
-  type InsertProjectTask,
   type InsertProjectTimeline,
-  type InsertSkill,
-  type InsertStudentProject,
-  type InsertUser,
-  type InsertUserSkill,
-  notifications,
-  participationRequests,
   projectMembers,
   projectSkills,
-  projectTasks,
   projectTimeline,
   projects,
   skills,
-  studentProjects,
-  userSkills,
   users,
-} from "../../drizzle/schema";
-import { getDb } from "./client";
-import { escapeLike } from "./client";
-
+} from "../../drizzle/schema";import { getDb } from "./client";import { escapeLike } from "./client";
 export async function getProjects(filters?: {
   status?: string;
   thematicArea?: string;

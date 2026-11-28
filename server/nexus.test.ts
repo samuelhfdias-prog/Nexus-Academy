@@ -1,9 +1,10 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { appRouter } from "./routers";
-import * as dbModule from "./db";
-import { COOKIE_NAME } from "../shared/const";
-import type { TrpcContext } from "./_core/context";
-
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";import { appRouter } from "./routers";import * as dbModule from "./db";
+import { COOKIE_NAME } from "../shared/const";import type { TrpcContext } from "./_core/context";
 // ─── Mock DB helpers ──────────────────────────────────────────────────────────
 vi.mock("./db", () => ({
   getProjects: vi.fn().mockResolvedValue({ data: [], total: 0 }),
@@ -84,6 +85,7 @@ function createUserContext(role: "aluno" | "professor" | "admin" = "aluno"): {
       failedLoginAttempts: 0,
       lockedUntil: null,
       lastFailedLogin: null,
+      sessionVersion: 0,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       lastSignedIn: new Date().toISOString(),

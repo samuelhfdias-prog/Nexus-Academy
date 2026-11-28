@@ -98,6 +98,8 @@ describe("S2/S3 · nenhuma resposta expõe campos sensíveis", () => {
   it("profile.get do próprio usuário mostra e-mail mas não o hash", async () => {
     const u = await createUser("aluno");
     const res = await (await callerFor(u)).profile.get({});
+    expect(res.isSelf).toBe(true);
+    if (!res.isSelf) throw new Error("esperava o próprio perfil");
     expect(res.user.email).toBe(u.email);
     expect(findSensitiveKeys(res)).toEqual([]);
   });
