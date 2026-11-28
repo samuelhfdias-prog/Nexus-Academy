@@ -3,11 +3,25 @@ import {
   text,
   integer,
   index,
+  uniqueIndex,
+  check,
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 const timestampNow = () => text("createdAt").default(sql`CURRENT_TIMESTAMP`).notNull();
 const timestampUpdate = () => text("updatedAt").default(sql`CURRENT_TIMESTAMP`).notNull();
+
+/** CHECK que restringe uma coluna de texto a um conjunto fixo de valores. */
+const oneOf = (name: string, column: unknown, values: readonly string[]) =>
+  check(name, sql`${column} IN (${sql.raw(values.map((v) => `'${v}'`).join(", "))})`);
+
+export const ROLES = ["aluno", "professor", "admin"] as const;
+export const PROJECT_STATUS = ["ativo", "concluido", "em_pausa"] as const;
+export const APPROVAL_STATUS = ["rascunho", "pendente_aprovacao", "aprovado", "rejeitado"] as const;
+export const REQUEST_STATUS = ["pendente", "aprovado", "rejeitado"] as const;
+export const TASK_STATUS = ["pendente", "em_andamento", "concluido"] as const;
+export const SKILL_LEVELS = ["basico", "intermediario", "avancado"] as const;
+export const EVENT_TYPES = ["marco", "entrega", "reuniao", "publicacao", "outro"] as const;
 
 // ─── Users ───────────────────────────────────────────────────────────────────
 export const users = sqliteTable("users", {
@@ -33,7 +47,11 @@ export const users = sqliteTable("users", {
   createdAt: timestampNow(),
   updatedAt: timestampUpdate(),
   lastSignedIn: text("lastSignedIn").default(sql`CURRENT_TIMESTAMP`).notNull(),
-});
+}, (t) => [
+  // E-mail único sem diferenciar maiúsculas (NULL continua permitido para contas sem e-mail).
+  uniqueIndex("users_email_lower_unique").on(sql`lower(${t.email})`),
+  oneOf("users_role_check", t.role, ROLES),
+]);
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
@@ -56,7 +74,11 @@ export const userSkills = sqliteTable("user_skills", {
   skillId: integer("skillId", { mode: "number" }).notNull().references(() => skills.id, { onDelete: "cascade" }),
   level: text("level").$type<"basico" | "intermediario" | "avancado">().default("basico").notNull(),
   createdAt: timestampNow(),
-}, (t) => [index("user_skills_user_idx").on(t.userId)]);
+}, (t) => [
+  index("user_skills_user_idx").on(t.userId),
+  uniqueIndex("user_skills_user_skill_unique").on(t.userId, t.skillId),
+  oneOf("user_skills_level_check", t.level, SKILL_LEVELS),
+]);
 
 export type UserSkill = typeof userSkills.$inferSelect;
 export type InsertUserSkill = typeof userSkills.$inferInsert;
@@ -96,6 +118,11 @@ export const projects = sqliteTable("projects", {
   index("projects_approval_idx").on(t.approvalStatus),
   index("projects_area_idx").on(t.thematicArea),
   index("projects_reviewed_by_idx").on(t.reviewedBy),
+  // Listagem pública: filtra por visibilidade/aprovação/status e ordena por data.
+  index("projects_listing_idx").on(t.isPublic, t.approvalStatus, t.status, t.createdAt),
+  oneOf("projects_status_check", t.status, PROJECT_STATUS),
+  oneOf("projects_approval_check", t.approvalStatus, APPROVAL_STATUS),
+  check("projects_max_members_check", sql`${t.maxMembers} IS NULL OR (${t.maxMembers} BETWEEN 1 AND 100)`),
 ]);
 
 export type Project = typeof projects.$inferSelect;
@@ -137,6 +164,7 @@ export const studentProjects = sqliteTable("student_projects", {
   index("student_projects_area_idx").on(t.thematicArea),
   index("student_projects_reviewed_by_idx").on(t.reviewedBy),
   index("student_projects_linked_idx").on(t.linkedProjectId),
+  oneOf("student_projects_status_check", t.status, APPROVAL_STATUS),
 ]);
 
 export type StudentProject = typeof studentProjects.$inferSelect;
@@ -149,7 +177,10 @@ export const projectSkills = sqliteTable("project_skills", {
   skillId: integer("skillId", { mode: "number" }).notNull().references(() => skills.id, { onDelete: "cascade" }),
   required: integer("required", { mode: "boolean" }).default(true).notNull(),
   createdAt: timestampNow(),
-}, (t) => [index("project_skills_project_idx").on(t.projectId)]);
+}, (t) => [
+  index("project_skills_project_idx").on(t.projectId),
+  uniqueIndex("project_skills_project_skill_unique").on(t.projectId, t.skillId),
+]);
 
 export type ProjectSkill = typeof projectSkills.$inferSelect;
 export type InsertProjectSkill = typeof projectSkills.$inferInsert;
@@ -164,6 +195,7 @@ export const projectMembers = sqliteTable("project_members", {
 }, (t) => [
   index("project_members_project_idx").on(t.projectId),
   index("project_members_user_idx").on(t.userId),
+  uniqueIndex("project_members_project_user_unique").on(t.projectId, t.userId),
 ]);
 
 export type ProjectMember = typeof projectMembers.$inferSelect;
@@ -182,6 +214,12 @@ export const participationRequests = sqliteTable("participation_requests", {
 }, (t) => [
   index("participation_requests_project_idx").on(t.projectId),
   index("participation_requests_user_idx").on(t.userId),
+  index("participation_requests_project_status_idx").on(t.projectId, t.status),
+  // No máximo UMA solicitação pendente por usuário e projeto (o histórico pode ter várias).
+  uniqueIndex("participation_requests_pending_unique")
+    .on(t.projectId, t.userId)
+    .where(sql`status = 'pendente'`),
+  oneOf("participation_requests_status_check", t.status, REQUEST_STATUS),
 ]);
 
 export type ParticipationRequest = typeof participationRequests.$inferSelect;
@@ -197,7 +235,10 @@ export const projectTimeline = sqliteTable("project_timeline", {
   eventType: text("eventType").$type<"marco" | "entrega" | "reuniao" | "publicacao" | "outro">().default("outro").notNull(),
   createdBy: integer("createdBy", { mode: "number" }).notNull().references(() => users.id),
   createdAt: timestampNow(),
-}, (t) => [index("project_timeline_project_idx").on(t.projectId)]);
+}, (t) => [
+  index("project_timeline_project_idx").on(t.projectId),
+  oneOf("project_timeline_type_check", t.eventType, EVENT_TYPES),
+]);
 
 export type ProjectTimeline = typeof projectTimeline.$inferSelect;
 export type InsertProjectTimeline = typeof projectTimeline.$inferInsert;
@@ -209,8 +250,15 @@ export const notifications = sqliteTable("notifications", {
   title: text("title").notNull(),
   message: text("message").notNull(),
   read: integer("read", { mode: "boolean" }).default(false).notNull(),
+  /** Caminho interno relacionado (ex.: /projetos/12). Sempre relativo. */
+  link: text("link"),
   createdAt: timestampNow(),
-}, (t) => [index("notifications_user_idx").on(t.userId)]);
+}, (t) => [
+  index("notifications_user_idx").on(t.userId),
+  // Paginação por cursor (id decrescente) e contagem de não lidas por usuário.
+  index("notifications_user_id_idx").on(t.userId, t.id),
+  index("notifications_user_read_idx").on(t.userId, t.read),
+]);
 
 export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = typeof notifications.$inferInsert;
@@ -230,7 +278,24 @@ export const projectTasks = sqliteTable("project_tasks", {
 }, (t) => [
   index("project_tasks_project_idx").on(t.projectId),
   index("project_tasks_assigned_idx").on(t.assignedTo),
+  oneOf("project_tasks_status_check", t.status, TASK_STATUS),
 ]);
 
 export type ProjectTask = typeof projectTasks.$inferSelect;
 export type InsertProjectTask = typeof projectTasks.$inferInsert;
+
+// ─── Password Reset Tokens ────────────────────────────────────────────────────
+/**
+ * Tokens de redefinição de senha. Guarda apenas o SHA-256 do token: quem lê o
+ * banco não consegue usar o link. Uso único e validade curta (30 min).
+ */
+export const passwordResetTokens = sqliteTable("password_reset_tokens", {
+  id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+  userId: integer("userId", { mode: "number" }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("tokenHash").notNull().unique(),
+  expiresAt: integer("expiresAt", { mode: "timestamp" }).notNull(),
+  usedAt: integer("usedAt", { mode: "timestamp" }),
+  createdAt: timestampNow(),
+}, (t) => [index("password_reset_tokens_user_idx").on(t.userId)]);
+
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
