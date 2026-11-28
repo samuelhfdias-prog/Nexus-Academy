@@ -278,21 +278,23 @@ NODE_ENV=production JWT_SECRET=... pnpm start
 
 ## Comandos Disponíveis
 
-| Comando                             | O que faz                                                     |
-| ----------------------------------- | ------------------------------------------------------------- |
-| `pnpm dev`                          | Servidor de desenvolvimento                                   |
-| `pnpm build`                        | Compila o frontend e empacota o backend em `dist/`            |
-| `pnpm start`                        | Executa o build de produção                                   |
-| `pnpm check`                        | TypeScript (app e testes)                                     |
-| `pnpm lint`                         | ESLint (TypeScript, React Hooks, acessibilidade)              |
-| `pnpm format` / `pnpm format:check` | Prettier                                                      |
-| `pnpm test`                         | Vitest                                                        |
-| `pnpm db:generate`                  | Gera migração a partir do schema (só em desenvolvimento)      |
-| `pnpm db:migrate`                   | Aplica migrações pendentes (`db:push` é um alias)             |
-| `pnpm db:seed`                      | Cria o primeiro admin e as competências básicas (idempotente) |
+| Comando                             | O que faz                                                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                          | Servidor de desenvolvimento                                                                                               |
+| `pnpm build`                        | Compila o frontend e empacota o backend em `dist/`                                                                        |
+| `pnpm start`                        | Executa o build de produção                                                                                               |
+| `pnpm check`                        | TypeScript (app e testes)                                                                                                 |
+| `pnpm lint`                         | ESLint (TypeScript, React Hooks, acessibilidade)                                                                          |
+| `pnpm format` / `pnpm format:check` | Prettier                                                                                                                  |
+| `pnpm test`                         | Vitest: testes unitários e de integração em SQLite real, incluindo a matriz de autorização                                |
+| `pnpm test:e2e`                     | Playwright: fluxos completos + auditoria de acessibilidade (axe-core) sobre o build de produção (rode `pnpm build` antes) |
+| `pnpm db:generate`                  | Gera migração a partir do schema (só em desenvolvimento)                                                                  |
+| `pnpm db:migrate`                   | Aplica migrações pendentes (`db:push` é um alias)                                                                         |
+| `pnpm db:seed`                      | Cria o primeiro admin e as competências básicas (idempotente)                                                             |
 
 O CI (GitHub Actions) roda install com lockfile congelado, check, lint, verificação de formatação,
-testes e build.
+testes e build e, em seguida, o job de E2E (Playwright + axe-core). Rode `pnpm audit` antes de cada
+release; correções de dependências transitivas ficam em `pnpm.overrides`.
 
 ---
 

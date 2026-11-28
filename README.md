@@ -143,20 +143,21 @@ NODE_ENV=production JWT_SECRET=... pnpm start
 
 ## Commands
 
-| Command                             | Action                                                             |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| `pnpm dev`                          | Development server (Express + Vite)                                |
-| `pnpm build`                        | Build the frontend and bundle the backend into `dist/`             |
-| `pnpm start`                        | Start the production build                                         |
-| `pnpm check`                        | TypeScript checks (app and tests)                                  |
-| `pnpm lint`                         | ESLint (TypeScript, React Hooks, accessibility)                    |
-| `pnpm format` / `pnpm format:check` | Prettier                                                           |
-| `pnpm test`                         | Vitest (integration tests run on a real temporary SQLite database) |
-| `pnpm db:generate`                  | Generate a migration from schema changes (development only)        |
-| `pnpm db:migrate`                   | Apply pending migrations (`db:push` is an alias)                   |
-| `pnpm db:seed`                      | Create the first admin and base skills (idempotent)                |
+| Command                             | Action                                                                                                           |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                          | Development server (Express + Vite)                                                                              |
+| `pnpm build`                        | Build the frontend and bundle the backend into `dist/`                                                           |
+| `pnpm start`                        | Start the production build                                                                                       |
+| `pnpm check`                        | TypeScript checks (app and tests)                                                                                |
+| `pnpm lint`                         | ESLint (TypeScript, React Hooks, accessibility)                                                                  |
+| `pnpm format` / `pnpm format:check` | Prettier                                                                                                         |
+| `pnpm test`                         | Vitest: unit and integration tests on a real temporary SQLite database, incl. the authorization matrix           |
+| `pnpm test:e2e`                     | Playwright end-to-end flows + axe-core accessibility audit against the production build (run `pnpm build` first) |
+| `pnpm db:generate`                  | Generate a migration from schema changes (development only)                                                      |
+| `pnpm db:migrate`                   | Apply pending migrations (`db:push` is an alias)                                                                 |
+| `pnpm db:seed`                      | Create the first admin and base skills (idempotent)                                                              |
 
-CI (GitHub Actions) runs install with a frozen lockfile, check, lint, format check, test and build.
+CI (GitHub Actions) runs install with a frozen lockfile, check, lint, format check, test and build, then the E2E job (Playwright + axe-core). Run `pnpm audit` before releases; fixes for vulnerable transitive packages live in `pnpm.overrides`.
 
 ## tRPC API overview
 

@@ -118,6 +118,7 @@ ou cliente do projeto.
 # Fase 3: design, UI e acessibilidade
 
 ## Cor da marca e contraste (WCAG 2.2 AA)
+
 - O verde original **#24B68E com texto branco tem contraste 2,57:1**, abaixo até do mínimo para texto
   grande (3:1). Como texto sobre branco, também 2,57:1. Ele era usado em botões, cabeçalhos e links.
 - Escala adotada (tokens em `client/src/index.css`):
@@ -134,11 +135,13 @@ ou cliente do projeto.
 - Cerca de 790 cores hex fixas foram migradas para tokens. Um teste impede o retorno.
 
 ## Modo escuro: não habilitado
+
 - O verde de texto não atinge contraste sobre fundo escuro e ainda há cerca de 75 superfícies `bg-white`
   fixas. Lançar um modo escuro que reprova no WCAG seria pior do que não ter.
 - Os tokens estão prontos; falta uma variante de cada tom para o tema escuro e a revisão das superfícies.
 
 ## Acessibilidade
+
 - Auditoria com axe-core (WCAG 2.0 a 2.2 AA) em 13 telas, logado e deslogado: **0 violações sérias ou
   críticas** (eram dezenas de problemas de contraste, rótulos ausentes, nomes de botão e tamanho de alvo).
   A auditoria automática cobre cerca de 30–40% dos critérios; ainda falta um teste manual com leitor de
@@ -147,12 +150,14 @@ ou cliente do projeto.
   menu mobile com `inert`/`aria-expanded`/Esc, gráficos com alternativa textual e `prefers-reduced-motion`.
 
 ## Desempenho
+
 - Code splitting por rota e pacotes separados para bibliotecas: **JS inicial de 328 KB para 156 KB**
   (gzip). Os gráficos (~110 KB) só carregam no dashboard.
 - Imagens em WebP no tamanho de exibição: logo de 108 KB para 4,5 KB e foto do hero de 656 KB para 100 KB
   (com carregamento sob demanda).
 
 ## Funcionalidades de UI
+
 - Painel do admin para **aprovar ou rejeitar projetos**: a API existia, mas não havia tela.
 - Botão de participação com estados (visitante, pendente com cancelamento, equipe completa, membro).
 - Filtros da listagem na URL; busca com atraso de 300 ms; lista de áreas vinda de `shared/const` (o
@@ -161,8 +166,59 @@ ou cliente do projeto.
 - Home com números reais (endpoint público agregado, com cache de 60 s).
 
 ## Pendências da Fase 3
+
 - **Modo escuro** (ver acima).
 - **Formulários ainda estilizados à mão** em Login e Register. Componentizar com shadcn/react-hook-form
   é trabalho de manutenção, sem mudança visível para o usuário.
 - **Dashboard por papel:** já mostra ações diferentes para aluno e professor, mas não lista as tarefas
   atribuídas ao aluno.
+
+---
+
+# Fase 4: testes e verificação
+
+## Dependências
+
+- `pnpm audit` apontava **39 vulnerabilidades em produção** (1 crítica em `proxy-addr`, 14 altas: `@trpc/server`,
+  `drizzle-orm`, `zod`, `nanoid`, `path-to-regexp`, `body-parser`, `nodemailer`, entre outras) e **53 no total**.
+  Após as atualizações (`express` 4.22, `@trpc/*` 11.32, `drizzle-orm` 0.45, `zod` 4.6, `nodemailer` 10,
+  `vitest` 4, `vite` 7.3, `tailwindcss` 4.3) e os overrides em `pnpm.overrides`: **0 vulnerabilidades conhecidas**.
+- `nodemailer` 7 → 10 (versões maiores): as mudanças incompatíveis não afetam o uso do projeto, e um teste
+  envia por um servidor SMTP real (`server/mailer.test.ts`).
+- Os overrides devem ser revistos a cada atualização: quando a dependência direta já trouxer a versão
+  corrigida, o override pode sair.
+
+## Testes
+
+- **Matriz de autorização** (`server/authz-matrix.test.ts`): 36 procedures × 6 perfis = 216 casos sobre
+  SQLite real. Validei que ela pega regressões removendo de propósito uma checagem; os casos
+  correspondentes falharam.
+- O antigo `nexus.test.ts`, que usava banco simulado, foi removido: a matriz e os testes de segurança cobrem
+  o mesmo, com banco real.
+- **E2E (Playwright, 18 testes, ~1 min, estáveis em 3 execuções):**
+  - cadastro → solicitação de participação → aprovação → notificação → membro;
+  - proposta de aluno → aprovação pela professora → projeto oficial → notificação;
+  - `?next=` (inclusive tentativa de open redirect);
+  - redefinição de senha pelo admin (link de uso único, sessões encerradas);
+  - axe-core por perfil (visitante, aluno, professora, admin);
+  - ausência de rolagem horizontal em 390 px;
+  - teclado no menu mobile e link "Pular para o conteúdo".
+- O E2E roda contra o build de produção com banco descartável (`e2e/prepare-db.ts`). Cada sessão envia seu
+  próprio `X-Forwarded-For` (com `TRUST_PROXY=1`), para não esbarrar no rate limit por IP sem afrouxá-lo.
+
+## Problemas encontrados pelos testes da Fase 4 (corrigidos)
+
+- Clicar no título ou na área do card de projeto não abria o projeto (só o "Ver mais" era link).
+- Contraste insuficiente em `/aprovacoes` (botão roxo), no formulário de proposta (azul) e no contador
+  de notificações (vermelho).
+- Seletores de papel no admin sem nome acessível.
+- Botão "Propor Projeto" apontando para uma rota inexistente (`/meus-projetos/propor`).
+
+## Limites da verificação
+
+- A auditoria automática cobre cerca de 30–40% dos critérios WCAG. Continua recomendado um teste manual
+  com leitor de tela (NVDA ou VoiceOver) e com navegação só por teclado nos fluxos principais.
+- O E2E roda apenas no Chromium. Firefox e WebKit podem ser adicionados em `playwright.config.ts`
+  (os navegadores precisam estar instalados no CI).
+- Não há testes de carga. Com SQLite e o mutex de escrita, o throughput de escrita é limitado a um
+  processo; ver a seção de concorrência da Fase 2.
