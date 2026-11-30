@@ -12,6 +12,16 @@ A imagem Docker (`Dockerfile`) foi testada localmente:
 - desliga de forma limpa no SIGTERM;
 - não contém ferramentas de desenvolvimento.
 
+## Opção gratuita: Oracle Cloud Always Free
+
+VM Arm gratuita, com CPU suficiente para 3–4 mil usuários cadastrados, HTTPS automático e backup diário.
+Exige cartão para verificação e há o risco de a Oracle recuperar instâncias ociosas. Guia completo:
+**[deploy/oracle/README.md](../deploy/oracle/README.md)**.
+
+**Por que não Render Free ou Koyeb Free?** Eles têm cerca de 0,1 vCPU e não têm disco. No teste de carga
+com 0,1 vCPU, o login levou 4,2 s, 20 logins simultâneos levaram 59 s e a API caiu para cerca de 13 req/s,
+com erros. Servem só para demonstração.
+
 ## Custos (consultados em 30/11/2026; confira antes de assinar)
 
 | Provedor                                          | Plano mínimo com disco                            | Disco                     |

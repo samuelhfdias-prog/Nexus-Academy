@@ -1,0 +1,73 @@
+# Nexus Academic numa VM própria (ex.: Oracle Cloud Always Free).
+# Uso (na pasta deploy/oracle):  docker compose up -d --build
+# Configuração em .env (copie de .env.example). Guia completo: README.md desta pasta.
+
+name: nexus
+
+x-logging: &logging # Limita os logs para não encher o disco com o tempo.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    build:
+      context: ../..
+    image: ${APP_IMAGE:-nexus-academic:local}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: file:/data/nexus.db
+      # Caddy é o único proxy à frente do app.
+      TRUST_PROXY: "1"
+      APP_URL: https://${DOMAIN:?defina DOMAIN no .env}
+    volumes:
+      # Banco e backups ficam no disco da VM, fora do contêiner.
+      - ./data:/data
+    expose:
+      - "3000"
+    logging: *logging
+
+  caddy:
+    # Proxy reverso com HTTPS automático (Let's Encrypt) e renovação do certificado.
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?defina ACME_EMAIL no .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+  backup:
+    # Cópia consistente do banco 1x por dia, mantendo as últimas BACKUP_KEEP (padrão 14).
+    image: ${APP_IMAGE:-nexus-academic:local}
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    user: node
+    entrypoint:
+      ["sh", "-c", "while true; do node dist/backup.js; sleep 86400; done"]
+    environment:
+      DATABASE_URL: file:/data/nexus.db
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./data:/data
+    healthcheck:
+      disable: true
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
