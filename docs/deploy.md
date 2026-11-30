@@ -49,6 +49,11 @@ O `APP_URL` vem sozinho do Render (`RENDER_EXTERNAL_URL`). Se usar um domínio p
 4. **Settings → Networking → Generate Domain**. O `APP_URL` vem de `RAILWAY_PUBLIC_DOMAIN`.
 5. Depois do primeiro acesso, apague `SEED_ADMIN_PASSWORD`.
 
+> **Se o deploy falhar logo na subida**, veja os logs do serviço. Se aparecer
+> `✖ Seed falhou: Senha recusada: …`, a `SEED_ADMIN_PASSWORD` não atende à política (por exemplo, contém a parte
+> do e-mail antes do `@`, ou é comum demais). Troque a senha nas variáveis e refaça o deploy. A subida é
+> interrompida de propósito, para não publicar o sistema sem administrador.
+
 ## O que acontece em cada deploy
 
 `docker-entrypoint.sh`: migrações pendentes → seed (idempotente) → servidor. Uma migração que falha é
