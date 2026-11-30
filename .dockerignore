@@ -1,0 +1,14 @@
+node_modules
+dist
+.git
+.github
+e2e/.tmp
+test-results
+playwright-report
+coverage
+*.db
+*.db-*
+*.sqlite
+.env
+.env.*
+!.env.example

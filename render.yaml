@@ -1,0 +1,28 @@
+# Blueprint do Render: New + → Blueprint → selecione este repositório.
+# Plano pago obrigatório: o plano Free não permite disco persistente, e sem disco o
+# banco SQLite seria apagado a cada deploy. Ver docs/deploy.md.
+services:
+  - type: web
+    name: nexus-academic
+    runtime: docker
+    plan: starter
+    region: virginia
+    healthCheckPath: /healthz
+    autoDeploy: true
+    disk:
+      name: nexus-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      # Gerado pelo Render (aleatório, 256 bits). Trocar invalida todas as sessões.
+      - key: JWT_SECRET
+        generateValue: true
+      # Preenchidos no painel na criação (sync: false = o Render pergunta).
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false

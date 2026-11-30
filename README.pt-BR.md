@@ -276,6 +276,12 @@ NODE_ENV=production JWT_SECRET=... pnpm start
 
 ---
 
+## Deploy
+
+Veja [docs/deploy.md](docs/deploy.md) (imagem Docker, blueprint do Render, Railway, custos e limitações). Exige um provedor com disco persistente; plataformas serverless perderiam o banco SQLite.
+
+---
+
 ## Comandos Disponíveis
 
 | Comando                             | O que faz                                                                                                                 |

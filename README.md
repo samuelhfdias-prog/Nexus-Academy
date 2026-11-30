@@ -159,6 +159,10 @@ NODE_ENV=production JWT_SECRET=... pnpm start
 
 CI (GitHub Actions) runs install with a frozen lockfile, check, lint, format check, test and build, then the E2E job (Playwright + axe-core). Run `pnpm audit` before releases; fixes for vulnerable transitive packages live in `pnpm.overrides`.
 
+## Deploy
+
+See [docs/deploy.md](docs/deploy.md) (Docker image, Render blueprint, Railway, costs and limitations). Requires a host with a persistent disk; serverless platforms would lose the SQLite database.
+
 ## tRPC API overview
 
 | Namespace         | Procedures                                                                                                                                              |

@@ -61,16 +61,12 @@ function securityHeaders() {
   });
 }
 
-export type CreateAppOptions = {
-  /** false em testes: não monta Vite nem os arquivos estáticos do cliente. */
-  serveClient?: boolean;
-};
-
 /**
- * Monta o app Express (sem escutar em porta). Separado do index.ts para que
- * testes possam subir o servidor HTTP real numa porta aleatória.
+ * Monta o app Express (API, segurança, /healthz), sem escutar em porta e sem
+ * servir o frontend: quem chama decide (start.ts: Vite em dev, estáticos em
+ * produção). Testes sobem o servidor HTTP real numa porta aleatória.
  */
-export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
+export async function createApp() {
   const app = express();
   const server = createServer(app);
 
@@ -122,13 +118,6 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
     "/api/trpc",
     createExpressMiddleware({ router: appRouter, createContext })
   );
-
-  if (serveClient) {
-    // Import dinâmico: o Vite só é carregado quando o cliente é servido.
-    const { serveStatic, setupVite } = await import("./vite");
-    if (process.env.NODE_ENV === "development") await setupVite(app, server);
-    else serveStatic(app);
-  }
 
   return { app, server };
 }
