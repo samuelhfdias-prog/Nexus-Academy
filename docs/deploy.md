@@ -93,3 +93,26 @@ docker run -p 3000:3000 -v nexus-data:/data \
   -e SEED_ADMIN_EMAIL=admin@exemplo.com -e SEED_ADMIN_PASSWORD='uma frase longa e unica' \
   nexus-academic
 ```
+
+## Vercel (somente demonstração)
+
+A Vercel roda o backend como função serverless, sem disco persistente. Neste
+modo o SQLite fica em `/tmp`, e **todos os dados são recriados a cada cold
+start ou redeploy**. Cada instância também tem o próprio banco. Serve para
+mostrar o sistema, não para uso real (para isso: Render/Railway com disco ou
+`deploy/oracle`).
+
+1. Na Vercel: **Add New → Project** → importe este repositório → **Deploy**.
+   O `vercel.json` já define install/build; o preset deve ficar em **Other**.
+2. Nenhuma variável é obrigatória. Padrões (`server/vercel-env.ts`):
+   `NODE_ENV=production`, `DATABASE_URL=file:/tmp/nexus-demo.db`,
+   `TRUST_PROXY=1`, `JWT_SECRET` aleatório por instância e a senha demo pública
+   `demonstracao nexus academic`, exibida no aviso do site.
+3. Contas criadas a cada inicialização: `admin@demo.nexus`,
+   `professora@demo.nexus`, `aluno@demo.nexus`, além de 4 projetos exemplo.
+4. Opcional: defina `DEMO_PASSWORD` para uma senha não pública (o aviso deixa
+   de mostrar as credenciais) e `JWT_SECRET` (≥ 32 bytes).
+5. Se a Vercel exigir login para abrir o link, desative em
+   _Settings → Deployment Protection_.
+
+Build local da saída: `pnpm build:vercel` (gera `.vercel/output`).

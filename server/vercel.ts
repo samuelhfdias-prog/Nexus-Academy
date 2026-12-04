@@ -4,6 +4,8 @@
  * O frontend é servido como estático pela CDN; esta função só atende /api e
  * /healthz. Veja server/demo.ts sobre o banco efêmero.
  */
+// Precisa ser o primeiro import: define padrões antes de env.ts ser avaliado.
+import "./vercel-env";
 import path from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Express } from "express";

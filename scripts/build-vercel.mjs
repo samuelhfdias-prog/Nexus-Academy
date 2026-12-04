@@ -25,7 +25,12 @@ fs.rmSync(stage, { recursive: true, force: true });
 // 1) Frontend
 execSync("pnpm exec vite build", {
   stdio: "inherit",
-  env: { ...process.env, VITE_DEMO_MODE: "1" },
+  env: {
+    ...process.env,
+    VITE_DEMO_MODE: "1",
+    // Sem DEMO_PASSWORD, a senha padrão (pública) é exibida no aviso do site.
+    VITE_DEMO_SHOW_CREDENTIALS: process.env.DEMO_PASSWORD ? "0" : "1",
+  },
 });
 fs.cpSync(path.join(root, "dist/public"), path.join(out, "static"), {
   recursive: true,
@@ -89,12 +94,33 @@ fs.writeFileSync(
 );
 
 // 4) Rotas
+const SECURITY_HEADERS = {
+  "content-security-policy": [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "img-src 'self' data: blob:",
+    "object-src 'none'",
+    "script-src 'self'",
+    "script-src-attr 'none'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "connect-src 'self'",
+  ].join(";"),
+  "strict-transport-security": "max-age=15552000; includeSubDomains",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "no-referrer",
+};
 fs.writeFileSync(
   path.join(out, "config.json"),
   JSON.stringify(
     {
       version: 3,
       routes: [
+        // A CDN serve o HTML; o helmet do Express só cobre /api. Mesma política.
+        { src: "^/(.*)$", headers: SECURITY_HEADERS, continue: true },
         {
           src: "^/assets/(.*)$",
           headers: { "cache-control": "public, max-age=31536000, immutable" },

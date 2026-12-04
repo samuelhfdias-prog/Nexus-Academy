@@ -8,11 +8,11 @@
  *
  * Variáveis:
  *   DEMO_PASSWORD        senha das contas de demonstração (obrigatória)
- *   DEMO_EMAIL_DOMAIN    domínio dos e-mails demo (padrão: demo.nexus)
  */
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { THEMATIC_AREAS } from "@shared/const";
+import { DEMO_EMAIL_DOMAIN } from "@shared/demo";
 import {
   projectMembers,
   projectSkills,
@@ -27,7 +27,7 @@ export async function prepareDemoDatabase(db: Db, migrationsFolder: string) {
 
   const password = process.env.DEMO_PASSWORD;
   if (!password) throw new Error("[Demo] Defina DEMO_PASSWORD");
-  const domain = process.env.DEMO_EMAIL_DOMAIN ?? "demo.nexus";
+  const domain = DEMO_EMAIL_DOMAIN;
 
   const admin = await ensureUser(db, {
     email: `admin@${domain}`,
