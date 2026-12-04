@@ -681,3 +681,26 @@ describe("S14 · validação de entrada", () => {
     ).toBe(true);
   });
 });
+
+describe("Configuração de deploy", () => {
+  it("variáveis vazias contam como ausentes e APP_URL cai na URL do provedor", async () => {
+    const { loadEnv } = await import("./_core/env");
+    const base = {
+      NODE_ENV: "production",
+      JWT_SECRET: "x".repeat(48),
+      SMTP_URL: "",
+      APP_URL: "",
+    };
+    expect(
+      loadEnv({ ...base, RENDER_EXTERNAL_URL: "https://nexus.onrender.com/" })
+        .appUrl
+    ).toBe("https://nexus.onrender.com");
+    expect(
+      loadEnv({ ...base, RAILWAY_PUBLIC_DOMAIN: "nexus.up.railway.app" }).appUrl
+    ).toBe("https://nexus.up.railway.app");
+    expect(loadEnv({ ...base, APP_URL: "https://nexus.fatec.br" }).appUrl).toBe(
+      "https://nexus.fatec.br"
+    );
+    expect(loadEnv(base).smtpUrl).toBe("");
+  });
+});

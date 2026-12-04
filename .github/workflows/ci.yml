@@ -72,3 +72,31 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  docker:
+    # Garante que a imagem de produção continua construindo (Dockerfile não "apodrece"),
+    # em x86 (Render/Railway) e Arm nativo (Oracle Cloud Ampere A1).
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build da imagem de produção
+        run: docker build -t nexus-academic:ci .
+      - name: Smoke test (migra, cria admin, responde /healthz)
+        run: |
+          docker run -d --name nexus -p 3000:3000 \
+            -e JWT_SECRET=ci-segredo-somente-para-teste-com-mais-de-32-bytes \
+            -e SEED_ADMIN_EMAIL=admin@ci.dev -e SEED_ADMIN_PASSWORD='girassol azul na janela do ci' \
+            nexus-academic:ci
+          for i in $(seq 1 30); do curl -sf localhost:3000/healthz && break; sleep 1; done
+          curl -sf localhost:3000/healthz
+          docker exec nexus uname -m
+          docker exec -u node nexus node dist/backup.js
+      - name: Logs do contêiner
+        if: always()
+        run: docker logs nexus || true

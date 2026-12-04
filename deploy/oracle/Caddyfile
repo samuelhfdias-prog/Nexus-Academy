@@ -1,0 +1,10 @@
+# Caddy obtém e renova o certificado HTTPS sozinho para {$DOMAIN}.
+# As portas 80 e 443 precisam estar liberadas na Oracle (Security List) e no firewall da VM.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

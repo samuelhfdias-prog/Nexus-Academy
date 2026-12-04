@@ -36,3 +36,7 @@ Thumbs.db
 
 # Gerados pelo drizzle-kit
 drizzle/meta/
+
+# Vercel
+.vercel/
+.vercel-fn/

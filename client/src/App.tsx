@@ -8,6 +8,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { PageLoader } from "./components/PageLoader";
 import { RouteEffects } from "./components/RouteEffects";
+import { DemoBanner } from "./components/DemoBanner";
 import Home from "./pages/Home";
 
 /*
@@ -105,6 +106,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <RouteEffects />
+          <DemoBanner />
           <Suspense fallback={<PageLoader />}>
             <Router />
           </Suspense>

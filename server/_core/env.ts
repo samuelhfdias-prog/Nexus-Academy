@@ -13,7 +13,10 @@ const envSchema = z.object({
   /** Número de proxies reversos confiáveis à frente do app (para req.ip correto). */
   TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
   /** URL pública do app, usada em links enviados por e-mail. */
-  APP_URL: z.string().url().default("http://localhost:3000"),
+  APP_URL: z.string().url().optional(),
+  /** Definidas automaticamente pelos provedores; usadas se APP_URL não for informado. */
+  RENDER_EXTERNAL_URL: z.string().url().optional(),
+  RAILWAY_PUBLIC_DOMAIN: z.string().optional(),
   /** Ex.: smtps://usuario:senha@smtp.exemplo.com:465 — sem ele, e-mails não são enviados. */
   SMTP_URL: z.string().default(""),
   MAIL_FROM: z.string().default("Nexus Academic <nao-responda@localhost>"),
@@ -32,7 +35,11 @@ export type AppEnv = ReturnType<typeof loadEnv>;
 export function loadEnv(
   source: Record<string, string | undefined> = process.env
 ) {
-  const parsed = envSchema.safeParse(source);
+  // Variável definida mas vazia (comum em painéis de deploy) = não definida.
+  const cleaned = Object.fromEntries(
+    Object.entries(source).filter(([, v]) => v !== "")
+  );
+  const parsed = envSchema.safeParse(cleaned);
   if (!parsed.success) {
     throw new Error(`[Env] Configuração inválida: ${parsed.error.message}`);
   }
@@ -61,7 +68,13 @@ export function loadEnv(
     isProduction,
     isTest: e.NODE_ENV === "test",
     trustProxy: e.TRUST_PROXY,
-    appUrl: e.APP_URL.replace(/\/+$/, ""),
+    appUrl: (
+      e.APP_URL ??
+      e.RENDER_EXTERNAL_URL ??
+      (e.RAILWAY_PUBLIC_DOMAIN
+        ? `https://${e.RAILWAY_PUBLIC_DOMAIN}`
+        : "http://localhost:3000")
+    ).replace(/\/+$/, ""),
     smtpUrl: e.SMTP_URL,
     mailFrom: e.MAIL_FROM,
     logLevel:
