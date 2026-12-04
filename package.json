@@ -18,7 +18,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "test:e2e": "playwright test",
     "db:migrate:kit": "drizzle-kit migrate",
-    "db:backup": "tsx scripts/backup.ts"
+    "db:backup": "tsx scripts/backup.ts",
+    "build:vercel": "node scripts/build-vercel.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -94,6 +95,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.2.1",
     "@types/react-dom": "^19.2.1",
+    "@vercel/nft": "^1.11.18",
     "@vitejs/plugin-react": "^5.2.0",
     "axe-core": "^4.14.1",
     "cross-env": "^10.1.0",

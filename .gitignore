@@ -116,3 +116,7 @@ client/public/__manus__/version.json
 e2e/.tmp/
 test-results/
 playwright-report/
+
+# Vercel (build local)
+.vercel/
+.vercel-fn/

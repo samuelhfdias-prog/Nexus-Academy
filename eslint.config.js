@@ -9,6 +9,8 @@ export default tseslint.config(
   {
     ignores: [
       "dist/**",
+      ".vercel/**",
+      ".vercel-fn/**",
       "node_modules/**",
       "drizzle/meta/**",
       "client/src/components/ui/**",
