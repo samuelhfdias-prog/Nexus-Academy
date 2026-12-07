@@ -1,10 +1,15 @@
 import type { Request } from "express";
+import { sql } from "drizzle-orm";
+import { rateLimits } from "../../drizzle/schema";
+import { getDb, isLocalDatabase } from "../db/client";
 
 /**
- * Rate limit em memória por chave (janela fixa).
+ * Rate limit por chave (janela fixa), com dois armazenamentos:
  *
- * Suficiente para uma única instância. Com várias instâncias atrás de um
- * balanceador, troque o Map por um armazenamento compartilhado (ex.: Redis).
+ * - "memory": Map no processo. Rápido; correto com UMA instância.
+ * - "db": tabela rate_limits, com upsert atômico. Vale entre instâncias
+ *   (serverless, réplicas). Escolhido automaticamente quando o banco é remoto
+ *   (Turso/libSQL), ou forçado com RATE_LIMIT_STORE=db|memory.
  */
 type Bucket = { count: number; resetAt: number };
 
@@ -19,7 +24,7 @@ function sweep(now: number) {
   });
 }
 
-/** Retorna true se a chamada é permitida; false se o limite foi excedido. */
+/** Versão em memória (síncrona). Retorna true se a chamada é permitida. */
 export function hit(
   key: string,
   max: number,
@@ -34,6 +39,50 @@ export function hit(
   }
   b.count += 1;
   return b.count <= max;
+}
+
+/** Versão no banco: um único statement, atômico mesmo com várias instâncias. */
+export async function hitDb(
+  key: string,
+  max: number,
+  windowMs: number,
+  now = Date.now()
+): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return true;
+  const resetAt = now + windowMs;
+  const [row] = await db
+    .insert(rateLimits)
+    .values({ key, count: 1, resetAt })
+    .onConflictDoUpdate({
+      target: rateLimits.key,
+      set: {
+        count: sql`CASE WHEN ${rateLimits.resetAt} <= ${now} THEN 1 ELSE ${rateLimits.count} + 1 END`,
+        resetAt: sql`CASE WHEN ${rateLimits.resetAt} <= ${now} THEN ${resetAt} ELSE ${rateLimits.resetAt} END`,
+      },
+    })
+    .returning({ count: rateLimits.count });
+  // Limpeza ocasional de janelas vencidas (~1% das chamadas), sem cron.
+  if (Math.random() < 0.01)
+    await db.delete(rateLimits).where(sql`${rateLimits.resetAt} <= ${now}`);
+  return (row?.count ?? 1) <= max;
+}
+
+export function rateLimitStore(): "memory" | "db" {
+  const forced = process.env.RATE_LIMIT_STORE;
+  if (forced === "db" || forced === "memory") return forced;
+  return isLocalDatabase() ? "memory" : "db";
+}
+
+/** Ponto único usado pelo middleware: escolhe o armazenamento. */
+export async function consume(
+  key: string,
+  max: number,
+  windowMs: number
+): Promise<boolean> {
+  return rateLimitStore() === "db"
+    ? hitDb(key, max, windowMs)
+    : hit(key, max, windowMs);
 }
 
 /** IP do cliente. Depende de `app.set("trust proxy", n)` estar correto atrás de proxy. */

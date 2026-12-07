@@ -461,3 +461,16 @@ export const passwordResetTokens = sqliteTable(
 );
 
 export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+
+// ─── Rate limit compartilhado ─────────────────────────────────────────────────
+/**
+ * Contadores de rate limit (janela fixa) guardados no banco, para que o limite
+ * valha entre várias instâncias (serverless, réplicas). Usado quando o banco é
+ * remoto ou RATE_LIMIT_STORE=db; com uma instância e SQLite local, a memória basta.
+ */
+export const rateLimits = sqliteTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count", { mode: "number" }).notNull(),
+  /** Fim da janela, em ms desde a época. */
+  resetAt: integer("resetAt", { mode: "number" }).notNull(),
+});

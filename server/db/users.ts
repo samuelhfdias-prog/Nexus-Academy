@@ -21,6 +21,9 @@ export async function getUserById(id: number) {
 }
 
 export async function updateUser(id: number, data: Partial<InsertUser>) {
+  // Sem campos (ex.: só chaves desconhecidas, descartadas pelo zod): nada a
+  // fazer. Antes, o drizzle lançava "No values to set" e a API respondia 500.
+  if (!Object.values(data).some(v => v !== undefined)) return;
   const db = await getDb();
   if (!db) return;
   await db.update(users).set(data).where(eq(users.id, id));

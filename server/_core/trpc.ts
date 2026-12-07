@@ -5,7 +5,8 @@ import type { TrpcContext } from "./context";
 import { DomainError } from "../services/errors";
 import { ENV } from "./env";
 import { logger } from "./logger";
-import { clientIp, hit } from "./rateLimit";
+import { clientIp, consume } from "./rateLimit";
+import { isPublicDemo, maskForeignPersonalData } from "./demoGuard";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
@@ -46,7 +47,21 @@ const mapDomainErrors = t.middleware(async ({ next }) => {
   return result;
 });
 
-export const publicProcedure = t.procedure.use(mapDomainErrors);
+/** Demo pública: mascara dados pessoais de terceiros em TODAS as respostas. */
+const demoPrivacy = t.middleware(async ({ ctx, next }) => {
+  const result = await next();
+  if (result.ok && isPublicDemo()) {
+    return {
+      ...result,
+      data: maskForeignPersonalData(result.data, ctx.user?.email ?? undefined),
+    };
+  }
+  return result;
+});
+
+export const publicProcedure = t.procedure
+  .use(mapDomainErrors)
+  .use(demoPrivacy);
 
 const requireUser = t.middleware(({ ctx, next }) => {
   if (!ctx.user) {
@@ -82,9 +97,9 @@ export const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
  * senhas em contas diferentes.
  */
 export function rateLimit(name: string, max: number, windowMs: number) {
-  return t.middleware(({ ctx, next }) => {
+  return t.middleware(async ({ ctx, next }) => {
     const key = `${name}:${clientIp(ctx.req)}`;
-    if (!hit(key, max, windowMs)) {
+    if (!(await consume(key, max, windowMs))) {
       throw new TRPCError({
         code: "TOO_MANY_REQUESTS",
         message: "Muitas tentativas. Aguarde um minuto e tente novamente.",
