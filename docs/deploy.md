@@ -116,3 +116,35 @@ mostrar o sistema, não para uso real (para isso: Render/Railway com disco ou
    _Settings → Deployment Protection_.
 
 Build local da saída: `pnpm build:vercel` (gera `.vercel/output`).
+
+### Proteções da demo pública
+
+Sem `DEMO_PASSWORD`, a senha (inclusive a do admin) aparece no site e o modo
+`DEMO_PUBLIC` é ativado automaticamente:
+
+- e-mail e data de nascimento de quem se cadastrou são mascarados em todas as
+  respostas da API (`m•••@g•••`), exceto para a própria pessoa;
+- o admin demo não altera o papel nem gera link de redefinição de senha para
+  contas que não sejam `@demo.nexus`.
+
+### Vercel em produção (escala com várias instâncias)
+
+Defina `NEXUS_MODE=production` e um banco remoto libSQL (Turso, pelo
+Marketplace da Vercel):
+
+| Variável              | Valor                                                     |
+| --------------------- | --------------------------------------------------------- |
+| `NEXUS_MODE`          | `production`                                              |
+| `DATABASE_URL`        | `libsql://<banco>-<org>.turso.io`                         |
+| `DATABASE_AUTH_TOKEN` | token do banco                                            |
+| `JWT_SECRET`          | ≥ 32 bytes, fixo (sessões valem entre instâncias)         |
+| `SEED_ADMIN_*`        | opcional, via `pnpm db:seed` apontando para o mesmo banco |
+
+Nesse modo não há contas demo nem aviso; as migrações rodam no cold start e o
+rate limit passa a ser guardado no banco (tabela `rate_limits`, upsert
+atômico), valendo para todas as instâncias. O bloqueio por conta já ficava no
+banco.
+
+> Validar ao ativar o Turso: o schema usa `ON DELETE CASCADE`, que depende de
+> `PRAGMA foreign_keys = ON` na conexão. O app executa o PRAGMA ao conectar,
+> mas confirme com um teste de exclusão de projeto no banco remoto.

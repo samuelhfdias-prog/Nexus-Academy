@@ -113,6 +113,16 @@ function withLock(client: Client): Client {
   });
 }
 
+/** URL do banco (arquivo local por padrão). */
+function databaseUrl() {
+  return process.env.DATABASE_URL || "file:./sqlite.db";
+}
+
+/** Banco em arquivo local (um processo) ou remoto (Turso/libSQL, várias instâncias)? */
+export function isLocalDatabase(url = databaseUrl()): boolean {
+  return url.startsWith("file:") || url === ":memory:";
+}
+
 let _db: Db | null = null;
 let _client: Client | null = null;
 
@@ -122,14 +132,21 @@ let _client: Client | null = null;
  *   ativa por padrão; deixamos explícito).
  * - journal_mode=WAL: leitores externos (backups, scripts) não bloqueiam o app.
  *   A configuração fica gravada no arquivo do banco.
+ * - Banco remoto (libsql://… do Turso, com DATABASE_AUTH_TOKEN): o servidor
+ *   isola as transações, então o mutex local não é necessário (nem ajudaria
+ *   entre instâncias).
  */
 export async function getDb(): Promise<Db | null> {
   if (!_db) {
-    const url = process.env.DATABASE_URL || "file:./sqlite.db";
-    _client = withLock(createClient({ url }));
+    const url = databaseUrl();
+    const local = isLocalDatabase(url);
+    const client = createClient({
+      url,
+      authToken: process.env.DATABASE_AUTH_TOKEN || undefined,
+    });
+    _client = local ? withLock(client) : client;
     await _client.execute("PRAGMA foreign_keys = ON");
-    if (url.startsWith("file:"))
-      await _client.execute("PRAGMA journal_mode = WAL");
+    if (local) await _client.execute("PRAGMA journal_mode = WAL");
     _db = drizzle(_client);
   }
   return _db;

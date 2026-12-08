@@ -27,7 +27,7 @@ execSync("pnpm exec vite build", {
   stdio: "inherit",
   env: {
     ...process.env,
-    VITE_DEMO_MODE: "1",
+    VITE_DEMO_MODE: process.env.NEXUS_MODE === "production" ? "0" : "1",
     // Sem DEMO_PASSWORD, a senha padrão (pública) é exibida no aviso do site.
     VITE_DEMO_SHOW_CREDENTIALS: process.env.DEMO_PASSWORD ? "0" : "1",
   },

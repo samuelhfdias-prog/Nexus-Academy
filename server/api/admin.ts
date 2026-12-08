@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { adminProcedure, router } from "../_core/trpc";
 import { toAdminUser } from "../_core/userDto";
 import { logger } from "../_core/logger";
+import { isDemoAccountEmail, isPublicDemo } from "../_core/demoGuard";
 import { createResetLinkForUser } from "../services/passwordResetService";
 import { id, pagination } from "./_shared";
 import {
@@ -13,6 +14,19 @@ import {
   getUserById,
   updateUserRole,
 } from "../db";
+
+/** Na demo pública, o admin (de senha pública) não age sobre contas reais. */
+async function assertDemoMayManage(userId: number) {
+  if (!isPublicDemo()) return;
+  const target = await getUserById(userId);
+  if (target && !isDemoAccountEmail(target.email)) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message:
+        "Na demonstração pública, só é possível gerenciar as contas de demonstração.",
+    });
+  }
+}
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
 export const adminRouter = router({
@@ -33,6 +47,7 @@ export const adminRouter = router({
           message: "Você não pode alterar o próprio papel.",
         });
       }
+      await assertDemoMayManage(input.userId);
       const target = await getUserById(input.userId);
       if (!target)
         throw new TRPCError({
@@ -58,6 +73,7 @@ export const adminRouter = router({
   createPasswordResetLink: adminProcedure
     .input(z.object({ userId: id }))
     .mutation(async ({ input, ctx }) => {
+      await assertDemoMayManage(input.userId);
       const link = await createResetLinkForUser(input.userId);
       logger.info(
         { adminId: ctx.user.id, userId: input.userId },
