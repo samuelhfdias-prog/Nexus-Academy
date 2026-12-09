@@ -54,9 +54,9 @@ export function PendingProjectsPanel({
 
   return (
     <div className="bg-white rounded-2xl border border-border p-6">
-      <h3 className="font-bold text-foreground text-base mb-1">
+      <h2 className="font-bold text-foreground text-base mb-1">
         Projetos aguardando aprovação
-      </h3>
+      </h2>
       <p className="text-sm text-muted-foreground mb-4">
         Projetos aprovados passam a aparecer na listagem pública e a aceitar
         solicitações.

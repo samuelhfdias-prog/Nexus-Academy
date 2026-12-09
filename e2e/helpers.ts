@@ -76,12 +76,24 @@ export async function axeViolations(page: Page) {
   const result = await page.evaluate(async () => {
     // @ts-expect-error — axe é injetado acima
     const r = await window.axe.run(document, {
-      runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+      runOnly: [
+        "wcag2a",
+        "wcag2aa",
+        "wcag21a",
+        "wcag21aa",
+        "wcag22aa",
+        "best-practice",
+      ],
     });
+    // Sérias/críticas sempre reprovam; da trilha best-practice exigimos só a
+    // estrutura (ordem de títulos e landmarks), que não deve regredir.
+    const ESTRUTURA = ["heading-order", "region", "page-has-heading-one"];
     return r.violations
       .filter(
-        (v: { impact: string }) =>
-          v.impact === "serious" || v.impact === "critical"
+        (v: { id: string; impact: string }) =>
+          v.impact === "serious" ||
+          v.impact === "critical" ||
+          ESTRUTURA.includes(v.id)
       )
       .map(
         (v: { id: string; nodes: { target: string[] }[] }) =>

@@ -1,5 +1,8 @@
 import { useRef } from "react";
 
+// `any` é intencional: a restrição genérica precisa aceitar qualquer assinatura
+// (unknown/never quebram a inferência dos parâmetros de quem chama).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type noop = (...args: any[]) => any;
 
 /**

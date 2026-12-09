@@ -70,8 +70,12 @@ export function StudentProjectReviewDialog({
       toast.success(result.message);
       onReviewComplete?.();
       handleClose();
-    } catch (error: any) {
-      toast.error(error.message || "Erro ao aprovar proposta");
+    } catch (error) {
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : "Erro ao aprovar proposta"
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -92,8 +96,12 @@ export function StudentProjectReviewDialog({
       toast.success("Proposta rejeitada. O aluno foi notificado.");
       onReviewComplete?.();
       handleClose();
-    } catch (error: any) {
-      toast.error(error.message || "Erro ao rejeitar proposta");
+    } catch (error) {
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : "Erro ao rejeitar proposta"
+      );
     } finally {
       setIsSubmitting(false);
     }

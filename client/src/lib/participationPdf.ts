@@ -87,7 +87,7 @@ export async function downloadParticipationPdf(report: PdfInput) {
   doc
     .setFont("helvetica", "normal")
     .setFontSize(10)
-    .text("Nexus Academy · horas de dedicação e atividades concluídas", M, 22);
+    .text("Nexus Academic · horas de dedicação e atividades concluídas", M, 22);
   y = 42;
 
   // Aluno

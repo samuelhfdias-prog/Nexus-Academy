@@ -248,9 +248,9 @@ export default function Admin() {
             {/* Requests Tab */}
             <TabsContent value="requests">
               <div className="bg-white rounded-2xl border border-border p-6">
-                <h3 className="font-bold text-foreground text-base mb-4">
+                <h2 className="font-bold text-foreground text-base mb-4">
                   Solicitações Pendentes
-                </h3>
+                </h2>
                 {requestsLoading ? (
                   <div className="space-y-3">
                     {Array.from({ length: 3 }).map((_, i) => (
@@ -349,9 +349,9 @@ export default function Admin() {
             <TabsContent value="users">
               <div className="bg-white rounded-2xl border border-border p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-bold text-foreground text-base">
+                  <h2 className="font-bold text-foreground text-base">
                     Usuários ({usersData?.total ?? 0})
-                  </h3>
+                  </h2>
                 </div>
                 {usersLoading ? (
                   <div className="space-y-3">
@@ -454,9 +454,9 @@ export default function Admin() {
             <TabsContent value="projects">
               <div className="bg-white rounded-2xl border border-border p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-bold text-foreground text-base">
+                  <h2 className="font-bold text-foreground text-base">
                     Todos os Projetos ({projectsData?.total ?? 0})
-                  </h3>
+                  </h2>
                 </div>
                 {projectsLoading ? (
                   <div className="space-y-3">
