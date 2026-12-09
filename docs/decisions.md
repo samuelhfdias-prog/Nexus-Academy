@@ -258,3 +258,32 @@ ou cliente do projeto.
 - Limites assumidos: a data de conclusão de tarefa não é registrada (o relatório lista apenas os títulos); o
   comprovante prova o que o **sistema registra**, não que o aluno de fato trabalhou — a validade depende da
   aprovação do responsável; não há assinatura digital ICP-Brasil, e a instituição pode exigir documento próprio.
+
+## Integridade no banco (migração 0005)
+
+**Auditoria do esquema (17 tabelas, SQLite/libSQL):** `integrity_check` ok, `foreign_key_check` vazio, `foreign_keys=ON`.
+Achados: 8 chaves estrangeiras sem índice (apagar o pai varre a tabela filha) e regras de negócio das horas/comprovantes
+garantidas só pela aplicação.
+
+**O que a migração faz** (só atua em novas gravações; nenhum dado existente é alterado; validada atualizando um banco
+0004 com dados):
+
+- 8 índices nas FKs descobertas (`skillId` em `user_skills`/`project_skills`, `taskId`/`reviewedBy` em `time_entries`, etc.).
+- Gatilhos no banco: datas de calendário válidas (`workDate`, `spentOn`); **teto de 16 h/dia** atômico (vale entre
+  instâncias do Turso, onde o mutex do processo não ajuda); **horas aprovadas imutáveis** (projeto, pessoa, data, minutos,
+  descrição); **ninguém revisa as próprias horas**; **comprovante imutável** (código, dono, instantâneo, hash) e
+  **revogação irreversível**.
+- Gatilhos não aparecem no `schema.ts` (o drizzle-kit não os modela); vivem só em `drizzle/0005_*.sql` e são cobertos por
+  `server/integridade-banco.test.ts`. As cascatas (`ON DELETE CASCADE`/`SET NULL`) continuam funcionando.
+- A aplicação continua validando antes (mensagens amigáveis); o banco é a última barreira.
+
+**Riscos conhecidos, não alterados (decisão de produto):**
+
+- Apagar um **projeto** apaga em cascata gastos e horas dele (os comprovantes já emitidos sobrevivem, pois guardam o
+  instantâneo). Se isso for indesejável, trocar por arquivamento (soft delete) em vez de `DELETE`.
+- `time_entries.userId` e `participation_reports.userId` usam `CASCADE`: se um dia existir exclusão de conta, ela apagaria
+  as horas e os comprovantes (a verificação pública passaria a dizer "não encontrado"). Hoje nenhum código apaga usuários.
+- O re-review de horas já aprovadas (aprovar → rejeitar) continua permitido ao responsável; comprovantes já emitidos não mudam.
+
+**Armazenamento adequado:** arquivo SQLite local (WAL) só para um servidor; **Turso/libSQL** (`NEXUS_MODE=production`) para
+vários servidores/serverless. A demonstração no Vercel usa SQLite em `/tmp`, **efêmero**: não serve para dados reais.
