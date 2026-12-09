@@ -14,10 +14,14 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import { THEMATIC_AREAS } from "@shared/const";
 import { DEMO_EMAIL_DOMAIN } from "@shared/demo";
 import {
+  projectBudgets,
+  projectExpenses,
   projectMembers,
   projectSkills,
+  projectTasks,
   projects,
   skills,
+  timeEntries,
 } from "../drizzle/schema";
 import type { Db } from "./db/client";
 import { ensureUser, seedBaseSkills } from "./seed-core";
@@ -120,9 +124,177 @@ export async function prepareDemoDatabase(db: Db, migrationsFolder: string) {
       await db
         .insert(projectSkills)
         .values(ids.map(id => ({ projectId: p.id, skillId: id })));
-    if (s === samples[0])
-      await db
-        .insert(projectMembers)
-        .values({ projectId: p.id, userId: aluno.id });
+    if (s === samples[0]) {
+      await db.insert(projectMembers).values({
+        projectId: p.id,
+        userId: aluno.id,
+        joinedAt: daysAgo(30) + "T12:00:00.000Z",
+      });
+      await seedFinanceAndHours(db, p.id, prof.id, aluno.id);
+    }
   }
+}
+
+const daysAgo = (n: number) =>
+  new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Dados de exemplo para testar financeiro, aprovação de horas e o comprovante em
+ * PDF logo no primeiro acesso: o aluno demo já tem horas aprovadas, pendentes e
+ * rejeitadas; a professora demo vê orçamento e gastos.
+ */
+async function seedFinanceAndHours(
+  db: Db,
+  projectId: number,
+  profId: number,
+  alunoId: number
+) {
+  const [done, doing] = await db
+    .insert(projectTasks)
+    .values([
+      {
+        projectId,
+        title: "Instalar sensores de umidade nos canteiros",
+        createdBy: profId,
+        assignedTo: alunoId,
+        status: "concluido",
+      },
+      {
+        projectId,
+        title: "Construir o painel web de acompanhamento",
+        createdBy: profId,
+        assignedTo: alunoId,
+        status: "em_andamento",
+      },
+    ])
+    .returning({ id: projectTasks.id });
+
+  const reviewed = {
+    reviewedBy: profId,
+    reviewedAt: new Date().toISOString(),
+  };
+  const entry = (
+    daysBack: number,
+    minutes: number,
+    description: string,
+    status: "aprovado" | "pendente" | "rejeitado",
+    taskId: number | null,
+    reviewNote?: string
+  ) => ({
+    projectId,
+    userId: alunoId,
+    taskId,
+    workDate: daysAgo(daysBack),
+    minutes,
+    description,
+    status,
+    ...(status === "pendente"
+      ? {}
+      : { ...reviewed, reviewNote: reviewNote ?? null }),
+  });
+  await db
+    .insert(timeEntries)
+    .values([
+      entry(
+        14,
+        180,
+        "Levantamento dos pontos de instalação na horta",
+        "aprovado",
+        done.id
+      ),
+      entry(
+        12,
+        240,
+        "Montagem e calibração dos sensores de umidade",
+        "aprovado",
+        done.id
+      ),
+      entry(
+        9,
+        150,
+        "Teste de campo e ajuste da leitura dos sensores",
+        "aprovado",
+        done.id
+      ),
+      entry(
+        6,
+        210,
+        "Protótipo do painel web (gráficos de umidade)",
+        "aprovado",
+        doing.id
+      ),
+      entry(
+        3,
+        120,
+        "Integração do painel com a API de leituras",
+        "pendente",
+        doing.id
+      ),
+      entry(
+        1,
+        90,
+        "Documentação técnica do módulo de sensores",
+        "pendente",
+        null
+      ),
+      entry(
+        5,
+        60,
+        "Reunião informal (sem entrega registrada)",
+        "rejeitado",
+        null,
+        "Reunião não conta como atividade do projeto."
+      ),
+    ]);
+
+  await db
+    .insert(projectBudgets)
+    .values({ projectId, budgetCents: 500_000, updatedBy: profId });
+  const expense = (
+    daysBack: number,
+    category: "material" | "equipamento" | "software" | "servicos" | "viagem",
+    description: string,
+    supplier: string,
+    amountCents: number
+  ) => ({
+    projectId,
+    category,
+    description,
+    supplier,
+    amountCents,
+    spentOn: daysAgo(daysBack),
+    createdBy: profId,
+  });
+  await db
+    .insert(projectExpenses)
+    .values([
+      expense(
+        20,
+        "equipamento",
+        "10 sensores de umidade de solo capacitivos",
+        "Eletrônica Exemplo",
+        38_900
+      ),
+      expense(
+        18,
+        "material",
+        "Cabos, conectores e caixas estanques",
+        "Casa dos Componentes",
+        21_450
+      ),
+      expense(
+        11,
+        "software",
+        "Licença anual de hospedagem do painel",
+        "Nuvem Exemplo",
+        24_000
+      ),
+      expense(
+        4,
+        "servicos",
+        "Impressão 3D de suportes para os sensores",
+        "Maker Lab",
+        15_000
+      ),
+    ]);
 }
