@@ -379,6 +379,66 @@ describe("horas de dedicação", () => {
     expect(row.minutes).toBe(90);
   });
 
+  it("avisa o responsável (uma notificação não lida por projeto) e nunca a si mesmo", async () => {
+    const s = await scenario();
+    const cd = await callerFor(s.dono);
+    const avisos = async () =>
+      (await cd.notifications.list({ limit: 20 })).items.filter(
+        n => n.title === "Horas para aprovar"
+      );
+    await (await callerFor(s.aluno)).timeEntries.log(entry(s.p.id));
+    await (
+      await callerFor(s.aluno)
+    ).timeEntries.log(entry(s.p.id, { minutes: 30 }));
+    await (
+      await callerFor(s.colega)
+    ).timeEntries.log(entry(s.p.id, { minutes: 45 }));
+    expect(await avisos()).toHaveLength(1);
+    expect((await avisos())[0].link).toBe(`/projetos/${s.p.id}/horas`);
+
+    // O responsável registrando as próprias horas não gera aviso para si.
+    await cd.timeEntries.log(entry(s.p.id, { minutes: 20 }));
+    expect(await avisos()).toHaveLength(1);
+
+    // Lido o aviso, a próxima hora registrada volta a avisar.
+    await cd.notifications.markAllAsRead();
+    await (
+      await callerFor(s.aluno)
+    ).timeEntries.log(entry(s.p.id, { minutes: 10 }));
+    expect(await avisos()).toHaveLength(2);
+  });
+
+  it("pendingSummary: responsável vê só os próprios projetos; admin vê todos; aluno nada", async () => {
+    const s = await scenario();
+    await (await callerFor(s.aluno)).timeEntries.log(entry(s.p.id));
+    await (await callerFor(s.colega)).timeEntries.log(entry(s.p.id));
+    const mine = await (await callerFor(s.dono)).timeEntries.pendingSummary();
+    expect(mine).toEqual([
+      { projectId: s.p.id, title: "Projeto Horas", count: 2 },
+    ]);
+    expect(
+      await (await callerFor(s.outro)).timeEntries.pendingSummary()
+    ).toEqual([]);
+    expect(
+      await (await callerFor(s.aluno)).timeEntries.pendingSummary()
+    ).toEqual([]);
+    const all = await (await callerFor(s.admin)).timeEntries.pendingSummary();
+    expect(all.some(r => r.projectId === s.p.id)).toBe(true);
+    await (
+      await callerFor(s.dono)
+    ).timeEntries.review({
+      id: (
+        await (
+          await callerFor(s.aluno)
+        ).timeEntries.listMine({ page: 1, limit: 5 })
+      ).data[0].entry.id,
+      status: "aprovado",
+    });
+    expect(
+      (await (await callerFor(s.dono)).timeEntries.pendingSummary())[0].count
+    ).toBe(1);
+  });
+
   it("listagem do projeto e contagem de pendentes são restritas ao gestor", async () => {
     const s = await scenario();
     await (await callerFor(s.aluno)).timeEntries.log(entry(s.p.id));

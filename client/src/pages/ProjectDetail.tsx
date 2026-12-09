@@ -53,6 +53,13 @@ const EVENT_COLORS: Record<string, string> = {
   outro: "bg-gray-100 text-gray-700 border-gray-200",
 };
 
+/** Rótulos dos status de tarefa (com acento; antes vinha de `status.toUpperCase()` → "CONCLUIDO"). */
+const TASK_STATUS_LABEL: Record<string, string> = {
+  pendente: "PENDENTE",
+  em_andamento: "EM ANDAMENTO",
+  concluido: "CONCLUÍDO",
+};
+
 export default function ProjectDetail() {
   const params = useParams<{ id: string }>();
   const projectId = parseInt(params.id ?? "0");
@@ -166,6 +173,11 @@ export default function ProjectDetail() {
   const isAdmin = user?.role === "admin";
   const canManage = isOwner || isAdmin;
   const isMember = data?.members.some(m => m.user.id === user?.id) || false;
+
+  const { data: pendingHours } = trpc.timeEntries.pendingCount.useQuery(
+    { projectId },
+    { enabled: canManage }
+  );
 
   const { data: tasksData, refetch: refetchTasks } =
     trpc.projectTasks.list.useQuery(
@@ -283,7 +295,7 @@ export default function ProjectDetail() {
                             ],
                             [
                               `/projetos/${project.id}/horas`,
-                              "Horas da equipe",
+                              `Horas da equipe${pendingHours?.count ? ` · ${pendingHours.count} para aprovar` : ""}`,
                             ],
                           ]
                         : []),
@@ -395,9 +407,7 @@ export default function ProjectDetail() {
                         )}
                         {skill.name}
                         {!projectSkill.required && (
-                          <span className="text-[10px] opacity-60">
-                            (opcional)
-                          </span>
+                          <span className="text-xs opacity-70">(opcional)</span>
                         )}
                       </span>
                     ))}
@@ -431,7 +441,7 @@ export default function ProjectDetail() {
                                   {event.title}
                                 </span>
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${colorClass}`}
+                                  className={`px-2 py-0.5 rounded-full text-xs font-bold border ${colorClass}`}
                                 >
                                   {event.eventType}
                                 </span>
@@ -501,7 +511,7 @@ export default function ProjectDetail() {
                               </h3>
                               <Badge
                                 variant="outline"
-                                className={`text-[10px] shrink-0 ${
+                                className={`text-xs shrink-0 ${
                                   task.status === "concluido"
                                     ? "bg-green-100 text-green-700 border-green-200"
                                     : task.status === "em_andamento"
@@ -509,7 +519,7 @@ export default function ProjectDetail() {
                                       : "bg-gray-100 text-gray-700 border-gray-200"
                                 }`}
                               >
-                                {task.status.replace("_", " ").toUpperCase()}
+                                {TASK_STATUS_LABEL[task.status] ?? task.status}
                               </Badge>
                             </div>
                             {task.description && (
@@ -517,11 +527,11 @@ export default function ProjectDetail() {
                                 {task.description}
                               </p>
                             )}
-                            <div className="flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground font-medium">
+                            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground font-medium">
                               {assignee && (
                                 <span className="flex items-center gap-1.5">
-                                  <Avatar className="w-4 h-4">
-                                    <AvatarFallback className="bg-border text-muted-foreground text-[8px]">
+                                  <Avatar className="w-5 h-5">
+                                    <AvatarFallback className="bg-border text-muted-foreground text-[10px]">
                                       {assignee.name
                                         ?.split(" ")
                                         .map(n => n[0])
@@ -577,9 +587,13 @@ export default function ProjectDetail() {
                                 onClick={() =>
                                   deleteTaskMutation.mutate({ id: task.id })
                                 }
-                                className="h-7 px-2 text-muted-foreground hover:text-red-600 hover:bg-red-50"
+                                className="h-9 w-9 p-0 text-muted-foreground hover:text-red-600 hover:bg-red-50"
+                                aria-label={`Excluir tarefa ${task.title}`}
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2
+                                  className="w-3.5 h-3.5"
+                                  aria-hidden="true"
+                                />
                               </Button>
                             )}
                           </div>
@@ -875,6 +889,7 @@ export default function ProjectDetail() {
                           onClick={() => setMemberToRemove(member.userId)}
                           className="h-8 w-8 p-0 text-muted-foreground hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                           title="Remover membro"
+                          aria-label={`Remover ${memberUser.name ?? "membro"} do projeto`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>

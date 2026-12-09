@@ -90,6 +90,24 @@ test.describe.serial("financeiro, horas e comprovante", () => {
     await alunoPage.getByRole("button", { name: "Cancelar" }).click();
   });
 
+  test("aluno encontra Minhas Horas no dashboard e a professora vê o alerta de pendências", async () => {
+    await alunoPage.goto("/dashboard");
+    await alunoPage
+      .getByRole("link", { name: /Minhas Horas/ })
+      .first()
+      .click();
+    await expect(alunoPage).toHaveURL(/\/minhas-horas$/);
+
+    await profPage.goto("/dashboard");
+    await expect(
+      profPage.getByText(/registro\(?s?\)? de horas aguardando aprovação/)
+    ).toBeVisible();
+    await profPage.goto(projectPath);
+    await expect(
+      profPage.getByRole("link", { name: /Horas da equipe · 1 para aprovar/ })
+    ).toBeVisible();
+  });
+
   test("responsável aprova as horas", async () => {
     await profPage.goto(`${projectPath}/horas`);
     await expect(profPage.getByText("Bia Horas")).toBeVisible();
@@ -192,11 +210,16 @@ test.describe.serial("financeiro, horas e comprovante", () => {
   });
 
   test("acessibilidade (axe) das telas novas", async ({ browser }) => {
-    for (const path of ["/minhas-horas"]) {
+    for (const path of ["/minhas-horas", "/dashboard", projectPath]) {
       await alunoPage.goto(path);
       expect(await axeViolations(alunoPage), path).toEqual([]);
     }
-    for (const path of [`${projectPath}/financeiro`, `${projectPath}/horas`]) {
+    for (const path of [
+      "/dashboard",
+      projectPath,
+      `${projectPath}/financeiro`,
+      `${projectPath}/horas`,
+    ]) {
       await profPage.goto(path);
       expect(await axeViolations(profPage), path).toEqual([]);
     }

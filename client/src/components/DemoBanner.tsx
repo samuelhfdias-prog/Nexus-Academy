@@ -12,6 +12,22 @@ function wasDismissed() {
   }
 }
 
+function DemoCredentials() {
+  return (
+    <p className="mt-1">
+      Senha{" "}
+      <code className="rounded bg-amber-200 px-1">{DEMO_DEFAULT_PASSWORD}</code>
+      :{" "}
+      {DEMO_ACCOUNTS.map((a, i) => (
+        <span key={a.email}>
+          {i > 0 && " · "}
+          {a.label} <code className="rounded bg-amber-200 px-1">{a.email}</code>
+        </span>
+      ))}
+    </p>
+  );
+}
+
 /**
  * Aviso exibido apenas no build de demonstração (VITE_DEMO_MODE=1, ex.: Vercel),
  * em que o banco é temporário e é recriado periodicamente. Quando a senha
@@ -23,8 +39,8 @@ export function DemoBanner() {
   if (import.meta.env.VITE_DEMO_MODE !== "1" || hidden) return null;
   const showCredentials = import.meta.env.VITE_DEMO_SHOW_CREDENTIALS === "1";
   return (
-    <div
-      role="note"
+    <aside
+      aria-label="Aviso: ambiente de demonstração"
       className="fixed inset-x-0 bottom-0 z-50 border-t border-amber-300 bg-amber-100 py-2 pr-12 pl-4 text-center text-sm text-amber-950 shadow-lg"
     >
       <button
@@ -43,25 +59,29 @@ export function DemoBanner() {
         <X className="size-4" aria-hidden="true" />
       </button>
       <p>
-        <strong>Ambiente de demonstração:</strong> os dados são temporários e
-        podem ser apagados a qualquer momento. Não cadastre informações reais.
+        <strong>Ambiente de demonstração:</strong>{" "}
+        <span className="hidden sm:inline">
+          os dados são temporários e podem ser apagados a qualquer momento. Não
+          cadastre informações reais.
+        </span>
+        <span className="sm:hidden">
+          dados temporários, não use dados reais.
+        </span>
       </p>
       {showCredentials && (
-        <p className="mt-1">
-          Contas de teste (senha{" "}
-          <code className="rounded bg-amber-200 px-1">
-            {DEMO_DEFAULT_PASSWORD}
-          </code>
-          ):{" "}
-          {DEMO_ACCOUNTS.map((a, i) => (
-            <span key={a.email}>
-              {i > 0 && " · "}
-              {a.label}{" "}
-              <code className="rounded bg-amber-200 px-1">{a.email}</code>
-            </span>
-          ))}
-        </p>
+        <>
+          {/* Celular: recolhido, para não ocupar um quarto da tela. */}
+          <details className="sm:hidden mt-1">
+            <summary className="cursor-pointer font-semibold underline">
+              Ver contas de teste
+            </summary>
+            <DemoCredentials />
+          </details>
+          <div className="hidden sm:block">
+            <DemoCredentials />
+          </div>
+        </>
       )}
-    </div>
+    </aside>
   );
 }
