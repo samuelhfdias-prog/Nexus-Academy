@@ -36,6 +36,13 @@
       "when": 1796791663332,
       "tag": "0004_financeiro_horas_relatorios",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796796167991,
+      "tag": "0005_integridade_gatilhos_indices",
+      "breakpoints": true
     }
   ]
 }

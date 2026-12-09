@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   participationReports,
   projectMembers,
@@ -516,20 +516,22 @@ describe("comprovante de participação", () => {
     void s;
   });
 
-  it("adulteração do registro no banco é detectada (intact=false)", async () => {
+  it("adulterar o instantâneo é barrado pelo banco; se o arquivo for corrompido por fora, a verificação acusa", async () => {
     const { ca } = await withHours();
     const issued = await ca.reports.issue({});
-    await db
-      .update(participationReports)
-      .set({
-        payload: issued.payload
-          ? JSON.stringify({
-              ...issued.payload,
-              totals: { ...issued.payload.totals, minutes: 99999 },
-            })
-          : "",
-      })
-      .where(eq(participationReports.code, issued.code));
+    const tampered = JSON.stringify({
+      ...issued.payload,
+      totals: { ...issued.payload.totals, minutes: 99999 },
+    });
+    const update = () =>
+      db
+        .update(participationReports)
+        .set({ payload: tampered })
+        .where(eq(participationReports.code, issued.code));
+    await expect(update()).rejects.toThrow();
+    // Corrupção "por fora" (gatilho removido, ex.: edição direta do arquivo): o hash denuncia.
+    await db.run(sql`drop trigger participation_reports_snapshot_immutable`);
+    await update();
     const v = await (
       await callerFor(null)
     ).reports.verify({ code: issued.code });
