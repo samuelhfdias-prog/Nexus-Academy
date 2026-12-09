@@ -15,6 +15,9 @@ import { studentProjectsRouter } from "./api/studentProjects";
 import { adminRouter } from "./api/admin";
 import { notificationsRouter } from "./api/notifications";
 import { projectTasksRouter } from "./api/tasks";
+import { financeRouter } from "./api/finance";
+import { timeEntriesRouter } from "./api/timeEntries";
+import { reportsRouter } from "./api/reports";
 
 export const appRouter = router({
   system: systemRouter,
@@ -29,6 +32,9 @@ export const appRouter = router({
   profile: profileRouter,
   admin: adminRouter,
   notifications: notificationsRouter,
+  finance: financeRouter,
+  timeEntries: timeEntriesRouter,
+  reports: reportsRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -272,6 +272,33 @@ export default function ProjectDetail() {
                     {owner?.name ?? "—"}
                   </span>
                 </p>
+                {(canManage || isMember) && (
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    {[
+                      ...(canManage
+                        ? [
+                            [
+                              `/projetos/${project.id}/financeiro`,
+                              "Financeiro",
+                            ],
+                            [
+                              `/projetos/${project.id}/horas`,
+                              "Horas da equipe",
+                            ],
+                          ]
+                        : []),
+                      ["/minhas-horas", "Registrar minhas horas"],
+                    ].map(([href, label]) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        className="text-xs font-semibold text-white bg-black/20 hover:bg-black/30 border border-white/30 rounded-full px-3 py-1.5 transition-colors"
+                      >
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
               {canManage && (
                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0 mt-2 sm:mt-0">

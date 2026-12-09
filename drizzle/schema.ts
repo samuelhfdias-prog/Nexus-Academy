@@ -34,6 +34,18 @@ export const APPROVAL_STATUS = [
 ] as const;
 export const REQUEST_STATUS = ["pendente", "aprovado", "rejeitado"] as const;
 export const TASK_STATUS = ["pendente", "em_andamento", "concluido"] as const;
+export const EXPENSE_CATEGORIES = [
+  "material",
+  "equipamento",
+  "software",
+  "servicos",
+  "viagem",
+  "bolsa",
+  "outros",
+] as const;
+export const TIME_ENTRY_STATUS = ["pendente", "aprovado", "rejeitado"] as const;
+/** Teto de horas registráveis por pessoa em um mesmo dia (todos os projetos). */
+export const MAX_MINUTES_PER_DAY = 16 * 60;
 export const SKILL_LEVELS = ["basico", "intermediario", "avancado"] as const;
 export const EVENT_TYPES = [
   "marco",
@@ -474,3 +486,131 @@ export const rateLimits = sqliteTable("rate_limits", {
   /** Fim da janela, em ms desde a época. */
   resetAt: integer("resetAt", { mode: "number" }).notNull(),
 });
+
+// ─── Financeiro do projeto ────────────────────────────────────────────────────
+/** Orçamento previsto (opcional) de um projeto. Valores em centavos. */
+export const projectBudgets = sqliteTable(
+  "project_budgets",
+  {
+    projectId: integer("projectId", { mode: "number" })
+      .primaryKey()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    budgetCents: integer("budgetCents", { mode: "number" }).notNull(),
+    updatedBy: integer("updatedBy", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    updatedAt: timestampUpdate(),
+  },
+  t => [check("project_budgets_nonneg", sql`${t.budgetCents} >= 0`)]
+);
+
+/** Gastos/custos lançados no projeto. Valores em centavos (inteiros, sem float). */
+export const projectExpenses = sqliteTable(
+  "project_expenses",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    projectId: integer("projectId", { mode: "number" })
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    category: text("category")
+      .$type<(typeof EXPENSE_CATEGORIES)[number]>()
+      .notNull(),
+    description: text("description").notNull(),
+    supplier: text("supplier"),
+    amountCents: integer("amountCents", { mode: "number" }).notNull(),
+    /** Data do gasto (AAAA-MM-DD). */
+    spentOn: text("spentOn").notNull(),
+    notes: text("notes"),
+    createdBy: integer("createdBy", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    createdAt: timestampNow(),
+    updatedAt: timestampUpdate(),
+  },
+  t => [
+    index("project_expenses_project_date_idx").on(t.projectId, t.spentOn),
+    check("project_expenses_amount_positive", sql`${t.amountCents} > 0`),
+    oneOf("project_expenses_category_check", t.category, EXPENSE_CATEGORIES),
+  ]
+);
+
+export type ProjectExpense = typeof projectExpenses.$inferSelect;
+export type InsertProjectExpense = typeof projectExpenses.$inferInsert;
+
+// ─── Horas de dedicação ───────────────────────────────────────────────────────
+/**
+ * Horas que um participante registra em um projeto. Só entram no relatório de
+ * participação depois de aprovadas pelo responsável (quem registra não aprova).
+ */
+export const timeEntries = sqliteTable(
+  "time_entries",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    projectId: integer("projectId", { mode: "number" })
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: integer("userId", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    taskId: integer("taskId", { mode: "number" }).references(
+      () => projectTasks.id,
+      { onDelete: "set null" }
+    ),
+    /** Dia em que o trabalho foi feito (AAAA-MM-DD). */
+    workDate: text("workDate").notNull(),
+    minutes: integer("minutes", { mode: "number" }).notNull(),
+    description: text("description").notNull(),
+    status: text("status")
+      .$type<(typeof TIME_ENTRY_STATUS)[number]>()
+      .default("pendente")
+      .notNull(),
+    reviewedBy: integer("reviewedBy", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    reviewedAt: text("reviewedAt"),
+    reviewNote: text("reviewNote"),
+    createdAt: timestampNow(),
+    updatedAt: timestampUpdate(),
+  },
+  t => [
+    index("time_entries_project_status_idx").on(t.projectId, t.status),
+    index("time_entries_user_date_idx").on(t.userId, t.workDate),
+    check(
+      "time_entries_minutes_range",
+      sql`${t.minutes} BETWEEN 1 AND ${sql.raw(String(MAX_MINUTES_PER_DAY))}`
+    ),
+    oneOf("time_entries_status_check", t.status, TIME_ENTRY_STATUS),
+  ]
+);
+
+export type TimeEntry = typeof timeEntries.$inferSelect;
+export type InsertTimeEntry = typeof timeEntries.$inferInsert;
+
+// ─── Relatórios de participação emitidos ──────────────────────────────────────
+/**
+ * Cada PDF emitido guarda um instantâneo (JSON) e seu SHA-256. A página pública
+ * /verificar/:codigo mostra o instantâneo e confere o hash: quem alterar o PDF
+ * não consegue alterar o que o servidor devolve.
+ */
+export const participationReports = sqliteTable(
+  "participation_reports",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    code: text("code").notNull().unique(),
+    userId: integer("userId", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    payload: text("payload").notNull(),
+    payloadHash: text("payloadHash").notNull(),
+    issuedAt: text("issuedAt")
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    revokedAt: text("revokedAt"),
+  },
+  t => [index("participation_reports_user_idx").on(t.userId)]
+);
+
+export type ParticipationReport = typeof participationReports.$inferSelect;

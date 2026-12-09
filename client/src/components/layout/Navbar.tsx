@@ -9,6 +9,7 @@ import {
   User,
   LayoutDashboard,
   Settings,
+  Clock,
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -237,6 +238,14 @@ export function Navbar({ transparent = false }: NavbarProps) {
                           className="flex items-center gap-2 cursor-pointer"
                         >
                           <LayoutDashboard className="w-4 h-4" /> Dashboard
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link
+                          href="/minhas-horas"
+                          className="flex items-center gap-2 cursor-pointer"
+                        >
+                          <Clock className="w-4 h-4" /> Minhas Horas
                         </Link>
                       </DropdownMenuItem>
                       {user.role === "admin" && (
