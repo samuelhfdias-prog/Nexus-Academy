@@ -16,7 +16,10 @@ import {
   type User,
 } from "../../drizzle/schema";
 import { getDb, type DbOrTx } from "../db/client";
-import { createNotification } from "../db/notifications";
+import {
+  createNotification,
+  hasUnreadNotificationForLink,
+} from "../db/notifications";
 import {
   getMemberSince,
   getTimeEntryById,
@@ -110,6 +113,32 @@ export async function logTime(user: User, input: TimeEntryInput) {
       tx
     );
   });
+  await notifyManager(user, project, input);
+}
+
+/**
+ * Avisa o responsável que há horas para aprovar. Só uma notificação não lida por
+ * projeto (muitos registros seguidos não viram uma enxurrada) e nunca para si mesmo.
+ */
+async function notifyManager(
+  user: User,
+  project: ProjectRow,
+  input: TimeEntryInput
+) {
+  const managerId = project.project.ownerId;
+  if (managerId === user.id) return;
+  const link = `/projetos/${input.projectId}/horas`;
+  try {
+    if (await hasUnreadNotificationForLink(managerId, link)) return;
+    await createNotification({
+      userId: managerId,
+      title: "Horas para aprovar",
+      message: `${user.name ?? "Um participante"} registrou ${fmt(input.minutes)} em "${project.project.title}".`,
+      link,
+    });
+  } catch {
+    // O aviso é secundário: falhar aqui não pode desfazer o registro de horas já salvo.
+  }
 }
 
 /** Edita horas próprias pendentes ou rejeitadas; voltam a "pendente" para nova análise. */

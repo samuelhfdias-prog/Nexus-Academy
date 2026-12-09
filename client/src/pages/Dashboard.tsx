@@ -1,4 +1,3 @@
-import { Logo } from "@/components/Logo";
 import { Link } from "wouter";
 import {
   Users,
@@ -12,6 +11,8 @@ import {
   Bell,
   FileEdit,
   GraduationCap,
+  FolderKanban,
+  Clock,
 } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { PageWave } from "@/components/layout/PageWave";
@@ -101,6 +102,15 @@ export default function Dashboard() {
     }
   );
   const { data: pendingProposals } = trpc.studentProjects.listPending.useQuery(
+    undefined,
+    {
+      enabled:
+        isAuthenticated &&
+        (user?.role === "professor" || user?.role === "admin"),
+    }
+  );
+
+  const { data: pendingHours } = trpc.timeEntries.pendingSummary.useQuery(
     undefined,
     {
       enabled:
@@ -208,7 +218,21 @@ export default function Dashboard() {
         <div className="container relative z-10 -mt-6 pb-16 space-y-8">
           {/* Role-specific quick actions */}
           {isAluno && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <Link href="/minhas-horas">
+                <div className="bg-white rounded-2xl border border-border p-5 flex items-center gap-4 card-hover cursor-pointer hover:border-brand-500/40 transition-all">
+                  <div className="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center shrink-0">
+                    <Clock className="w-6 h-6 text-amber-600" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-bold text-foreground">Minhas Horas</p>
+                    <p className="text-sm text-muted-foreground">
+                      Registre horas e baixe o comprovante em PDF
+                    </p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                </div>
+              </Link>
               <Link href="/minhas-propostas">
                 <div className="bg-white rounded-2xl border border-border p-5 flex items-center gap-4 card-hover cursor-pointer hover:border-brand-500/40 transition-all">
                   <div className="w-12 h-12 rounded-xl bg-secondary flex items-center justify-center shrink-0">
@@ -247,6 +271,26 @@ export default function Dashboard() {
               </Link>
             </div>
           )}
+
+          {isProfessorOrAdmin &&
+            pendingHours &&
+            pendingHours.map(p => (
+              <Link key={p.projectId} href={`/projetos/${p.projectId}/horas`}>
+                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex items-center gap-4 cursor-pointer hover:bg-amber-100 transition-all">
+                  <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
+                    <Clock className="w-6 h-6 text-amber-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-amber-900">
+                      {p.count} registro{p.count !== 1 ? "s" : ""} de horas
+                      aguardando aprovação
+                    </p>
+                    <p className="text-sm text-amber-700 truncate">{p.title}</p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-amber-700" />
+                </div>
+              </Link>
+            ))}
 
           {isProfessorOrAdmin && pendingCount > 0 && (
             <Link href="/aprovacoes">
@@ -299,7 +343,7 @@ export default function Dashboard() {
           ) : stats ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <StatCard
-                icon={Logo}
+                icon={FolderKanban}
                 label="Total de Projetos"
                 value={stats.totalProjects}
                 sub="na plataforma"
@@ -519,7 +563,7 @@ export default function Dashboard() {
                         <div className="flex items-center justify-between p-3 rounded-xl hover:bg-muted transition-colors group cursor-pointer">
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center shrink-0">
-                              <Logo className="w-4.5 h-4.5 text-brand-700" />
+                              <FolderKanban className="w-4.5 h-4.5 text-brand-700" />
                             </div>
                             <div>
                               <p className="text-sm font-bold text-foreground group-hover:text-brand-800 transition-colors line-clamp-1">

@@ -1,4 +1,3 @@
-import { Logo } from "@/components/Logo";
 import { Link } from "wouter";
 import {
   ArrowRight,
@@ -266,7 +265,7 @@ function FeatureCards() {
 function FeaturesSection() {
   const features = [
     {
-      icon: Logo,
+      icon: FolderKanban,
       title: "Gestão de Projetos PD&I",
       description:
         "Crie, gerencie e acompanhe projetos de pesquisa com campos estruturados: área temática, status, responsável e linha do tempo.",

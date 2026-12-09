@@ -94,7 +94,7 @@ export function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-white/60 hover:text-brand-400 transition-colors duration-200"
+                    className="inline-block py-1.5 text-sm text-white/60 hover:text-brand-400 transition-colors duration-200"
                   >
                     {link.label}
                   </Link>

@@ -192,6 +192,30 @@ export async function countPendingTimeEntries(projectId: number) {
   return Number(row?.n ?? 0);
 }
 
+/** Projetos que a pessoa gerencia (admin: todos) com horas aguardando aprovação. */
+export async function pendingHoursByManager(userId: number, isAdmin: boolean) {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select({
+      projectId: projects.id,
+      title: projects.title,
+      count: sql<number>`count(*)`,
+    })
+    .from(timeEntries)
+    .innerJoin(projects, eq(timeEntries.projectId, projects.id))
+    .where(
+      and(
+        eq(timeEntries.status, "pendente"),
+        isAdmin ? undefined : eq(projects.ownerId, userId)
+      )
+    )
+    .groupBy(projects.id, projects.title)
+    .orderBy(desc(sql`count(*)`))
+    .limit(10);
+  return rows.map(r => ({ ...r, count: Number(r.count) }));
+}
+
 /** Minutos por projeto e status, para o resumo da pessoa. */
 export async function myTimeTotals(userId: number) {
   const db = await getDb();

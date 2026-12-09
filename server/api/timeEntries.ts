@@ -11,6 +11,7 @@ import {
   listMyTimeEntries,
   listProjectTimeEntries,
   myTimeTotals,
+  pendingHoursByManager,
 } from "../db";
 import { editTime, logTime, reviewTime } from "../services/timeEntryService";
 
@@ -83,6 +84,11 @@ export const timeEntriesRouter = router({
       await requireProjectManager(ctx.user, input.projectId);
       return listProjectTimeEntries(input.projectId, input);
     }),
+
+  /** Painel do responsável: onde há horas esperando aprovação (admin vê todos os projetos). */
+  pendingSummary: protectedProcedure.query(({ ctx }) =>
+    pendingHoursByManager(ctx.user.id, ctx.user.role === "admin")
+  ),
 
   pendingCount: protectedProcedure
     .input(z.object({ projectId: id }))

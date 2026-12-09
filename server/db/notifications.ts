@@ -20,6 +20,27 @@ export async function createNotification(
   return db.insert(notifications).values({ ...data, link });
 }
 
+/** Já existe uma notificação NÃO lida deste usuário para este link? (evita avisos repetidos) */
+export async function hasUnreadNotificationForLink(
+  userId: number,
+  link: string
+) {
+  const db = await getDb();
+  if (!db) return false;
+  const [row] = await db
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        eq(notifications.link, link),
+        eq(notifications.read, false)
+      )
+    )
+    .limit(1);
+  return !!row;
+}
+
 /**
  * Lista paginada por cursor (id decrescente). Estável mesmo com notificações
  * novas chegando entre uma página e outra, diferente de OFFSET.
