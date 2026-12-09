@@ -222,3 +222,39 @@ ou cliente do projeto.
   (os navegadores precisam estar instalados no CI).
 - Não há testes de carga. Com SQLite e o mutex de escrita, o throughput de escrita é limitado a um
   processo; ver a seção de concorrência da Fase 2.
+
+## Financeiro, horas de dedicação e comprovante de participação
+
+**Financeiro (`/projetos/:id/financeiro`)**
+
+- Valores em **centavos inteiros** (sem float). Lançamento: valor 0,01–10 mi, data não futura e ≥ 2000, categoria
+  fixa (CHECK no banco). Orçamento previsto opcional; o painel compara orçado × gasto, por categoria e por mês.
+- **Leitura e escrita só para o responsável pelo projeto e admins** (`requireProjectManager`). Membros e outros
+  professores não veem valores. Excluir/editar verifica o projeto do _lançamento_, não o informado pelo cliente.
+- Exportação CSV gerada no navegador (`shared/csv.ts`): células iniciadas por `= + - @` recebem apóstrofo
+  (CSV injection); `;` como separador e BOM para o Excel pt-BR. Teto de 5.000 linhas por exportação.
+- Não há anexo de comprovantes fiscais (nota/recibo) nem aprovação em duas etapas: é um **registro de controle**,
+  não contabilidade. Mudanças são auditadas só em log (`logger.info`), sem tabela de histórico.
+
+**Horas (`/minhas-horas`, `/projetos/:id/horas`)**
+
+- Horas são **autodeclaradas e só contam depois de aprovadas** pelo responsável. Quem registra não aprova as
+  próprias (inclusive o responsável). Aprovadas ficam imutáveis (nem edição nem exclusão).
+- Regras no servidor, dentro de transação: só participa quem é membro/responsável (admin que não participa
+  **não** registra), nada no futuro, nada antes da entrada no projeto, tarefa precisa ser do projeto e teto de
+  **16 h/dia somando todos os projetos** (testado com requisições simultâneas).
+- Datas têm tolerância de ±1 dia: o navegador envia a data local (UTC-3) e o servidor compara em UTC; sem isso,
+  entre 21h e 24h "hoje" seria recusado.
+
+**Comprovante em PDF (`reports.*`, `/verificar/:codigo`)**
+
+- Só entram **horas aprovadas** e tarefas concluídas atribuídas à pessoa em projetos aprovados. Cada emissão grava
+  um **instantâneo (JSON) + SHA-256** e um código `NX-XXXX-XXXX-XXXX` (~59 bits, `crypto.randomInt`).
+- O PDF é gerado no navegador (jsPDF + qrcode, carregados sob demanda) a partir do instantâneo; o QR aponta para
+  `/verificar/<código>?h=<16 primeiros hex do hash>`. A página pública mostra o instantâneo gravado e avisa se o
+  PDF em mãos tem hash diferente, se o registro foi alterado no banco ou se foi **revogado** pelo aluno.
+- A verificação é pública por desenho e limitada a 30 consultas/min por IP. Expõe só o que consta no PDF
+  (nome, instituição, curso, projetos, horas); **sem e-mail nem data de nascimento**.
+- Limites assumidos: a data de conclusão de tarefa não é registrada (o relatório lista apenas os títulos); o
+  comprovante prova o que o **sistema registra**, não que o aluno de fato trabalhou — a validade depende da
+  aprovação do responsável; não há assinatura digital ICP-Brasil, e a instituição pode exigir documento próprio.

@@ -62,3 +62,21 @@ export const pagination = z.object({
   page: z.number().int().min(1).max(10_000).default(1),
   limit: z.number().int().min(1).max(100).default(20),
 });
+
+/** Data de calendário estrita AAAA-MM-DD (recusa 30/02, que o Date "rola" para março). */
+export const isValidYmd = (v: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+  new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
+
+export const ymd = z
+  .string()
+  .refine(isValidYmd, { message: "Data inválida. Use o formato AAAA-MM-DD." });
+
+/** Hoje (UTC) como AAAA-MM-DD. */
+export const todayYmd = (now = new Date()) => now.toISOString().slice(0, 10);
+
+/** Soma dias a uma data AAAA-MM-DD. */
+export const addDaysYmd = (v: string, days: number) =>
+  new Date(Date.parse(`${v}T00:00:00Z`) + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);

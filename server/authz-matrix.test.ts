@@ -22,6 +22,7 @@ import {
   studentProjects,
   type User,
 } from "../drizzle/schema";
+import { todayYmd } from "./api/_shared";
 import {
   callerFor,
   createUser,
@@ -369,6 +370,69 @@ const CASES: Case[] = [
 
   // Área logada genérica
   { name: "dashboard.stats", allowed: AUTH, call: c => c.dashboard.stats() },
+  // Financeiro, horas e comprovantes
+  {
+    name: "finance.summary",
+    allowed: MANAGER,
+    call: (c, s) => c.finance.summary({ projectId: s.p.id }),
+  },
+  {
+    name: "finance.create",
+    allowed: MANAGER,
+    call: (c, s) =>
+      c.finance.create({
+        projectId: s.p.id,
+        category: "outros",
+        description: "Despesa de teste",
+        amountCents: 1000,
+        spentOn: "2026-01-10",
+      }),
+  },
+  {
+    name: "finance.setBudget",
+    allowed: MANAGER,
+    call: (c, s) =>
+      c.finance.setBudget({ projectId: s.p.id, budgetCents: 500 }),
+  },
+  {
+    name: "timeEntries.log (só participantes)",
+    allowed: ["membro", "dono"],
+    call: (c, s) =>
+      c.timeEntries.log({
+        projectId: s.p.id,
+        workDate: todayYmd(),
+        minutes: 60,
+        description: "Trabalho de teste",
+      }),
+  },
+  {
+    name: "timeEntries.listForProject",
+    allowed: MANAGER,
+    call: (c, s) =>
+      c.timeEntries.listForProject({ projectId: s.p.id, page: 1, limit: 5 }),
+  },
+  {
+    name: "timeEntries.pendingCount",
+    allowed: MANAGER,
+    call: (c, s) => c.timeEntries.pendingCount({ projectId: s.p.id }),
+  },
+  {
+    // Passa pela autorização; sem projeto aprovado devolve erro de regra (BAD_REQUEST).
+    name: "reports.preview",
+    allowed: AUTH,
+    call: c => c.reports.preview({}),
+  },
+  {
+    name: "reports.issue",
+    allowed: AUTH,
+    call: c => c.reports.issue({}),
+  },
+  {
+    // Verificação é pública por desenho (o QR Code do PDF aponta para ela).
+    name: "reports.verify",
+    allowed: PERSONAS,
+    call: c => c.reports.verify({ code: "NX-AAAA-BBBB-CCCC" }),
+  },
   {
     name: "profile.update",
     allowed: AUTH,

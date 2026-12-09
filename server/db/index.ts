@@ -11,3 +11,6 @@ export * from "./tasks";
 export * from "./studentProjects";
 export * from "./notifications";
 export * from "./passwordReset";
+export * from "./finance";
+export * from "./timeEntries";
+export * from "./reports";

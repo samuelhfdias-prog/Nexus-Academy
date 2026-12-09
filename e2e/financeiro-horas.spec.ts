@@ -1,0 +1,207 @@
+/**
+ * Horas de dedicação, comprovante em PDF com verificação pública e financeiro.
+ * Três sessões: aluno, professora (responsável) e visitante.
+ */
+import fs from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { PROFESSOR, PROJECT_TITLE } from "./fixtures";
+import { axeViolations, login, newPage, register } from "./helpers";
+
+test.describe.serial("financeiro, horas e comprovante", () => {
+  const aluno = {
+    name: "Bia Horas",
+    email: `bia.${Date.now()}@e2e.dev`,
+    password: "frase longa de teste da bia",
+  };
+  let alunoPage: Page;
+  let profPage: Page;
+  let projectPath = "";
+  let code = "";
+  let hashPrefix = "";
+
+  test("aluno entra no projeto (solicitação aprovada pela professora)", async ({
+    browser,
+  }) => {
+    alunoPage = await newPage(browser);
+    await register(alunoPage, aluno);
+    await expect(alunoPage).toHaveURL(/\/dashboard$/);
+    await alunoPage.goto("/projetos?q=horta");
+    await alunoPage.getByText(PROJECT_TITLE).click();
+    await alunoPage
+      .getByRole("button", { name: "Solicitar Participação" })
+      .click();
+    await alunoPage.getByRole("textbox").fill("Quero registrar minhas horas.");
+    await alunoPage.getByRole("button", { name: "Enviar Solicitação" }).click();
+    await expect(
+      alunoPage.getByText("Solicitação enviada", { exact: true })
+    ).toBeVisible();
+
+    profPage = await newPage(browser);
+    await login(profPage, PROFESSOR.email, PROFESSOR.password);
+    await profPage.goto("/projetos?q=horta");
+    await profPage.getByText(PROJECT_TITLE).click();
+    projectPath = new URL(profPage.url()).pathname;
+    await profPage
+      .getByRole("button", { name: "Aprovar", exact: true })
+      .click();
+    await expect(
+      profPage.getByText("Solicitação respondida com sucesso!")
+    ).toBeVisible();
+  });
+
+  test("aluno registra horas e elas ficam aguardando aprovação", async () => {
+    await alunoPage.goto("/minhas-horas");
+    await alunoPage.getByRole("button", { name: "Registrar horas" }).click();
+    await alunoPage
+      .getByRole("dialog")
+      .getByLabel("Projeto")
+      .selectOption({ label: PROJECT_TITLE });
+    await alunoPage.getByLabel("Duração").fill("1:30");
+    await expect(alunoPage.getByText("= 1h30")).toBeVisible();
+    await alunoPage
+      .getByLabel("O que foi feito")
+      .fill("Calibração dos sensores de umidade");
+    await alunoPage.getByRole("button", { name: "Salvar" }).click();
+    await expect(
+      alunoPage.getByText(/Horas registradas/).first()
+    ).toBeVisible();
+    await expect(alunoPage.getByText("Aguardando aprovação")).toBeVisible();
+
+    // Sem horas aprovadas ainda, o comprovante não conta nada.
+    await expect(
+      alunoPage.getByText("Nenhuma hora aprovada neste filtro ainda.")
+    ).toBeVisible();
+  });
+
+  test("duração inválida e 16h/dia são recusadas", async () => {
+    await alunoPage.getByRole("button", { name: "Registrar horas" }).click();
+    await alunoPage
+      .getByRole("dialog")
+      .getByLabel("Projeto")
+      .selectOption({ label: PROJECT_TITLE });
+    await alunoPage.getByLabel("Duração").fill("abc");
+    await expect(alunoPage.getByText("Formato inválido")).toBeVisible();
+    await alunoPage.getByLabel("Duração").fill("16h");
+    await alunoPage
+      .getByLabel("O que foi feito")
+      .fill("Tentando passar do teto");
+    await alunoPage.getByRole("button", { name: "Salvar" }).click();
+    await expect(alunoPage.getByText(/Limite de 16h por dia/)).toBeVisible();
+    await alunoPage.getByRole("button", { name: "Cancelar" }).click();
+  });
+
+  test("responsável aprova as horas", async () => {
+    await profPage.goto(`${projectPath}/horas`);
+    await expect(profPage.getByText("Bia Horas")).toBeVisible();
+    await profPage.getByRole("button", { name: "Aprovar" }).first().click();
+    await expect(profPage.getByText("Registro revisado.")).toBeVisible();
+  });
+
+  test("aluno baixa o PDF; o arquivo é um PDF e traz o código", async () => {
+    await alunoPage.goto("/minhas-horas");
+    await expect(alunoPage.getByText("1h30").first()).toBeVisible();
+    const [download] = await Promise.all([
+      alunoPage.waitForEvent("download"),
+      alunoPage.getByRole("button", { name: "Gerar e baixar PDF" }).click(),
+    ]);
+    const m = download
+      .suggestedFilename()
+      .match(/(NX-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})\.pdf$/);
+    expect(m, download.suggestedFilename()).not.toBeNull();
+    code = m![1];
+    const file = await download.path();
+    const bytes = fs.readFileSync(file);
+    expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(bytes.length).toBeGreaterThan(3000);
+    await expect(alunoPage.getByText(code, { exact: true })).toBeVisible();
+  });
+
+  test("visitante verifica o comprovante pelo código, sem login", async ({
+    browser,
+  }) => {
+    const visitor = await newPage(browser);
+    await visitor.goto(`/verificar/${code}`);
+    await expect(
+      visitor.getByRole("status").getByText("Comprovante autêntico")
+    ).toBeVisible();
+    await expect(visitor.getByText("Bia Horas")).toBeVisible();
+    await expect(visitor.getByText("1h30").first()).toBeVisible();
+    // Nenhum dado de contato do aluno aparece.
+    await expect(visitor.getByText(aluno.email)).toHaveCount(0);
+    hashPrefix = (await visitor.locator("code").last().innerText()).slice(
+      0,
+      16
+    );
+
+    await visitor.goto(`/verificar/${code}?h=${hashPrefix}`);
+    await expect(
+      visitor.getByText(/o PDF confere com o original/)
+    ).toBeVisible();
+
+    await visitor.goto(`/verificar/${code}?h=deadbeefdeadbeef`);
+    await expect(
+      visitor.getByText("O PDF em mãos NÃO corresponde ao emitido")
+    ).toBeVisible();
+
+    await visitor.goto("/verificar/NX-AAAA-BBBB-CCCC");
+    await expect(visitor.getByText("Comprovante não encontrado")).toBeVisible();
+  });
+
+  test("aluno revoga e a verificação passa a indicar", async ({ browser }) => {
+    await alunoPage.goto("/minhas-horas");
+    alunoPage.once("dialog", d => d.accept());
+    await alunoPage.getByRole("button", { name: `Revogar ${code}` }).click();
+    await expect(alunoPage.getByText("Comprovante revogado.")).toBeVisible();
+    const visitor = await newPage(browser);
+    await visitor.goto(`/verificar/${code}`);
+    await expect(
+      visitor.getByText("Comprovante revogado").first()
+    ).toBeVisible();
+  });
+
+  test("financeiro: responsável define orçamento, lança gasto e exporta CSV", async () => {
+    await profPage.goto(`${projectPath}/financeiro`);
+    await profPage.getByRole("button", { name: "Definir orçamento" }).click();
+    await profPage.getByLabel(/Orçamento \(R\$\)/).fill("1.000,00");
+    await profPage.getByRole("button", { name: "Salvar" }).click();
+    await expect(profPage.getByText("Orçamento atualizado.")).toBeVisible();
+
+    await profPage.getByRole("button", { name: "Novo gasto" }).click();
+    await profPage.getByLabel("Valor (R$)").fill("250,50");
+    await profPage.getByLabel("Descrição").fill("Sensores de umidade");
+    await profPage.getByRole("button", { name: "Salvar" }).click();
+    await expect(profPage.getByText("Gasto salvo.")).toBeVisible();
+    await expect(profPage.getByText("R$ 250,50").first()).toBeVisible();
+    await expect(profPage.getByText("R$ 749,50")).toBeVisible(); // saldo
+
+    const [dl] = await Promise.all([
+      profPage.waitForEvent("download"),
+      profPage.getByRole("button", { name: "CSV" }).click(),
+    ]);
+    const csv = fs.readFileSync((await dl.path())!, "utf8");
+    expect(csv).toContain("Sensores de umidade");
+    expect(csv).toContain("250,50");
+  });
+
+  test("aluno (membro) não acessa financeiro nem revisão de horas", async () => {
+    await alunoPage.goto(`${projectPath}/financeiro`);
+    await expect(alunoPage.getByText("Acesso restrito")).toBeVisible();
+    await expect(alunoPage.getByText("R$ 250,50")).toHaveCount(0);
+    await alunoPage.goto(`${projectPath}/horas`);
+    await expect(alunoPage.getByText(/Acesso restrito/)).toBeVisible();
+  });
+
+  test("acessibilidade (axe) das telas novas", async ({ browser }) => {
+    for (const path of ["/minhas-horas"]) {
+      await alunoPage.goto(path);
+      expect(await axeViolations(alunoPage), path).toEqual([]);
+    }
+    for (const path of [`${projectPath}/financeiro`, `${projectPath}/horas`]) {
+      await profPage.goto(path);
+      expect(await axeViolations(profPage), path).toEqual([]);
+    }
+    const visitor = await newPage(browser);
+    await visitor.goto(`/verificar/${code}`);
+    expect(await axeViolations(visitor), "/verificar").toEqual([]);
+  });
+});

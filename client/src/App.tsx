@@ -29,6 +29,10 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const MinhasPropostas = lazy(() => import("./pages/MinhasPropostas"));
 const ProjectApprovals = lazy(() => import("./pages/ProjectApprovals"));
+const MinhasHoras = lazy(() => import("./pages/MinhasHoras"));
+const ProjectFinance = lazy(() => import("./pages/ProjectFinance"));
+const ProjectHours = lazy(() => import("./pages/ProjectHours"));
+const VerificarRelatorio = lazy(() => import("./pages/VerificarRelatorio"));
 
 function Router() {
   return (
@@ -42,6 +46,8 @@ function Router() {
       <Route path="/registro" component={Register} />
       <Route path="/esqueci-senha" component={ForgotPassword} />
       <Route path="/redefinir-senha" component={ResetPassword} />
+      {/* Verificação pública de comprovantes (QR Code do PDF) */}
+      <Route path="/verificar/:codigo" component={VerificarRelatorio} />
 
       {/* IMPORTANT: rotas estáticas /projetos/* devem vir ANTES de /projetos/:id
           para que o wouter não capture "novo" e "editar" como parâmetros dinâmicos */}
@@ -57,6 +63,18 @@ function Router() {
         </ProtectedRoute>
       </Route>
 
+      {/* O servidor restringe financeiro/horas ao responsável e administradores. */}
+      <Route path="/projetos/:id/financeiro">
+        <ProtectedRoute>
+          <ProjectFinance />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/projetos/:id/horas">
+        <ProtectedRoute>
+          <ProjectHours />
+        </ProtectedRoute>
+      </Route>
+
       {/* Rota dinâmica — deve ficar APÓS as estáticas */}
       <Route path="/projetos/:id" component={ProjectDetail} />
 
@@ -69,6 +87,12 @@ function Router() {
       <Route path="/perfil">
         <ProtectedRoute>
           <Profile />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/minhas-horas">
+        <ProtectedRoute>
+          <MinhasHoras />
         </ProtectedRoute>
       </Route>
 
