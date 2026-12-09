@@ -283,7 +283,12 @@ export default function ProjectFinance() {
   const pct = s?.budgetCents
     ? Math.min(100, (s.spentCents / s.budgetCents) * 100)
     : 0;
-  const maxCat = Math.max(1, ...(s?.byCategory.map(c => c.totalCents) ?? [1]));
+  // Participação de cada categoria no total gasto (soma 100%): evita que a
+  // barra da maior categoria pareça "orçamento consumido".
+  const totalByCategory = Math.max(
+    1,
+    (s?.byCategory ?? []).reduce((acc, c) => acc + c.totalCents, 0)
+  );
 
   return (
     <AppLayout>
@@ -464,13 +469,25 @@ export default function ProjectFinance() {
                               ({c.count})
                             </span>
                           </span>
-                          <strong>{formatBRL(c.totalCents)}</strong>
+                          <span>
+                            <strong>{formatBRL(c.totalCents)}</strong>{" "}
+                            <span className="text-muted-foreground">
+                              ·{" "}
+                              {Math.round(
+                                (c.totalCents / totalByCategory) * 100
+                              )}
+                              % do total
+                            </span>
+                          </span>
                         </div>
-                        <div className="h-1.5 rounded-full bg-muted mt-1">
+                        <div
+                          className="h-1.5 rounded-full bg-muted mt-1"
+                          aria-hidden="true"
+                        >
                           <div
                             className="h-full rounded-full bg-brand-700"
                             style={{
-                              width: `${(c.totalCents / maxCat) * 100}%`,
+                              width: `${(c.totalCents / totalByCategory) * 100}%`,
                             }}
                           />
                         </div>

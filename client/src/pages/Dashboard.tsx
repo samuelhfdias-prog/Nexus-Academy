@@ -380,9 +380,9 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* By Area */}
               <div className="bg-white rounded-2xl border border-border p-6">
-                <h3 className="font-bold text-foreground text-base mb-5">
+                <h2 className="font-bold text-foreground text-base mb-5">
                   Projetos por Área Temática
-                </h3>
+                </h2>
                 {stats.byArea.length > 0 ? (
                   <>
                     {/* Alternativa textual do gráfico para leitores de tela */}
@@ -442,9 +442,9 @@ export default function Dashboard() {
 
               {/* By Status */}
               <div className="bg-white rounded-2xl border border-border p-6">
-                <h3 className="font-bold text-foreground text-base mb-5">
+                <h2 className="font-bold text-foreground text-base mb-5">
                   Distribuição por Status
-                </h3>
+                </h2>
                 {stats.byStatus.length === 1 ? (
                   // Com uma única categoria o donut vira um anel sem informação.
                   <div className="h-[220px] flex flex-col items-center justify-center text-center gap-2">
@@ -526,9 +526,9 @@ export default function Dashboard() {
           {myProjects && (
             <div className="bg-white rounded-2xl border border-border p-6">
               <div className="flex items-center justify-between mb-5">
-                <h3 className="font-bold text-foreground text-base">
+                <h2 className="font-bold text-foreground text-base">
                   Meus Projetos
-                </h3>
+                </h2>
                 <Link
                   href="/projetos"
                   className="text-sm font-bold text-brand-700 hover:text-brand-800 flex items-center gap-1"
@@ -590,9 +590,9 @@ export default function Dashboard() {
           {stats?.recentProjects && stats.recentProjects.length > 0 && (
             <div className="bg-white rounded-2xl border border-border p-6">
               <div className="flex items-center justify-between mb-5">
-                <h3 className="font-bold text-foreground text-base">
+                <h2 className="font-bold text-foreground text-base">
                   Projetos Recentes
-                </h3>
+                </h2>
                 <Link
                   href="/projetos"
                   className="text-sm font-bold text-brand-700 hover:text-brand-800 flex items-center gap-1"

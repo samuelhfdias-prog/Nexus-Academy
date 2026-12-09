@@ -108,7 +108,7 @@ function ProposalRow({
               {p.thematicArea}
             </span>
           </div>
-          <h3 className="font-bold text-foreground mb-1 truncate">{p.title}</h3>
+          <h2 className="font-bold text-foreground mb-1 truncate">{p.title}</h2>
           <p className="text-sm text-muted-foreground line-clamp-2">
             {p.description}
           </p>
@@ -297,9 +297,9 @@ export default function MinhasPropostasPage() {
               <div className="w-16 h-16 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-4">
                 <FileEdit className="w-8 h-8 text-brand-700/40" />
               </div>
-              <h3 className="text-lg font-bold text-foreground mb-2">
+              <h2 className="text-lg font-bold text-foreground mb-2">
                 Nenhuma proposta ainda
-              </h3>
+              </h2>
               <p className="text-muted-foreground text-sm mb-6">
                 Tem uma ideia de projeto? Proponha e um professor poderá
                 orientar você!

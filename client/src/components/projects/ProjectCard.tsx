@@ -67,14 +67,14 @@ export function ProjectCard({
 
         {/* Title */}
         {/* O link do título cobre o card inteiro (after:inset-0): qualquer clique abre o projeto */}
-        <h3 className="font-bold text-foreground text-base leading-snug mb-2 line-clamp-2 group-hover:text-brand-800 transition-colors duration-200">
+        <h2 className="font-bold text-foreground text-base leading-snug mb-2 line-clamp-2 group-hover:text-brand-800 transition-colors duration-200">
           <Link
             href={`/projetos/${project.id}`}
             className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-brand-600"
           >
             {project.title}
           </Link>
-        </h3>
+        </h2>
 
         {/* Description */}
         <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2 mb-4">

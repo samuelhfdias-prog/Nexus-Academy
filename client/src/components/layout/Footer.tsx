@@ -1,22 +1,28 @@
 import { Logo } from "@/components/Logo";
 import { Link } from "wouter";
-import { Mail, MapPin, Github, Linkedin } from "lucide-react";
+import { Mail, MapPin } from "lucide-react";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 const FOOTER_LINKS = {
   plataforma: [
     { href: "/projetos", label: "Projetos" },
     { href: "/competencias", label: "Competências" },
-    { href: "/dashboard", label: "Dashboard" },
     { href: "/sobre", label: "Sobre o Nexus" },
-  ],
-  recursos: [
-    { href: "/sobre#metodologia", label: "Metodologia" },
-    { href: "/sobre#objetivos", label: "Objetivos" },
-    { href: "/sobre#equipe", label: "Equipe" },
   ],
 };
 
+/** O Dashboard só aparece logado: para visitante levaria direto ao login. */
+const DASHBOARD_LINK = { href: "/dashboard", label: "Dashboard" };
+
 export function Footer() {
+  const { isAuthenticated } = useAuth();
+  const plataforma = isAuthenticated
+    ? [
+        ...FOOTER_LINKS.plataforma.slice(0, 2),
+        DASHBOARD_LINK,
+        ...FOOTER_LINKS.plataforma.slice(2),
+      ]
+    : FOOTER_LINKS.plataforma;
   return (
     <footer className="bg-surface-dark text-white">
       <div className="container py-16">
@@ -41,24 +47,6 @@ export function Footer() {
               Pompéia.
             </p>
             <div className="flex items-center gap-3">
-              <a
-                href="https://github.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center hover:bg-brand-700 transition-colors duration-200"
-                aria-label="GitHub"
-              >
-                <Github className="w-4 h-4" />
-              </a>
-              <a
-                href="https://linkedin.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center hover:bg-brand-700 transition-colors duration-200"
-                aria-label="LinkedIn"
-              >
-                <Linkedin className="w-4 h-4" />
-              </a>
               <a
                 href="mailto:nexus@fatec.sp.gov.br"
                 className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center hover:bg-brand-700 transition-colors duration-200"
@@ -86,11 +74,11 @@ export function Footer() {
 
           {/* Plataforma */}
           <div>
-            <h4 className="font-bold text-sm uppercase tracking-wider text-white/70 mb-4">
+            <h2 className="font-bold text-sm uppercase tracking-wider text-white/70 mb-4">
               Plataforma
-            </h4>
+            </h2>
             <ul className="space-y-2.5">
-              {FOOTER_LINKS.plataforma.map(link => (
+              {plataforma.map(link => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -105,9 +93,9 @@ export function Footer() {
 
           {/* Contato */}
           <div>
-            <h4 className="font-bold text-sm uppercase tracking-wider text-white/70 mb-4">
+            <h2 className="font-bold text-sm uppercase tracking-wider text-white/70 mb-4">
               Contato
-            </h4>
+            </h2>
             <ul className="space-y-3">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-brand-700 mt-0.5 shrink-0" />

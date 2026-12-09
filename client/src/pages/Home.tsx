@@ -244,9 +244,9 @@ function FeatureCards() {
               >
                 <card.icon className="w-6 h-6 text-white" />
               </div>
-              <h3 className="font-bold text-foreground text-base mb-2">
+              <h2 className="font-bold text-foreground text-base mb-2">
                 {card.title}
-              </h3>
+              </h2>
               <p className="text-sm text-muted-foreground leading-relaxed mb-4">
                 {card.description}
               </p>

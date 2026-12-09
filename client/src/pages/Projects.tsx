@@ -281,9 +281,9 @@ export default function Projects() {
               <div className="w-20 h-20 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-4">
                 <Logo className="w-10 h-10 text-brand-700/40" />
               </div>
-              <h3 className="font-bold text-foreground text-lg mb-2">
+              <h2 className="font-bold text-foreground text-lg mb-2">
                 Nenhum projeto encontrado
-              </h3>
+              </h2>
               <p className="text-muted-foreground text-sm mb-6">
                 {activeFilters.length > 0 || search
                   ? "Tente ajustar os filtros ou a busca."
