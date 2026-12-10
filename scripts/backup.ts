@@ -22,7 +22,9 @@ async function main() {
     process.env.BACKUP_DIR ?? path.join(path.dirname(dbFile), "backups")
   );
   const keep = Math.max(1, Number(process.env.BACKUP_KEEP ?? 7));
-  fs.mkdirSync(dir, { recursive: true });
+  // Cópias do banco contêm todos os dados pessoais: só o dono lê.
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  fs.chmodSync(dir, 0o700);
 
   const stamp = new Date()
     .toISOString()
@@ -33,6 +35,7 @@ async function main() {
   // Caminho passado como literal SQL: escapa aspas simples.
   await client.execute(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
   client.close();
+  fs.chmodSync(target, 0o600);
 
   const all = fs
     .readdirSync(dir)

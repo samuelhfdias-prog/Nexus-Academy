@@ -112,4 +112,10 @@ export const evidenceUrl = z
     },
     { message: "Informe um link completo começando com https://" }
   )
+  // Grava a forma canônica: aspas, < > e espaços ficam codificados (%22, %3C…)
+  // e o link nunca carrega marcação, mesmo que um dia seja exibido sem escape.
+  .transform(v => (v === null ? null : new URL(v).href))
+  .refine(v => v === null || v.length <= 500, {
+    message: "Link muito longo (máx. 500 caracteres).",
+  })
   .nullish();

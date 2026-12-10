@@ -7,7 +7,7 @@ import { appRouter } from "../routers";
 import { pingDb } from "../db/client";
 import { createContext } from "./context";
 import { ENV } from "./env";
-import { logger } from "./logger";
+import { logger, safeErrSerializer } from "./logger";
 
 /**
  * Cabeçalhos de segurança. A CSP só é aplicada em produção porque o servidor de
@@ -93,6 +93,7 @@ export async function createApp() {
       serializers: {
         req: req => ({ method: req.method, url: req.url?.split("?")[0] }),
         res: res => ({ statusCode: res.statusCode }),
+        err: safeErrSerializer,
       },
     })
   );
@@ -114,6 +115,13 @@ export async function createApp() {
   app.use(express.json({ limit: "100kb" }));
   app.use(express.urlencoded({ limit: "100kb", extended: false }));
 
+  // Respostas da API carregam dados pessoais: nenhum cache (navegador, proxy
+  // ou CDN) pode guardá-las. Sem isto a Vercel enviava "public, max-age=0".
+  app.use("/api", (_req, res, next) => {
+    res.set("Cache-Control", "no-store, private");
+    res.set("Pragma", "no-cache");
+    next();
+  });
   app.use(
     "/api/trpc",
     createExpressMiddleware({ router: appRouter, createContext })

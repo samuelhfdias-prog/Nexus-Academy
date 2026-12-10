@@ -154,6 +154,23 @@ export default function Register() {
             </p>
           </div>
 
+          {/* Demo pública: a senha de admin é conhecida, então nada aqui é privado. */}
+          {import.meta.env.VITE_DEMO_MODE === "1" && (
+            <div
+              role="note"
+              className="mb-4 p-4 rounded-xl bg-amber-50 border border-amber-300 text-sm text-amber-950"
+            >
+              <p className="font-bold">
+                Esta é uma demonstração pública: não use dados reais.
+              </p>
+              <p className="mt-1">
+                Qualquer visitante pode entrar como administrador e ver nomes,
+                horas e projetos cadastrados aqui, e tudo é apagado sem aviso.
+                Use um nome e um e-mail fictícios (ex.: teste@exemplo.com).
+              </p>
+            </div>
+          )}
+
           {/* Alerta de Erro do Servidor */}
           {serverError && (
             <div className="mb-4 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3">

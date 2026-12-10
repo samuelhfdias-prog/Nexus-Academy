@@ -202,6 +202,9 @@ data de nascimento.
 
 ## 7. Segurança
 
+Auditoria completa, riscos residuais e checklist para dados reais:
+[`auditoria-seguranca.md`](auditoria-seguranca.md).
+
 - Sessão por JWT em cookie `httpOnly`; `JWT_SECRET` obrigatório em produção (≥ 32 bytes);
   logout revoga todos os tokens do usuário (coluna `sessionVersion`).
 - Senhas conforme NIST SP 800-63B (frase-senha, lista de senhas comuns).
@@ -221,7 +224,7 @@ data de nascimento.
 | `pnpm check`        | `tsc` do app e dos testes              |
 | `pnpm lint`         | ESLint (0 erros, 0 avisos)             |
 | `pnpm format:check` | Prettier                               |
-| `pnpm test`         | Vitest: 452 testes em 14 arquivos      |
+| `pnpm test`         | Vitest: 459 testes em 16 arquivos      |
 | `pnpm build`        | build de produção (cliente + servidor) |
 | `pnpm test:e2e`     | Playwright contra o build (33 testes)  |
 
