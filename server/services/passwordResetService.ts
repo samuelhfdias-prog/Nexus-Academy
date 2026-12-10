@@ -117,4 +117,5 @@ export async function resetPassword(token: string, newPassword: string) {
   );
   if (!userId) throw badRequest(INVALID_LINK);
   logger.info({ userId }, "Senha redefinida; sessões encerradas");
+  return { userId };
 }

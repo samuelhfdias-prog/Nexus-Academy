@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { PrivacySection } from "@/components/privacy/PrivacySection";
 const LEVEL_LABELS: Record<string, string> = {
   basico: "Básico",
   intermediario: "Intermediário",
@@ -51,7 +52,6 @@ export default function Profile() {
   const [institution, setInstitution] = useState("");
   const [course, setCourse] = useState("");
   const [semester, setSemester] = useState("");
-  const [birthDate, setBirthDate] = useState("");
   const [selectedSkillId, setSelectedSkillId] = useState("");
   const [selectedLevel, setSelectedLevel] = useState<
     "basico" | "intermediario" | "avancado"
@@ -99,7 +99,6 @@ export default function Profile() {
       setInstitution(u.institution ?? "");
       setCourse(u.course ?? "");
       setSemester(u.semester?.toString() ?? "");
-      setBirthDate(u.birthDate ?? "");
     }
     setEditing(true);
   };
@@ -256,22 +255,6 @@ export default function Profile() {
                         className="rounded-xl border-border mt-1 text-sm"
                       />
                     </div>
-                    <div>
-                      <Label
-                        htmlFor="data-de-nascimento"
-                        className="text-xs font-bold text-foreground"
-                      >
-                        Data de nascimento
-                      </Label>
-                      <Input
-                        id="data-de-nascimento"
-                        type="date"
-                        value={birthDate}
-                        max={new Date().toISOString().split("T")[0]}
-                        onChange={e => setBirthDate(e.target.value)}
-                        className="rounded-xl border-border mt-1 text-sm [color-scheme:light]"
-                      />
-                    </div>
                     <div className="flex gap-2 pt-2">
                       <Button
                         onClick={() =>
@@ -281,7 +264,6 @@ export default function Profile() {
                             institution,
                             course,
                             semester: semester ? parseInt(semester) : undefined,
-                            birthDate: birthDate || undefined,
                           })
                         }
                         disabled={updateMutation.isPending}
@@ -347,15 +329,6 @@ export default function Profile() {
                           year: "numeric",
                         })}
                       </div>
-                      {profile?.birthDate && (
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <Calendar className="w-3.5 h-3.5 text-brand-700" />
-                          Nascimento:{" "}
-                          {new Date(
-                            profile.birthDate + "T12:00:00Z"
-                          ).toLocaleDateString("pt-BR")}
-                        </div>
-                      )}
                     </div>
                     <Button
                       onClick={startEdit}
@@ -543,6 +516,13 @@ export default function Profile() {
                   </div>
                 )}
               </div>
+
+              {profile && (
+                <PrivacySection
+                  acceptedVersion={profile.privacyVersion}
+                  acceptedAt={profile.privacyAcceptedAt}
+                />
+              )}
             </div>
           </div>
         </div>

@@ -64,11 +64,7 @@ export const profileRouter = router({
         institution: z.string().trim().max(255).optional(),
         course: z.string().trim().max(255).optional(),
         semester: z.number().int().min(1).max(12).optional(),
-        birthDate: z
-          .string()
-          .regex(/^\d{4}-\d{2}-\d{2}$/, "Formato inválido. Use AAAA-MM-DD")
-          .optional()
-          .nullable(),
+        // Data de nascimento deixou de ser coletada (LGPD art. 6º, III).
       })
     )
     .mutation(async ({ input, ctx }) => {

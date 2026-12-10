@@ -8,6 +8,7 @@ const FOOTER_LINKS = {
     { href: "/projetos", label: "Projetos" },
     { href: "/competencias", label: "Competências" },
     { href: "/sobre", label: "Sobre o Nexus" },
+    { href: "/privacidade", label: "Privacidade (LGPD)" },
   ],
 };
 

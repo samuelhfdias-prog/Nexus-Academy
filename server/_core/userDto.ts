@@ -27,7 +27,8 @@ export function toSelfUser(u: User) {
   return {
     ...toPublicUser(u),
     email: u.email,
-    birthDate: u.birthDate,
+    privacyVersion: u.privacyVersion,
+    privacyAcceptedAt: u.privacyAcceptedAt,
     loginMethod: u.loginMethod,
     lastSignedIn: u.lastSignedIn,
   };

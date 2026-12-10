@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
+import { PrivacyNotice } from "@/components/privacy/PrivacyNotice";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -28,6 +29,8 @@ export function AppLayout({
         tabIndex={-1}
         className={`flex-1 flex flex-col outline-none ${transparentNav ? "" : "pt-[72px] lg:pt-[88px]"}`}
       >
+        {/* Com navbar transparente (Home) o aviso ficaria sob o menu fixo. */}
+        {!transparentNav && <PrivacyNotice />}
         {children}
       </main>
       {!hideFooter && <Footer />}

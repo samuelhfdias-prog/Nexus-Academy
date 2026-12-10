@@ -34,6 +34,7 @@ const ProjectFinance = lazy(() => import("./pages/ProjectFinance"));
 const ProjectHours = lazy(() => import("./pages/ProjectHours"));
 const VerificarRelatorio = lazy(() => import("./pages/VerificarRelatorio"));
 const Indicadores = lazy(() => import("./pages/Indicadores"));
+const Privacidade = lazy(() => import("./pages/Privacidade"));
 
 function Router() {
   return (
@@ -42,6 +43,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/projetos" component={Projects} />
       <Route path="/sobre" component={About} />
+      <Route path="/privacidade" component={Privacidade} />
       <Route path="/competencias" component={Skills} />
       <Route path="/login" component={Login} />
       <Route path="/registro" component={Register} />

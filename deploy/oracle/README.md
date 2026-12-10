@@ -111,6 +111,7 @@ sed -i '/^SEED_ADMIN_PASSWORD=/d' .env && docker compose up -d
 | **Atualizar** para a versão mais nova | `git pull && docker compose up -d --build`           |
 | Reiniciar                             | `docker compose restart app`                         |
 | Backup agora                          | `docker compose run --rm backup node dist/backup.js` |
+| Retenção LGPD agora                   | `docker compose exec app node dist/retention.js`     |
 
 As migrações do banco rodam sozinhas a cada atualização. Se uma falhar, nada é alterado e o app não sobe:
 veja `docker compose logs app`.

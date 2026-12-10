@@ -90,6 +90,12 @@ export const users = sqliteTable(
     lastSignedIn: text("lastSignedIn")
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
+    // ─── LGPD ───
+    /** Versão da Política de Privacidade de que o titular declarou ciência. */
+    privacyVersion: text("privacyVersion"),
+    privacyAcceptedAt: text("privacyAcceptedAt"),
+    /** Conta eliminada a pedido do titular: dados pessoais anonimizados. */
+    deletedAt: text("deletedAt"),
   },
   t => [
     // E-mail único sem diferenciar maiúsculas (NULL continua permitido para contas sem e-mail).
@@ -622,3 +628,38 @@ export const participationReports = sqliteTable(
 );
 
 export type ParticipationReport = typeof participationReports.$inferSelect;
+
+// ─── Trilha de auditoria (LGPD art. 37; Marco Civil art. 15) ─────────────────
+/**
+ * Registro das operações sensíveis: quem fez, o quê, sobre qual recurso e
+ * quando. Só IDs e metadados (nunca e-mail, senha ou textos livres).
+ * Imutável por gatilhos (0007): só o IP pode ser apagado (retenção) e linhas
+ * só saem depois do prazo de guarda.
+ */
+export const auditLog = sqliteTable(
+  "audit_log",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    at: text("at")
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    actorId: integer("actorId", { mode: "number" }).references(() => users.id, {
+      onDelete: "set null",
+    }),
+    action: text("action").notNull(),
+    targetType: text("targetType"),
+    targetId: integer("targetId", { mode: "number" }),
+    projectId: integer("projectId", { mode: "number" }),
+    /** Endereço IP (registro de acesso); apagado ao fim da retenção. */
+    ip: text("ip"),
+    /** JSON pequeno e sem dados pessoais (ex.: papel anterior e novo). */
+    meta: text("meta"),
+  },
+  t => [
+    index("audit_log_at_idx").on(t.at),
+    index("audit_log_actor_idx").on(t.actorId, t.at),
+    index("audit_log_action_idx").on(t.action, t.at),
+  ]
+);
+
+export type AuditLog = typeof auditLog.$inferSelect;

@@ -24,6 +24,7 @@ import {
   isProjectMember,
   updateParticipationRequest,
 } from "../db";
+import { auditCtx } from "../services/auditService";
 
 // ─── Participation Requests ───────────────────────────────────────────────────
 export const requestsRouter = router({
@@ -146,6 +147,12 @@ export const requestsRouter = router({
           link: `/projetos/${project.project.id}`,
         });
       }
+      await auditCtx(ctx, "request.reviewed", {
+        targetType: "participation_request",
+        targetId: req.id,
+        projectId: input.projectId,
+        meta: { status: input.status, userId: req.userId },
+      });
       return { success: true };
     }),
 

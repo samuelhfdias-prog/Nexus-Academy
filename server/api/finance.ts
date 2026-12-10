@@ -18,6 +18,7 @@ import {
   setBudgetCents,
   updateExpense,
 } from "../db";
+import { auditCtx } from "../services/auditService";
 
 /** Teto por lançamento/orçamento: R$ 10 milhões (em centavos). */
 const MAX_CENTS = 1_000_000_000;
@@ -168,6 +169,11 @@ export const financeRouter = router({
         { userId: ctx.user.id, projectId: input.projectId },
         "Gasto lançado"
       );
+      await auditCtx(ctx, "finance.expense_created", {
+        targetType: "expense",
+        projectId: input.projectId,
+        meta: { amountCents: input.amountCents },
+      });
       return { success: true };
     }),
 
@@ -187,6 +193,12 @@ export const financeRouter = router({
         { userId: ctx.user.id, projectId: expense.projectId, expenseId },
         "Gasto alterado"
       );
+      await auditCtx(ctx, "finance.expense_updated", {
+        targetType: "expense",
+        targetId: expenseId,
+        projectId: expense.projectId,
+        meta: { from: expense.amountCents, to: data.amountCents },
+      });
       return { success: true };
     }),
 
@@ -204,6 +216,12 @@ export const financeRouter = router({
         },
         "Gasto excluído"
       );
+      await auditCtx(ctx, "finance.expense_deleted", {
+        targetType: "expense",
+        targetId: input.id,
+        projectId: expense.projectId,
+        meta: { amountCents: expense.amountCents },
+      });
       return { success: true };
     }),
 
@@ -218,6 +236,12 @@ export const financeRouter = router({
     .mutation(async ({ input, ctx }) => {
       await requireProjectManager(ctx.user, input.projectId);
       await setBudgetCents(input.projectId, input.budgetCents, ctx.user.id);
+      await auditCtx(ctx, "finance.budget_set", {
+        targetType: "project",
+        targetId: input.projectId,
+        projectId: input.projectId,
+        meta: { budgetCents: input.budgetCents },
+      });
       return { success: true };
     }),
 });

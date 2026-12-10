@@ -375,7 +375,7 @@ describe("horário e comprovação nas horas", () => {
       code: issued.code,
     });
     expect(v.intact).toBe(true);
-    expect(v.payload.projects[0].entries[0].evidenceUrl).toBe(
+    expect(v.payload!.projects[0].entries[0].evidenceUrl).toBe(
       "https://exemplo.org/fotos/coleta"
     );
   });

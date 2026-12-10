@@ -21,6 +21,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ResetLinkButton } from "@/components/admin/ResetLinkButton";
 import { PendingProjectsPanel } from "@/components/admin/PendingProjectsPanel";
+import { AuditPanel } from "@/components/admin/AuditPanel";
 import {
   Select,
   SelectContent,
@@ -204,7 +205,7 @@ export default function Admin() {
           </div>
 
           <Tabs defaultValue="requests" className="space-y-4">
-            <TabsList className="bg-white border border-border rounded-xl p-1">
+            <TabsList className="bg-white border border-border rounded-xl p-1 h-auto flex-wrap justify-start">
               <TabsTrigger
                 value="requests"
                 className="rounded-lg text-sm font-semibold data-[state=active]:bg-brand-700 data-[state=active]:text-white"
@@ -238,6 +239,12 @@ export default function Admin() {
                 className="rounded-lg text-sm font-semibold data-[state=active]:bg-brand-700 data-[state=active]:text-white"
               >
                 Projetos
+              </TabsTrigger>
+              <TabsTrigger
+                value="audit"
+                className="rounded-lg text-sm font-semibold data-[state=active]:bg-brand-700 data-[state=active]:text-white"
+              >
+                Auditoria
               </TabsTrigger>
             </TabsList>
 
@@ -516,6 +523,10 @@ export default function Admin() {
                   </div>
                 )}
               </div>
+            </TabsContent>
+
+            <TabsContent value="audit">
+              <AuditPanel />
             </TabsContent>
           </Tabs>
         </div>

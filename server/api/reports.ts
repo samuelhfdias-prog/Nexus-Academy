@@ -13,6 +13,7 @@ import {
   issueReport,
   verifyReport,
 } from "../services/reportService";
+import { auditCtx } from "../services/auditService";
 
 const filters = z.object({
   projectId: id.optional(),
@@ -30,7 +31,15 @@ export const reportsRouter = router({
   issue: protectedProcedure
     .use(rateLimit("report-issue", 20, 60 * 60_000))
     .input(filters)
-    .mutation(({ input, ctx }) => issueReport(ctx.user, input)),
+    .mutation(async ({ input, ctx }) => {
+      const result = await issueReport(ctx.user, input);
+      // Só o prefixo: o código completo dá acesso ao conteúdo do comprovante.
+      await auditCtx(ctx, "report.issued", {
+        targetType: "report",
+        meta: { codePrefix: result.code.slice(0, 4) },
+      });
+      return result;
+    }),
 
   listMine: protectedProcedure.query(({ ctx }) =>
     listReportsByUser(ctx.user.id)
@@ -46,13 +55,17 @@ export const reportsRouter = router({
           code: "NOT_FOUND",
           message: "Relatório não encontrado",
         });
+      await auditCtx(ctx, "report.revoked", {
+        targetType: "report",
+        meta: { codePrefix: input.code.toUpperCase().slice(0, 4) },
+      });
       return { success: true };
     }),
 
   /**
    * Verificação pública. O código tem ~59 bits (inviável de adivinhar) e a
    * resposta traz só o que consta no relatório (nome, projetos, horas): sem
-   * e-mail nem data de nascimento. Limitada por IP contra varredura de códigos.
+   * e-mail. Comprovante revogado não mostra o conteúdo. Limitada por IP.
    */
   verify: publicProcedure
     .use(rateLimit("report-verify", 30, 60_000))

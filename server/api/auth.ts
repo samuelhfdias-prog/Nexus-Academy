@@ -12,7 +12,10 @@ import {
   resetPassword,
 } from "../services/passwordResetService";
 import { trimmed, setSessionCookie } from "./_shared";
-import { bumpSessionVersion } from "../db";
+import { PRIVACY_POLICY_VERSION } from "@shared/privacy";
+import { runRetentionIfDue } from "../services/retentionService";
+import { bumpSessionVersion, recordPrivacyAcceptance } from "../db";
+import { auditCtx } from "../services/auditService";
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 export const authRouter = router({
@@ -23,7 +26,10 @@ export const authRouter = router({
 
   /** Encerra a sessão e revoga TODOS os tokens emitidos para o usuário. */
   logout: publicProcedure.mutation(async ({ ctx }) => {
-    if (ctx.user) await bumpSessionVersion(ctx.user.id);
+    if (ctx.user) {
+      await bumpSessionVersion(ctx.user.id);
+      await auditCtx(ctx, "auth.logout");
+    }
     ctx.res.clearCookie(COOKIE_NAME, {
       ...getSessionCookieOptions(ctx.req),
       maxAge: -1,
@@ -42,12 +48,19 @@ export const authRouter = router({
     .mutation(async ({ input, ctx }) => {
       const result = await loginUser(input.email, input.password);
       if (!result.success || !result.user) {
+        // Só o ID da conta-alvo (se existir); nunca o e-mail digitado.
+        await auditCtx(ctx, "auth.login_failed", {
+          targetType: "user",
+          targetId: result.targetUserId ?? null,
+        });
         throw new TRPCError({
           code: "UNAUTHORIZED",
           message: result.error ?? "Credenciais inválidas.",
         });
       }
       setSessionCookie(ctx, await sdk.createSessionToken(result.user));
+      await auditCtx({ ...ctx, user: result.user }, "auth.login");
+      void runRetentionIfDue();
       return { success: true as const, user: toSelfUser(result.user) };
     }),
 
@@ -65,18 +78,28 @@ export const authRouter = router({
           )
           .max(PASSWORD_MAX_LENGTH),
         name: trimmed(2, 255),
-        birthDate: z
-          .string()
-          .regex(/^\d{4}-\d{2}-\d{2}$/, "Formato inválido. Use AAAA-MM-DD")
-          .optional(),
+        /**
+         * Ciência da Política de Privacidade e declaração de maioridade (ou
+         * autorização do responsável): obrigatórias para criar a conta.
+         */
+        acceptPrivacy: z.literal(true, {
+          message:
+            "Para criar a conta, confirme que leu a Política de Privacidade.",
+        }),
+        privacyVersion: z.string().max(20),
       })
     )
     .mutation(async ({ input, ctx }) => {
+      if (input.privacyVersion !== PRIVACY_POLICY_VERSION)
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            "A Política de Privacidade foi atualizada. Recarregue a página e leia a versão atual.",
+        });
       const result = await registerUser(
         input.email,
         input.password,
-        input.name,
-        input.birthDate
+        input.name
       );
       if (!result.success || !result.user) {
         throw new TRPCError({
@@ -84,6 +107,11 @@ export const authRouter = router({
           message: result.error ?? "Não foi possível criar a conta.",
         });
       }
+      await recordPrivacyAcceptance(result.user.id, PRIVACY_POLICY_VERSION);
+      await auditCtx({ ...ctx, user: result.user }, "auth.register");
+      await auditCtx({ ...ctx, user: result.user }, "privacy.policy_accepted", {
+        meta: { version: PRIVACY_POLICY_VERSION },
+      });
       setSessionCookie(ctx, await sdk.createSessionToken(result.user));
       return { success: true as const, user: toSelfUser(result.user) };
     }),
@@ -114,8 +142,9 @@ export const authRouter = router({
         password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
       })
     )
-    .mutation(async ({ input }) => {
-      await resetPassword(input.token, input.password);
+    .mutation(async ({ input, ctx }) => {
+      const { userId } = await resetPassword(input.token, input.password);
+      await auditCtx({ ...ctx, user: { id: userId } }, "auth.password_reset");
       return { success: true as const };
     }),
 });

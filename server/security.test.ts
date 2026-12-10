@@ -18,6 +18,7 @@ import {
   teardownTestDb,
   type CookieJar,
 } from "./test/harness";
+import { PRIVACY_OK } from "./test/privacy";
 import {
   participationRequests,
   projectMembers,
@@ -69,6 +70,7 @@ describe("S1 · cadastro não permite escolher papel", () => {
       email: "evil@teste.dev",
       password: STRONG,
       name: "Evil",
+      ...PRIVACY_OK,
       // @ts-expect-error — o campo não existe mais no input
       role: "professor",
     });
@@ -97,6 +99,7 @@ describe("S2/S3 · nenhuma resposta expõe campos sensíveis", () => {
       email: "s2@teste.dev",
       password: STRONG,
       name: "S2",
+      ...PRIVACY_OK,
     });
     expect(findSensitiveKeys(reg)).toEqual([]);
     const login = await (
@@ -191,6 +194,7 @@ describe("Sessão · revogação e atributos do cookie", () => {
       email: "sess@teste.dev",
       password: STRONG,
       name: "Sess",
+      ...PRIVACY_OK,
     });
     const jar: CookieJar = { set: {}, cleared: [] };
     await (
