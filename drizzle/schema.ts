@@ -522,6 +522,10 @@ export const projectExpenses = sqliteTable(
     /** Data do gasto (AAAA-MM-DD). */
     spentOn: text("spentOn").notNull(),
     notes: text("notes"),
+    /** Nº da nota fiscal, recibo ou outro documento que comprova o gasto. */
+    documentNumber: text("documentNumber"),
+    /** Link (http/https) para o comprovante digitalizado. */
+    receiptUrl: text("receiptUrl"),
     createdBy: integer("createdBy", { mode: "number" }).references(
       () => users.id,
       { onDelete: "set null" }
@@ -561,7 +565,11 @@ export const timeEntries = sqliteTable(
     /** Dia em que o trabalho foi feito (AAAA-MM-DD). */
     workDate: text("workDate").notNull(),
     minutes: integer("minutes", { mode: "number" }).notNull(),
+    /** Horário de início (HH:MM, opcional); o fim é início + minutos. */
+    startTime: text("startTime"),
     description: text("description").notNull(),
+    /** Link (http/https) que comprova a atividade: commit, documento, foto, vídeo. */
+    evidenceUrl: text("evidenceUrl"),
     status: text("status")
       .$type<(typeof TIME_ENTRY_STATUS)[number]>()
       .default("pendente")

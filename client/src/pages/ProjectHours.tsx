@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ENTRY_STATUS } from "@/lib/format";
-import { formatDateBr, formatMinutes } from "../../../shared/report";
+import { endTime, formatDateBr, formatMinutes } from "../../../shared/report";
+import { EvidenceLink } from "@/components/EvidenceLink";
 
 type Filter = "pendente" | "aprovado" | "rejeitado" | "";
 
@@ -117,6 +118,13 @@ export default function ProjectHours() {
                             <p className="text-sm text-muted-foreground">
                               {entry.description}
                             </p>
+                            {entry.evidenceUrl ? (
+                              <EvidenceLink url={entry.evidenceUrl} />
+                            ) : (
+                              <p className="text-xs text-muted-foreground">
+                                Sem link de comprovação
+                              </p>
+                            )}
                           </div>
                           <div className="text-sm text-right">
                             <p className="font-bold">
@@ -125,6 +133,12 @@ export default function ProjectHours() {
                             <p className="text-muted-foreground">
                               {formatDateBr(entry.workDate)}
                             </p>
+                            {entry.startTime && (
+                              <p className="text-xs text-muted-foreground">
+                                {entry.startTime}–
+                                {endTime(entry.startTime, entry.minutes)}
+                              </p>
+                            )}
                           </div>
                           <Badge
                             variant="outline"

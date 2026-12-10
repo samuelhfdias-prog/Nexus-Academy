@@ -1,5 +1,5 @@
 /** Acesso a dados — Horas de dedicação. */
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import {
   type InsertTimeEntry,
   projectMembers,
@@ -77,6 +77,44 @@ export async function minutesLoggedOnDay(
       )
     );
   return Number(row?.total ?? 0);
+}
+
+/**
+ * Outro registro (não rejeitado) da mesma pessoa, no mesmo dia, cujo horário
+ * se sobrepõe a [início, início + minutos). Registros sem horário não contam.
+ */
+export async function findOverlappingEntry(
+  userId: number,
+  workDate: string,
+  startTime: string,
+  minutes: number,
+  excludeEntryId: number | null,
+  tx?: DbOrTx
+) {
+  const db = tx ?? (await getDb());
+  if (!db) return null;
+  const start = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3));
+  const startOf = sql`(cast(substr(${timeEntries.startTime}, 1, 2) as integer) * 60 + cast(substr(${timeEntries.startTime}, 4, 2) as integer))`;
+  const [row] = await db
+    .select({
+      id: timeEntries.id,
+      startTime: timeEntries.startTime,
+      minutes: timeEntries.minutes,
+    })
+    .from(timeEntries)
+    .where(
+      and(
+        eq(timeEntries.userId, userId),
+        eq(timeEntries.workDate, workDate),
+        ne(timeEntries.status, "rejeitado"),
+        isNotNull(timeEntries.startTime),
+        sql`${startOf} < ${start + minutes}`,
+        sql`${start} < ${startOf} + ${timeEntries.minutes}`,
+        excludeEntryId === null ? undefined : ne(timeEntries.id, excludeEntryId)
+      )
+    )
+    .limit(1);
+  return row ? { ...row, startTime: row.startTime as string } : null;
 }
 
 export async function insertTimeEntry(data: InsertTimeEntry, tx?: DbOrTx) {
@@ -232,4 +270,31 @@ export async function myTimeTotals(userId: number) {
     .where(eq(timeEntries.userId, userId))
     .groupBy(timeEntries.projectId, projects.title, timeEntries.status);
   return rows.map(r => ({ ...r, minutes: Number(r.minutes) }));
+}
+
+/** Horas aprovadas por participante de um projeto (relatório financeiro). */
+export async function projectApprovedHoursByUser(projectId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select({
+      name: users.name,
+      minutes: sql<number>`sum(${timeEntries.minutes})`,
+      entries: sql<number>`count(*)`,
+    })
+    .from(timeEntries)
+    .innerJoin(users, eq(timeEntries.userId, users.id))
+    .where(
+      and(
+        eq(timeEntries.projectId, projectId),
+        eq(timeEntries.status, "aprovado")
+      )
+    )
+    .groupBy(users.id, users.name)
+    .orderBy(desc(sql`sum(${timeEntries.minutes})`));
+  return rows.map(r => ({
+    name: r.name ?? "Participante",
+    minutes: Number(r.minutes),
+    entries: Number(r.entries),
+  }));
 }

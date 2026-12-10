@@ -58,14 +58,31 @@ test.describe.serial("financeiro, horas e comprovante", () => {
       .selectOption({ label: PROJECT_TITLE });
     await alunoPage.getByLabel("Duração").fill("1:30");
     await expect(alunoPage.getByText("= 1h30")).toBeVisible();
+    await alunoPage.getByLabel("Início (opcional)").fill("14:00");
+    await expect(alunoPage.getByText("Das 14:00 às 15:30")).toBeVisible();
     await alunoPage
       .getByLabel("O que foi feito")
       .fill("Calibração dos sensores de umidade");
+    // Link perigoso é recusado pelo servidor.
+    await alunoPage
+      .getByLabel("Link de comprovação (opcional)")
+      .fill("javascript:alert(1)");
+    await alunoPage.getByRole("button", { name: "Salvar" }).click();
+    await expect(
+      alunoPage.getByText(/link completo começando com https/).first()
+    ).toBeVisible();
+    await alunoPage
+      .getByLabel("Link de comprovação (opcional)")
+      .fill("https://example.org/fotos/calibracao");
     await alunoPage.getByRole("button", { name: "Salvar" }).click();
     await expect(
       alunoPage.getByText(/Horas registradas/).first()
     ).toBeVisible();
     await expect(alunoPage.getByText("Aguardando aprovação")).toBeVisible();
+    await expect(alunoPage.getByText("14:00–15:30")).toBeVisible();
+    await expect(
+      alunoPage.getByRole("link", { name: /Comprovação/ })
+    ).toHaveAttribute("href", "https://example.org/fotos/calibracao");
 
     // Sem horas aprovadas ainda, o comprovante não conta nada.
     await expect(
@@ -111,6 +128,11 @@ test.describe.serial("financeiro, horas e comprovante", () => {
   test("responsável aprova as horas", async () => {
     await profPage.goto(`${projectPath}/horas`);
     await expect(profPage.getByText("Bia Horas")).toBeVisible();
+    // O responsável confere horário e comprovação antes de aprovar.
+    await expect(profPage.getByText("14:00–15:30")).toBeVisible();
+    const link = profPage.getByRole("link", { name: /Comprovação/ });
+    await expect(link).toHaveAttribute("rel", /noopener/);
+    await expect(link).toHaveAttribute("target", "_blank");
     await profPage.getByRole("button", { name: "Aprovar" }).first().click();
     await expect(profPage.getByText("Registro revisado.")).toBeVisible();
   });
@@ -144,6 +166,11 @@ test.describe.serial("financeiro, horas e comprovante", () => {
     ).toBeVisible();
     await expect(visitor.getByText("Bia Horas")).toBeVisible();
     await expect(visitor.getByText("1h30").first()).toBeVisible();
+    await visitor.getByText(/Ver os 1 registro/).click();
+    await expect(visitor.getByText(/14:00–15:30/)).toBeVisible();
+    await expect(
+      visitor.getByText(/Aprovado por Professora E2E/)
+    ).toBeVisible();
     // Nenhum dado de contato do aluno aparece.
     await expect(visitor.getByText(aluno.email)).toHaveCount(0);
     hashPrefix = (await visitor.locator("code").last().innerText()).slice(
@@ -187,6 +214,10 @@ test.describe.serial("financeiro, horas e comprovante", () => {
     await profPage.getByRole("button", { name: "Novo gasto" }).click();
     await profPage.getByLabel("Valor (R$)").fill("250,50");
     await profPage.getByLabel("Descrição").fill("Sensores de umidade");
+    await profPage.getByLabel("Nº da nota fiscal / recibo").fill("NF 4512");
+    await profPage
+      .getByLabel("Link do comprovante")
+      .fill("https://example.org/nf-4512.pdf");
     await profPage.getByRole("button", { name: "Salvar" }).click();
     await expect(profPage.getByText("Gasto salvo.")).toBeVisible();
     await expect(profPage.getByText("R$ 250,50").first()).toBeVisible();
@@ -199,6 +230,68 @@ test.describe.serial("financeiro, horas e comprovante", () => {
     const csv = fs.readFileSync((await dl.path())!, "utf8");
     expect(csv).toContain("Sensores de umidade");
     expect(csv).toContain("250,50");
+    expect(csv).toContain("NF 4512");
+    await expect(profPage.getByText("Doc.: NF 4512")).toBeVisible();
+
+    const [pdf] = await Promise.all([
+      profPage.waitForEvent("download"),
+      profPage.getByRole("button", { name: "Relatório PDF" }).click(),
+    ]);
+    expect(pdf.suggestedFilename()).toMatch(
+      /^relatorio-financeiro-projeto-\d+-\d{4}-\d{2}-\d{2}\.pdf$/
+    );
+    const bytes = fs.readFileSync((await pdf.path())!);
+    expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(bytes.length).toBeGreaterThan(4000);
+  });
+
+  test("indicadores: professora vê alertas e exporta; aluno não acessa", async () => {
+    await profPage.goto("/dashboard");
+    await profPage.getByRole("link", { name: /Indicadores e alertas/ }).click();
+    await expect(profPage).toHaveURL(/\/indicadores$/);
+    await expect(
+      profPage.getByRole("heading", { name: "Indicadores", level: 1 })
+    ).toBeVisible();
+    await expect(
+      profPage.getByText("Os projetos que você coordena")
+    ).toBeVisible();
+    await expect(profPage.getByText("Horas aprovadas").first()).toBeVisible();
+    await expect(
+      profPage.getByRole("heading", { name: "Alertas automáticos" })
+    ).toBeVisible();
+    await expect(profPage.getByText(PROJECT_TITLE).first()).toBeVisible();
+    const [dl] = await Promise.all([
+      profPage.waitForEvent("download"),
+      profPage.getByRole("button", { name: "Exportar CSV" }).click(),
+    ]);
+    const csv = fs.readFileSync((await dl.path())!, "utf8");
+    expect(csv).toContain(PROJECT_TITLE);
+    expect(csv).toContain("Execução (%)");
+
+    await alunoPage.goto("/indicadores");
+    await expect(
+      alunoPage.getByRole("heading", { name: "Alertas automáticos" })
+    ).toHaveCount(0);
+  });
+
+  test("recomendações: aluno sem competências é orientado; professora vê o painel do projeto", async () => {
+    await alunoPage.goto("/dashboard");
+    await expect(
+      alunoPage.getByRole("heading", {
+        name: "Projetos recomendados para você",
+      })
+    ).toBeVisible();
+    await expect(
+      alunoPage.getByText(
+        "Cadastre suas competências para receber recomendações."
+      )
+    ).toBeVisible();
+    await profPage.goto(projectPath);
+    await expect(
+      profPage.getByRole("heading", {
+        name: "Alunos com perfil para este projeto",
+      })
+    ).toBeVisible();
   });
 
   test("aluno (membro) não acessa financeiro nem revisão de horas", async () => {
@@ -246,6 +339,7 @@ test.describe.serial("financeiro, horas e comprovante", () => {
     }
     for (const path of [
       "/dashboard",
+      "/indicadores",
       projectPath,
       `${projectPath}/financeiro`,
       `${projectPath}/horas`,
@@ -261,5 +355,20 @@ test.describe.serial("financeiro, horas e comprovante", () => {
     const visitor = await newPage(browser);
     await visitor.goto(`/verificar/${code}`);
     expect(await axeViolations(visitor), "/verificar").toEqual([]);
+  });
+
+  test("celular: indicadores e financeiro não rolam na horizontal", async ({
+    browser,
+  }) => {
+    const page = await newPage(browser, { mobile: true });
+    await login(page, PROFESSOR.email, PROFESSOR.password);
+    for (const path of ["/indicadores", `${projectPath}/financeiro`]) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth
+      );
+      expect(overflow, `${path} rola ${overflow}px`).toBeLessThanOrEqual(0);
+    }
   });
 });

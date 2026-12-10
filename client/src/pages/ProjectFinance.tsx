@@ -7,6 +7,7 @@ import { Link, useParams } from "wouter";
 import {
   ArrowLeft,
   Download,
+  FileText,
   Pencil,
   PiggyBank,
   Plus,
@@ -39,6 +40,7 @@ import {
 import type { ProjectExpense } from "../../../drizzle/schema";
 import { toCsv } from "../../../shared/csv";
 import { formatDateBr } from "../../../shared/report";
+import { EvidenceLink } from "@/components/EvidenceLink";
 
 const SELECT_CLASS =
   "h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -53,6 +55,8 @@ type Form = {
   amount: string;
   spentOn: string;
   notes: string;
+  documentNumber: string;
+  receiptUrl: string;
 };
 const emptyForm = (): Form => ({
   category: "material",
@@ -61,6 +65,8 @@ const emptyForm = (): Form => ({
   amount: "",
   spentOn: todayLocalYmd(),
   notes: "",
+  documentNumber: "",
+  receiptUrl: "",
 });
 
 function ExpenseDialog({
@@ -95,6 +101,8 @@ function ExpenseDialog({
       amountCents,
       spentOn: form.spentOn,
       notes: form.notes.trim() || undefined,
+      documentNumber: form.documentNumber.trim() || undefined,
+      receiptUrl: form.receiptUrl.trim() || null,
     };
     if (form.id) update.mutate({ id: form.id, ...data });
     else create.mutate({ projectId, ...data });
@@ -172,6 +180,36 @@ function ExpenseDialog({
               />
             </div>
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="e-doc">Nº da nota fiscal / recibo</Label>
+              <Input
+                id="e-doc"
+                maxLength={60}
+                placeholder="Ex.: NF 000123"
+                value={form.documentNumber}
+                onChange={e =>
+                  setForm({ ...form, documentNumber: e.target.value })
+                }
+              />
+            </div>
+            <div>
+              <Label htmlFor="e-receipt">Link do comprovante</Label>
+              <Input
+                id="e-receipt"
+                type="url"
+                inputMode="url"
+                maxLength={500}
+                placeholder="https://…"
+                value={form.receiptUrl}
+                onChange={e => setForm({ ...form, receiptUrl: e.target.value })}
+              />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground -mt-2">
+            Sem nº de documento nem comprovante, o gasto aparece como pendência
+            no relatório financeiro e nos indicadores.
+          </p>
           <div>
             <Label htmlFor="e-notes">Observações (opcional)</Label>
             <Textarea
@@ -254,6 +292,8 @@ export default function ProjectFinance() {
           "Descrição",
           "Fornecedor",
           "Valor (R$)",
+          "Nº documento",
+          "Comprovante",
           "Observações",
         ],
         ...rows.map(x => [
@@ -262,6 +302,8 @@ export default function ProjectFinance() {
           x.description,
           x.supplier,
           (x.amountCents / 100).toFixed(2).replace(".", ","),
+          x.documentNumber,
+          x.receiptUrl,
           x.notes,
         ]),
       ]);
@@ -275,6 +317,23 @@ export default function ProjectFinance() {
       URL.revokeObjectURL(url);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha ao exportar.");
+    }
+  };
+
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const exportPdf = async () => {
+    setPdfBusy(true);
+    try {
+      const [data, { downloadFinancePdf }] = await Promise.all([
+        utils.finance.report.fetch({ projectId }),
+        import("@/lib/financePdf"),
+      ]);
+      await downloadFinancePdf(data);
+      toast.success("Relatório financeiro gerado.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao gerar o PDF.");
+    } finally {
+      setPdfBusy(false);
     }
   };
 
@@ -523,7 +582,7 @@ export default function ProjectFinance() {
                   <h2 id="fin-lanc" className="text-lg font-bold">
                     Lançamentos
                   </h2>
-                  <div className="flex gap-2 items-center">
+                  <div className="flex gap-2 items-center flex-wrap">
                     <Label htmlFor="fin-filter" className="sr-only">
                       Filtrar por categoria
                     </Label>
@@ -545,6 +604,14 @@ export default function ProjectFinance() {
                     </select>
                     <Button variant="outline" onClick={exportCsv}>
                       <Download className="w-4 h-4 mr-1" /> CSV
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={exportPdf}
+                      disabled={pdfBusy}
+                    >
+                      <FileText className="w-4 h-4 mr-1" />
+                      {pdfBusy ? "Gerando…" : "Relatório PDF"}
                     </Button>
                   </div>
                 </div>
@@ -574,6 +641,22 @@ export default function ProjectFinance() {
                               {x.notes}
                             </p>
                           )}
+                          <div className="flex flex-wrap gap-x-3 mt-0.5">
+                            {x.documentNumber ? (
+                              <span className="text-xs text-muted-foreground">
+                                Doc.: {x.documentNumber}
+                              </span>
+                            ) : null}
+                            <EvidenceLink
+                              url={x.receiptUrl}
+                              label="Comprovante"
+                            />
+                            {!x.documentNumber && !x.receiptUrl && (
+                              <span className="text-xs font-semibold text-amber-800">
+                                Sem comprovação
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <p className="font-bold text-sm">
                           {formatBRL(x.amountCents)}
@@ -592,6 +675,8 @@ export default function ProjectFinance() {
                                 amount: centsToInput(x.amountCents),
                                 spentOn: x.spentOn,
                                 notes: x.notes ?? "",
+                                documentNumber: x.documentNumber ?? "",
+                                receiptUrl: x.receiptUrl ?? "",
                               })
                             }
                           >

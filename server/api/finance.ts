@@ -4,12 +4,14 @@ import { EXPENSE_CATEGORIES, type User } from "../../drizzle/schema";
 import { protectedProcedure, router } from "../_core/trpc";
 import { requireProjectManager } from "../_core/authz";
 import { logger } from "../_core/logger";
-import { id, pagination, todayYmd, trimmed, ymd } from "./_shared";
+import { evidenceUrl, id, pagination, todayYmd, trimmed, ymd } from "./_shared";
 import {
   deleteExpense,
   exportExpenses,
   expenseTotals,
   getBudgetCents,
+  getProjectById,
+  projectApprovedHoursByUser,
   getExpenseById,
   insertExpense,
   listExpenses,
@@ -35,6 +37,10 @@ const expenseFields = {
   amountCents: cents,
   spentOn,
   notes: z.string().trim().max(500).optional(),
+  /** Nº da nota fiscal / recibo. */
+  documentNumber: z.string().trim().max(60).optional(),
+  /** Link para o comprovante digitalizado (http/https). */
+  receiptUrl: evidenceUrl,
 };
 
 /**
@@ -89,11 +95,75 @@ export const financeRouter = router({
       return exportExpenses(input.projectId);
     }),
 
+  /**
+   * Tudo o que o relatório financeiro em PDF precisa, numa chamada: dados do
+   * projeto, orçado × executado, categorias, meses, todos os lançamentos (teto
+   * de 5.000) e as horas aprovadas por participante (contrapartida em horas).
+   */
+  report: protectedProcedure
+    .input(z.object({ projectId: id }))
+    .query(async ({ input, ctx }) => {
+      await requireProjectManager(ctx.user, input.projectId);
+      const [project, budgetCents, totals, expenses, hours] = await Promise.all(
+        [
+          getProjectById(input.projectId),
+          getBudgetCents(input.projectId),
+          expenseTotals(input.projectId),
+          exportExpenses(input.projectId),
+          projectApprovedHoursByUser(input.projectId),
+        ]
+      );
+      if (!project)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Projeto não encontrado",
+        });
+      return {
+        project: {
+          id: project.project.id,
+          title: project.project.title,
+          thematicArea: project.project.thematicArea,
+          status: project.project.status,
+          startDate: project.project.startDate,
+          endDate: project.project.endDate,
+          owner: project.owner?.name ?? null,
+        },
+        generatedBy: ctx.user.name ?? "Usuário",
+        generatedAt: new Date().toISOString(),
+        budgetCents,
+        spentCents: totals.totalCents,
+        remainingCents:
+          budgetCents === null ? null : budgetCents - totals.totalCents,
+        expenseCount: totals.count,
+        byCategory: totals.byCategory,
+        byMonth: totals.byMonth,
+        expenses: expenses.map(x => ({
+          spentOn: x.spentOn,
+          category: x.category,
+          description: x.description,
+          supplier: x.supplier,
+          amountCents: x.amountCents,
+          documentNumber: x.documentNumber,
+          receiptUrl: x.receiptUrl,
+          notes: x.notes,
+        })),
+        hours,
+        truncated: expenses.length >= 5000,
+      };
+    }),
+
   create: protectedProcedure
     .input(z.object({ projectId: id, ...expenseFields }))
     .mutation(async ({ input, ctx }) => {
       await requireProjectManager(ctx.user, input.projectId);
-      await insertExpense({ ...input, createdBy: ctx.user.id });
+      await insertExpense({
+        ...input,
+        supplier: input.supplier || null,
+        notes: input.notes || null,
+        documentNumber: input.documentNumber || null,
+        receiptUrl: input.receiptUrl ?? null,
+        createdBy: ctx.user.id,
+      });
       logger.info(
         { userId: ctx.user.id, projectId: input.projectId },
         "Gasto lançado"
@@ -110,6 +180,8 @@ export const financeRouter = router({
         ...data,
         supplier: data.supplier || null,
         notes: data.notes || null,
+        documentNumber: data.documentNumber || null,
+        receiptUrl: data.receiptUrl ?? null,
       });
       logger.info(
         { userId: ctx.user.id, projectId: expense.projectId, expenseId },

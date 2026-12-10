@@ -37,8 +37,14 @@ import {
   parseDurationToMinutes,
   todayLocalYmd,
 } from "@/lib/format";
-import { formatDateBr, formatMinutes } from "../../../shared/report";
+import {
+  endTime,
+  formatDateBr,
+  formatMinutes,
+  hhmmToMinutes,
+} from "../../../shared/report";
 import type { PdfInput } from "@/lib/participationPdf";
+import { EvidenceLink } from "@/components/EvidenceLink";
 
 const SELECT_CLASS =
   "h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -50,6 +56,8 @@ type Editing = {
   workDate: string;
   duration: string;
   description: string;
+  startTime: string;
+  evidenceUrl: string;
 };
 
 const emptyForm = (): Editing => ({
@@ -58,6 +66,8 @@ const emptyForm = (): Editing => ({
   workDate: todayLocalYmd(),
   duration: "",
   description: "",
+  startTime: "",
+  evidenceUrl: "",
 });
 
 function EntryDialog({
@@ -99,11 +109,17 @@ function EntryDialog({
     if (!form.projectId) return toast.error("Escolha o projeto.");
     if (!minutes || minutes < 1 || minutes > 960)
       return toast.error("Informe a duração (ex.: 1:30, 2h ou 45m; máx. 16h).");
+    if (form.startTime && hhmmToMinutes(form.startTime) + minutes > 24 * 60)
+      return toast.error(
+        "A atividade não pode passar da meia-noite: divida em dois registros."
+      );
     const base = {
       workDate: form.workDate,
       minutes,
       description: form.description.trim(),
       taskId: form.taskId || null,
+      startTime: form.startTime || null,
+      evidenceUrl: form.evidenceUrl.trim() || null,
     };
     if (form.id) update.mutate({ id: form.id, ...base });
     else log.mutate({ projectId: Number(form.projectId), ...base });
@@ -165,7 +181,7 @@ function EntryDialog({
               ))}
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <Label htmlFor="h-date">Data</Label>
               <Input
@@ -193,6 +209,24 @@ function EntryDialog({
                 </p>
               )}
             </div>
+            <div>
+              <Label htmlFor="h-start">Início (opcional)</Label>
+              <Input
+                id="h-start"
+                type="time"
+                value={form.startTime}
+                onChange={e => setForm({ ...form, startTime: e.target.value })}
+                aria-describedby="h-start-hint"
+              />
+              <p
+                id="h-start-hint"
+                className="text-xs text-muted-foreground mt-1"
+              >
+                {form.startTime && minutes
+                  ? `Das ${form.startTime} às ${endTime(form.startTime, minutes)}`
+                  : "Aparece no relatório"}
+              </p>
+            </div>
           </div>
           <div>
             <Label htmlFor="h-desc">O que foi feito</Label>
@@ -205,6 +239,27 @@ function EntryDialog({
               required
               minLength={5}
             />
+          </div>
+          <div>
+            <Label htmlFor="h-evidence">Link de comprovação (opcional)</Label>
+            <Input
+              id="h-evidence"
+              type="url"
+              inputMode="url"
+              placeholder="https://github.com/… ou link do documento, foto ou vídeo"
+              maxLength={500}
+              value={form.evidenceUrl}
+              onChange={e => setForm({ ...form, evidenceUrl: e.target.value })}
+              aria-describedby="h-evidence-hint"
+            />
+            <p
+              id="h-evidence-hint"
+              className="text-xs text-muted-foreground mt-1"
+            >
+              Commit, documento, foto ou vídeo que mostre o trabalho. O
+              responsável confere antes de aprovar e o link vai para o
+              relatório.
+            </p>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
@@ -295,7 +350,8 @@ function ReportsPanel({
       </h2>
       <p className="text-sm text-muted-foreground mt-1 mb-4">
         Reúne projetos, período de participação, tarefas concluídas e horas{" "}
-        <strong>aprovadas</strong>. Cada PDF tem código e QR Code para
+        <strong>aprovadas</strong> com data, horário, links de comprovação e
+        quem aprovou, além do resumo mensal. Cada PDF tem código e QR Code para
         verificação pública.
       </p>
       <div className="grid sm:grid-cols-3 gap-3">
@@ -353,6 +409,10 @@ function ReportsPanel({
                 {p.totals.tasksCompleted}/{p.totals.tasksAssigned}
               </strong>{" "}
               tarefas concluídas
+            </span>
+            <span>
+              <strong>{p.totals.withEvidence ?? 0}</strong> com comprovação ·{" "}
+              <strong>{p.totals.withTime ?? 0}</strong> com horário
             </span>
             {p.totals.minutes === 0 && (
               <span className="text-amber-700">
@@ -585,6 +645,7 @@ export default function MinhasHoras() {
                         <p className="text-sm text-muted-foreground">
                           {entry.description}
                         </p>
+                        <EvidenceLink url={entry.evidenceUrl} />
                         {entry.status === "rejeitado" && entry.reviewNote && (
                           <p className="text-xs text-red-700 mt-1">
                             Motivo: {entry.reviewNote}
@@ -598,6 +659,12 @@ export default function MinhasHoras() {
                         <p className="text-muted-foreground">
                           {formatDateBr(entry.workDate)}
                         </p>
+                        {entry.startTime && (
+                          <p className="text-xs text-muted-foreground">
+                            {entry.startTime}–
+                            {endTime(entry.startTime, entry.minutes)}
+                          </p>
+                        )}
                       </div>
                       <Badge
                         variant="outline"
@@ -622,6 +689,8 @@ export default function MinhasHoras() {
                                   ":"
                                 ),
                                 description: entry.description,
+                                startTime: entry.startTime ?? "",
+                                evidenceUrl: entry.evidenceUrl ?? "",
                               })
                             }
                           >

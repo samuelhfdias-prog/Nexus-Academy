@@ -18,6 +18,8 @@ import { projectTasksRouter } from "./api/tasks";
 import { financeRouter } from "./api/finance";
 import { timeEntriesRouter } from "./api/timeEntries";
 import { reportsRouter } from "./api/reports";
+import { recommendationsRouter } from "./api/recommendations";
+import { indicatorsRouter } from "./api/indicators";
 
 export const appRouter = router({
   system: systemRouter,
@@ -35,6 +37,8 @@ export const appRouter = router({
   finance: financeRouter,
   timeEntries: timeEntriesRouter,
   reports: reportsRouter,
+  recommendations: recommendationsRouter,
+  indicators: indicatorsRouter,
 });
 
 export type AppRouter = typeof appRouter;

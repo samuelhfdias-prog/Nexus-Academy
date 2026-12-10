@@ -22,6 +22,7 @@ import {
   insertReport,
 } from "../db";
 import { todayYmd } from "../api/_shared";
+import { endTime } from "../../shared/report";
 import { badRequest } from "./errors";
 
 const MAX_ENTRIES_PER_PROJECT = 400;
@@ -65,7 +66,18 @@ export async function buildPayload(
         minutes: e.minutes,
         description: e.description,
         task: e.taskTitle ?? null,
+        start: e.startTime ?? null,
+        end: e.startTime ? endTime(e.startTime, e.minutes) : null,
+        evidenceUrl: e.evidenceUrl ?? null,
+        approvedBy: e.reviewerName ?? null,
+        approvedOn: e.reviewedAt ? e.reviewedAt.slice(0, 10) : null,
       }));
+    const months = new Map<string, number>();
+    for (const e of rows)
+      months.set(
+        e.workDate.slice(0, 7),
+        (months.get(e.workDate.slice(0, 7)) ?? 0) + e.minutes
+      );
     return {
       id: p.project.id,
       title: p.project.title,
@@ -92,6 +104,7 @@ export async function buildPayload(
       },
       entries: list,
       entriesTruncated: rows.length > MAX_ENTRIES_PER_PROJECT,
+      byMonth: Array.from(months, ([month, minutes]) => ({ month, minutes })),
     };
   });
 
@@ -116,6 +129,8 @@ export async function buildPayload(
       tasksAssigned: projects.reduce((s, p) => s + p.tasks.assigned, 0),
       tasksCompleted: projects.reduce((s, p) => s + p.tasks.completed, 0),
       since: projects.map(p => p.since).sort()[0] ?? null,
+      withEvidence: entries.filter(e => e.evidenceUrl).length,
+      withTime: entries.filter(e => e.startTime).length,
     },
   };
 }

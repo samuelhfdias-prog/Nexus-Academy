@@ -1,5 +1,5 @@
 /** Acesso a dados — Relatórios de participação. */
-import { and, desc, eq, gte, inArray, lte, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 import {
   participationReports,
   projectMembers,
@@ -8,6 +8,7 @@ import {
   timeEntries,
   users,
 } from "../../drizzle/schema";
+import { alias } from "drizzle-orm/sqlite-core";
 import { getDb } from "./client";
 
 /** Projetos aprovados em que a pessoa é membro ou responsável. */
@@ -60,6 +61,8 @@ export async function getAssignedTasks(userId: number, projectIds: number[]) {
     .orderBy(projectTasks.id);
 }
 
+const reviewer = alias(users, "reviewer");
+
 /** Apenas horas APROVADAS entram no relatório. */
 export async function getApprovedEntries(
   userId: number,
@@ -75,10 +78,15 @@ export async function getApprovedEntries(
       workDate: timeEntries.workDate,
       minutes: timeEntries.minutes,
       description: timeEntries.description,
+      startTime: timeEntries.startTime,
+      evidenceUrl: timeEntries.evidenceUrl,
+      reviewedAt: timeEntries.reviewedAt,
+      reviewerName: reviewer.name,
       taskTitle: projectTasks.title,
     })
     .from(timeEntries)
     .leftJoin(projectTasks, eq(timeEntries.taskId, projectTasks.id))
+    .leftJoin(reviewer, eq(timeEntries.reviewedBy, reviewer.id))
     .where(
       and(
         eq(timeEntries.userId, userId),
@@ -88,7 +96,13 @@ export async function getApprovedEntries(
         to ? lte(timeEntries.workDate, to) : undefined
       )
     )
-    .orderBy(timeEntries.workDate, timeEntries.id);
+    .orderBy(
+      timeEntries.workDate,
+      // Com horário primeiro, em ordem; sem horário no fim do dia.
+      sql`${timeEntries.startTime} is null`,
+      timeEntries.startTime,
+      timeEntries.id
+    );
 }
 
 export async function insertReport(data: {

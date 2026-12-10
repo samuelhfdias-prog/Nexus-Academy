@@ -2,12 +2,27 @@
  * Gera o PDF do relatório de participação NO NAVEGADOR (jsPDF + qrcode carregados
  * sob demanda: não pesam no pacote inicial). O conteúdo vem do instantâneo gravado
  * no servidor, então o PDF sempre coincide com o que a página pública /verificar mostra.
+ *
+ * v2: tabela com data, horário, duração, atividade, quem aprovou e comprovação;
+ * resumo mensal por projeto; anexo com os links completos (para o papel).
+ * Instantâneos v1 continuam gerando PDF (as colunas novas saem com "—").
  */
 import {
   formatDateBr,
   formatMinutes,
+  formatMonthBr,
+  type ReportEntry,
   type ReportPayload,
 } from "../../../shared/report";
+import {
+  BRAND,
+  GRAY,
+  INK,
+  MARGIN,
+  PAGE_W,
+  newPdf,
+  type Column,
+} from "./pdfKit";
 
 export type PdfInput = {
   code: string;
@@ -16,84 +31,30 @@ export type PdfInput = {
   issuedAt: string;
 };
 
-const BRAND: [number, number, number] = [30, 64, 120];
-const GRAY: [number, number, number] = [90, 90, 90];
-
 export function verificationUrl(code: string, hash: string) {
   return `${window.location.origin}/verificar/${code}?h=${hash.slice(0, 16)}`;
 }
 
+const safeUrl = (u: string | null | undefined) =>
+  u && /^https?:\/\//i.test(u) ? u : null;
+
 export async function downloadParticipationPdf(report: PdfInput) {
-  const [{ jsPDF }, QRCode] = await Promise.all([
-    import("jspdf"),
-    import("qrcode"),
-  ]);
+  const QRCode = await import("qrcode");
   const { payload, code, payloadHash, issuedAt } = report;
   const url = verificationUrl(code, payloadHash);
   const qr = await QRCode.toDataURL(url, { margin: 1, width: 240 });
 
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
-  const W = 210;
-  const M = 16;
-  let y = 0;
-
-  const footer = () => {
-    const n = doc.getNumberOfPages();
-    for (let i = 1; i <= n; i++) {
-      doc.setPage(i);
-      doc
-        .setFont("helvetica", "normal")
-        .setFontSize(8)
-        .setTextColor(...GRAY);
-      doc.text(
-        `Código ${code} · verifique em ${window.location.host}/verificar · página ${i}/${n}`,
-        W / 2,
-        289,
-        { align: "center" }
-      );
-    }
-  };
-  const ensure = (h: number) => {
-    if (y + h > 280) {
-      doc.addPage();
-      y = M;
-    }
-  };
-  const text = (
-    s: string,
-    size = 10,
-    style: "normal" | "bold" = "normal",
-    color: [number, number, number] = [30, 30, 30]
-  ) => {
-    doc
-      .setFont("helvetica", style)
-      .setFontSize(size)
-      .setTextColor(...color);
-    const lines = doc.splitTextToSize(s, W - 2 * M) as string[];
-    for (const l of lines) {
-      ensure(size * 0.45);
-      doc.text(l, M, y);
-      y += size * 0.45;
-    }
-  };
-
-  // Cabeçalho
-  doc.setFillColor(...BRAND).rect(0, 0, W, 30, "F");
-  doc
-    .setTextColor(255, 255, 255)
-    .setFont("helvetica", "bold")
-    .setFontSize(18)
-    .text("Comprovante de Participação em Projetos", M, 14);
-  doc
-    .setFont("helvetica", "normal")
-    .setFontSize(10)
-    .text("Nexus Academic · horas de dedicação e atividades concluídas", M, 22);
-  y = 42;
+  const pdf = await newPdf();
+  const { doc } = pdf;
+  pdf.banner(
+    "Relatório de Participação e Comprovações",
+    "Nexus Academic · horas aprovadas, horários, atividades e evidências"
+  );
 
   // Aluno
   const s = payload.student;
-  text(s.name, 15, "bold", BRAND);
-  y += 1;
+  pdf.text(s.name, 15, "bold", BRAND);
+  pdf.y += 1;
   const meta = [
     s.institution,
     s.course,
@@ -101,114 +62,207 @@ export async function downloadParticipationPdf(report: PdfInput) {
   ]
     .filter(Boolean)
     .join(" · ");
-  if (meta) text(meta, 10, "normal", GRAY);
+  if (meta) pdf.text(meta, 10, "normal", GRAY);
   const f = payload.filters;
-  const period =
+  pdf.text(
     f.from || f.to
       ? `Período filtrado: ${f.from ? formatDateBr(f.from) : "início"} a ${f.to ? formatDateBr(f.to) : "hoje"}`
-      : "Período: todo o histórico";
-  text(period, 9, "normal", GRAY);
-  text(
+      : "Período: todo o histórico",
+    9,
+    "normal",
+    GRAY
+  );
+  pdf.text(
     `Emitido em ${new Date(issuedAt).toLocaleString("pt-BR")}`,
     9,
     "normal",
     GRAY
   );
-  y += 4;
+  pdf.y += 4;
 
   // Totais
   const t = payload.totals;
-  doc.setFillColor(238, 243, 250).roundedRect(M, y, W - 2 * M, 20, 2, 2, "F");
-  const cells: [string, string][] = [
+  pdf.kpis([
     ["Horas aprovadas", formatMinutes(t.minutes)],
     ["Projetos", String(t.projects)],
     ["Tarefas concluídas", `${t.tasksCompleted}/${t.tasksAssigned}`],
+    ["Registros com comprovação", `${t.withEvidence ?? 0}/${t.entries}`],
     ["Participa desde", t.since ? formatDateBr(t.since) : "—"],
-  ];
-  cells.forEach(([label, value], i) => {
-    const x = M + 4 + i * ((W - 2 * M - 8) / 4);
-    doc
-      .setFont("helvetica", "bold")
-      .setFontSize(13)
-      .setTextColor(...BRAND);
-    doc.text(value, x, y + 9);
-    doc
-      .setFont("helvetica", "normal")
-      .setFontSize(8)
-      .setTextColor(...GRAY);
-    doc.text(label, x, y + 15);
-  });
-  y += 28;
+  ]);
+  pdf.text(
+    "Só entram neste relatório horas APROVADAS pelo responsável de cada projeto. " +
+      "Horas pendentes ou rejeitadas não são contadas.",
+    8.5,
+    "normal",
+    GRAY
+  );
+  pdf.y += 3;
 
-  // Projetos
+  // Links completos vão para um anexo numerado (no papel o link não é clicável).
+  const evidence: { n: number; url: string; label: string }[] = [];
+  const evidenceRef = (e: ReportEntry, project: string) => {
+    const u = safeUrl(e.evidenceUrl);
+    if (!u) return null;
+    const n = evidence.length + 1;
+    evidence.push({
+      n,
+      url: u,
+      label: `${formatDateBr(e.date)} · ${project} · ${e.description}`,
+    });
+    return n;
+  };
+
   for (const p of payload.projects) {
-    ensure(40);
-    doc
-      .setDrawColor(...BRAND)
-      .setLineWidth(0.4)
-      .line(M, y, W - M, y);
-    y += 6;
-    text(p.title, 12, "bold", BRAND);
-    text(
+    pdf.ensure(40);
+    pdf.rule();
+    pdf.text(p.title, 12, "bold", BRAND);
+    pdf.text(
       `${p.thematicArea} · Papel: ${p.role}${p.advisor ? ` · Orientação: ${p.advisor}` : ""}`,
       9,
       "normal",
       GRAY
     );
-    text(
+    pdf.text(
       `Participação: ${formatDateBr(p.since)} a ${p.until ? formatDateBr(p.until) : "atual"} (${p.daysParticipating} dias)`,
       9
     );
-    text(
+    pdf.text(
       `Horas aprovadas: ${formatMinutes(p.hours.minutes)} em ${p.hours.entries} registro(s) · Tarefas concluídas: ${p.tasks.completed} de ${p.tasks.assigned}`,
       9,
       "bold"
     );
-    if (p.tasks.completedTitles.length) {
-      y += 1;
-      text("Tarefas concluídas:", 9, "bold");
-      p.tasks.completedTitles.forEach(title => text(`• ${title}`, 9));
+
+    if (p.byMonth && p.byMonth.length) {
+      pdf.y += 1;
+      pdf.text(
+        "Resumo mensal: " +
+          p.byMonth
+            .map(m => `${formatMonthBr(m.month)} ${formatMinutes(m.minutes)}`)
+            .join(" · "),
+        8.5
+      );
     }
+
+    if (p.tasks.completedTitles.length) {
+      pdf.y += 1;
+      pdf.text("Tarefas concluídas:", 9, "bold");
+      p.tasks.completedTitles.forEach(title =>
+        pdf.text(`• ${title}`, 9, "normal", INK, 2)
+      );
+    }
+
     if (p.entries.length) {
-      y += 2;
-      text("Registro de horas", 9, "bold");
-      for (const e of p.entries) {
-        const line = `${formatDateBr(e.date)}  ${formatMinutes(e.minutes).padStart(5)}  ${e.description}${e.task ? ` [${e.task}]` : ""}`;
-        text(line, 8.5);
-      }
+      pdf.y += 2;
+      pdf.text("Registro de horas aprovadas", 9, "bold");
+      pdf.y += 1;
+      type Row = ReportEntry & { ref: number | null };
+      const rows: Row[] = p.entries.map(e => ({
+        ...e,
+        ref: evidenceRef(e, p.title),
+      }));
+      const cols: Column<Row>[] = [
+        { header: "Data", width: 18, value: r => formatDateBr(r.date) },
+        {
+          header: "Horário",
+          width: 21,
+          value: r => (r.start && r.end ? `${r.start}–${r.end}` : "—"),
+        },
+        {
+          header: "Duração",
+          width: 15,
+          align: "right",
+          value: r => formatMinutes(r.minutes),
+          bold: true,
+        },
+        {
+          header: "Atividade",
+          width: 70,
+          value: r => (r.task ? `${r.description} [${r.task}]` : r.description),
+        },
+        {
+          header: "Aprovação",
+          width: 32,
+          value: r =>
+            r.approvedBy
+              ? `${r.approvedBy}${r.approvedOn ? ` em ${formatDateBr(r.approvedOn)}` : ""}`
+              : "—",
+        },
+        {
+          header: "Comprov.",
+          width: 22,
+          value: r => (r.ref ? `abrir [${r.ref}]` : "—"),
+          link: r => safeUrl(r.evidenceUrl),
+        },
+      ];
+      pdf.table(cols, rows);
       if (p.entriesTruncated)
-        text(
+        pdf.text(
           `(Lista limitada a ${p.entries.length} registros; o total de horas acima considera todos.)`,
           8,
           "normal",
           GRAY
         );
     }
-    y += 5;
+    pdf.y += 3;
+  }
+
+  if (evidence.length) {
+    pdf.heading("Anexo · links de comprovação");
+    pdf.text(
+      "Links informados pelo aluno e conferidos pelo responsável ao aprovar as horas. O conteúdo de cada link é de responsabilidade de quem o publicou.",
+      8.5,
+      "normal",
+      GRAY
+    );
+    pdf.y += 1;
+    for (const e of evidence) {
+      pdf.ensure(10);
+      pdf.text(`[${e.n}] ${e.label}`, 8.5, "bold");
+      doc
+        .setFont("helvetica", "normal")
+        .setFontSize(8)
+        .setTextColor(...BRAND);
+      const lines = doc.splitTextToSize(
+        e.url,
+        PAGE_W - 2 * MARGIN - 4
+      ) as string[];
+      for (const l of lines) {
+        pdf.ensure(4);
+        doc.textWithLink(l, MARGIN + 4, pdf.y, { url: e.url });
+        pdf.y += 3.6;
+      }
+      pdf.y += 1;
+    }
   }
 
   // Verificação
-  ensure(52);
-  doc.setDrawColor(...BRAND).line(M, y, W - M, y);
-  y += 6;
-  doc.addImage(qr, "PNG", M, y, 34, 34);
-  const x = M + 40;
+  pdf.ensure(52);
+  pdf.rule();
+  const y = pdf.y;
+  doc.addImage(qr, "PNG", MARGIN, y, 34, 34);
+  const x = MARGIN + 40;
   doc
     .setFont("helvetica", "bold")
     .setFontSize(11)
     .setTextColor(...BRAND);
   doc.text("Verificação de autenticidade", x, y + 5);
-  doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(30, 30, 30);
-  const msg = doc.splitTextToSize(
-    "Leia o QR Code ou acesse o endereço abaixo para conferir este documento no sistema. Só contam horas aprovadas pelo responsável do projeto; o documento pode ser revogado pelo emissor.",
-    W - x - M
-  ) as string[];
-  doc.text(msg, x, y + 11);
+  doc
+    .setFont("helvetica", "normal")
+    .setFontSize(9)
+    .setTextColor(...INK);
+  doc.text(
+    doc.splitTextToSize(
+      "Leia o QR Code ou acesse o endereço abaixo para conferir este documento no sistema. Só contam horas aprovadas pelo responsável do projeto; o documento pode ser revogado pelo emissor.",
+      PAGE_W - x - MARGIN
+    ) as string[],
+    x,
+    y + 11
+  );
   doc.setFont("helvetica", "bold").setFontSize(10);
   doc.text(`Código: ${code}`, x, y + 24);
-  doc.setFont("helvetica", "normal").setFontSize(8).setTextColor(30, 30, 30);
+  doc.setFont("helvetica", "normal").setFontSize(8);
   doc.text(
-    doc.splitTextToSize(`Endereço: ${url}`, W - x - M) as string[],
+    doc.splitTextToSize(`Endereço: ${url}`, PAGE_W - x - MARGIN) as string[],
     x,
     y + 28
   );
@@ -217,7 +271,8 @@ export async function downloadParticipationPdf(report: PdfInput) {
     .setFontSize(7.5)
     .setTextColor(...GRAY);
   doc.text(`SHA-256: ${payloadHash}`.match(/.{1,70}/g) ?? [], x, y + 36);
+  pdf.y = y + 44;
 
-  footer();
-  doc.save(`comprovante-participacao-${code}.pdf`);
+  pdf.footer(`Código ${code} · verifique em ${window.location.host}/verificar`);
+  doc.save(`relatorio-participacao-${code}.pdf`);
 }

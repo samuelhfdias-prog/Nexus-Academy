@@ -8,7 +8,12 @@ import { AlertTriangle, BadgeCheck, ShieldX } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { formatDateBr, formatMinutes } from "../../../shared/report";
+import {
+  formatDateBr,
+  formatMinutes,
+  formatMonthBr,
+} from "../../../shared/report";
+import { EvidenceLink } from "@/components/EvidenceLink";
 
 export default function VerificarRelatorio() {
   const { codigo = "" } = useParams<{ codigo: string }>();
@@ -171,6 +176,50 @@ export default function VerificarRelatorio() {
                     {p.hours.entries} registro(s) · tarefas {p.tasks.completed}/
                     {p.tasks.assigned}
                   </p>
+                  {p.byMonth && p.byMonth.length > 0 && (
+                    <p className="mt-1 text-muted-foreground">
+                      Por mês:{" "}
+                      {p.byMonth
+                        .map(
+                          m =>
+                            `${formatMonthBr(m.month)} ${formatMinutes(m.minutes)}`
+                        )
+                        .join(" · ")}
+                    </p>
+                  )}
+                  {p.entries.length > 0 && (
+                    <details className="mt-3">
+                      <summary className="cursor-pointer font-semibold text-brand-700">
+                        Ver os {p.entries.length} registro(s) de horas
+                      </summary>
+                      <ul className="mt-2 divide-y divide-border">
+                        {p.entries.map((e, i) => (
+                          <li key={i} className="py-2">
+                            <p>
+                              <strong>{formatDateBr(e.date)}</strong>
+                              {e.start && e.end
+                                ? ` · ${e.start}–${e.end}`
+                                : ""}{" "}
+                              · {formatMinutes(e.minutes)}
+                              {e.task ? ` · ${e.task}` : ""}
+                            </p>
+                            <p className="text-muted-foreground">
+                              {e.description}
+                            </p>
+                            {e.approvedBy && (
+                              <p className="text-xs text-muted-foreground">
+                                Aprovado por {e.approvedBy}
+                                {e.approvedOn
+                                  ? ` em ${formatDateBr(e.approvedOn)}`
+                                  : ""}
+                              </p>
+                            )}
+                            <EvidenceLink url={e.evidenceUrl} />
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
                 </section>
               ))}
 
