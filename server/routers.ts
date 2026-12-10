@@ -18,6 +18,7 @@ import { projectTasksRouter } from "./api/tasks";
 import { financeRouter } from "./api/finance";
 import { timeEntriesRouter } from "./api/timeEntries";
 import { reportsRouter } from "./api/reports";
+import { privacyRouter } from "./api/privacy";
 import { recommendationsRouter } from "./api/recommendations";
 import { indicatorsRouter } from "./api/indicators";
 
@@ -37,6 +38,7 @@ export const appRouter = router({
   finance: financeRouter,
   timeEntries: timeEntriesRouter,
   reports: reportsRouter,
+  privacy: privacyRouter,
   recommendations: recommendationsRouter,
   indicators: indicatorsRouter,
 });

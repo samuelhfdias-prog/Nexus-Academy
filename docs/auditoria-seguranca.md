@@ -53,18 +53,16 @@ O registro de teste criado no site durante o ataque foi apagado.
    restringir o cadastro ao domínio institucional.
 3. **Sem segundo fator (MFA) para administradores.** Uma senha de admin
    vazada expõe todos os dados.
-4. **Sem trilha de auditoria.** Não há registro de quem mudou papel, gerou
-   link de redefinição ou aprovou horas. Isso dificulta investigar um
-   incidente.
-5. **LGPD.** Faltam: política de privacidade e termo no cadastro; exclusão
-   de conta e exportação de dados pelo próprio titular (art. 18); prazo de
-   retenção. São requisitos legais, não só boas práticas.
-6. **Links de comprovação apontam para serviços externos.** O relatório
+4. ~~Sem trilha de auditoria~~ e 5. ~~LGPD~~: **tratados** (tabela
+   `audit_log` imutável, política em `/privacidade`, exportação e exclusão
+   pelo titular, retenção). O que ainda depende da instituição (encarregado,
+   revisão jurídica, inventário de dados) está em [`lgpd.md`](lgpd.md).
+5. **Links de comprovação apontam para serviços externos.** O relatório
    verificável publica esses links para quem tem o código; a permissão do
    documento (Drive, GitHub…) é responsabilidade de quem compartilha.
-7. **Backups no mesmo disco e sem criptografia** (deploy em VM). Protegem
+6. **Backups no mesmo disco e sem criptografia** (deploy em VM). Protegem
    contra exclusão acidental, não contra roubo do servidor.
-8. **Bloqueio por conta pode ser usado contra a vítima.** Errar a senha de
+7. **Bloqueio por conta pode ser usado contra a vítima.** Errar a senha de
    alguém repetidamente bloqueia aquela conta por até 15 minutos. É o
    compromisso usual contra força bruta.
 
@@ -79,8 +77,8 @@ O registro de teste criado no site durante o ataque foi apagado.
 - [ ] Token do Turso guardado só nas variáveis da Vercel, nunca no Git.
 - [ ] `SMTP_URL` configurado, para a redefinição de senha não depender do
       admin.
-- [ ] Política de privacidade publicada e caminho para o titular pedir
-      exclusão dos dados (pode ser um e-mail institucional até existir a
-      função no sistema).
+- [ ] Encarregado (DPO) designado e `PRIVACY_DPO_NAME`/`PRIVACY_DPO_EMAIL`
+      configurados; texto de `/privacidade` revisado pelo jurídico
+      (ver [`lgpd.md`](lgpd.md)).
 - [ ] Backups do Turso (point-in-time) ativados; na VM, cópias baixadas para
       fora do servidor e criptografadas.

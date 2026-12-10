@@ -41,6 +41,7 @@ import {
   removeProjectSkill,
   updateProject,
 } from "../db";
+import { auditCtx } from "../services/auditService";
 
 // ─── Projects ─────────────────────────────────────────────────────────────────
 const projectInput = {
@@ -178,8 +179,14 @@ export const projectsRouter = router({
   delete: protectedProcedure
     .input(z.object({ id }))
     .mutation(async ({ input, ctx }) => {
-      await requireProjectManager(ctx.user, input.id);
+      const project = await requireProjectManager(ctx.user, input.id);
       await deleteProject(input.id);
+      await auditCtx(ctx, "project.deleted", {
+        targetType: "project",
+        targetId: input.id,
+        projectId: input.id,
+        meta: { title: project.project.title },
+      });
       return { success: true };
     }),
 
@@ -224,6 +231,11 @@ export const projectsRouter = router({
         userId: input.userId,
         memberRole: input.memberRole,
       });
+      await auditCtx(ctx, "project.member_added", {
+        targetType: "user",
+        targetId: input.userId,
+        projectId: input.projectId,
+      });
       return { success: true };
     }),
 
@@ -238,6 +250,11 @@ export const projectsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const project = await requireProjectManager(ctx.user, input.projectId);
       await removeProjectMember(input.projectId, input.userId);
+      await auditCtx(ctx, "project.member_removed", {
+        targetType: "user",
+        targetId: input.userId,
+        projectId: input.projectId,
+      });
       await createNotification({
         userId: input.userId,
         title: "Removido do Projeto",

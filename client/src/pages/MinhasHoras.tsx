@@ -325,6 +325,8 @@ function ReportsPanel({
     setBusyCode(code);
     try {
       const v = await utils.reports.verify.fetch({ code });
+      if (!v.payload)
+        throw new Error("Comprovante revogado: não pode ser baixado de novo.");
       await download({
         code: v.code,
         payload: v.payload,

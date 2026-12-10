@@ -25,6 +25,7 @@ import {
   setupTestDb,
   teardownTestDb,
 } from "./test/harness";
+import { PRIVACY_OK } from "./test/privacy";
 
 const STRONG = "trem azul na serra da mantiqueira";
 let db: Awaited<ReturnType<typeof setupTestDb>>;
@@ -381,7 +382,7 @@ describe("Redefinição de senha", () => {
   async function registered(email: string) {
     await (
       await callerFor(null)
-    ).auth.register({ email, password: STRONG, name: "Reset" });
+    ).auth.register({ email, password: STRONG, name: "Reset", ...PRIVACY_OK });
     const [u] = await db.select().from(users).where(eq(users.email, email));
     return u;
   }

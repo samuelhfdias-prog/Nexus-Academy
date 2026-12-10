@@ -14,6 +14,7 @@ import {
   pendingHoursByManager,
 } from "../db";
 import { editTime, logTime, reviewTime } from "../services/timeEntryService";
+import { auditCtx } from "../services/auditService";
 
 const status = z.enum(TIME_ENTRY_STATUS);
 const entryFields = {
@@ -113,6 +114,16 @@ export const timeEntriesRouter = router({
       const entry = await requireEntry(input.id);
       await requireProjectManager(ctx.user, entry.projectId);
       await reviewTime(ctx.user, entry, input.status, input.note);
+      await auditCtx(ctx, "time_entry.reviewed", {
+        targetType: "time_entry",
+        targetId: entry.id,
+        projectId: entry.projectId,
+        meta: {
+          status: input.status,
+          minutes: entry.minutes,
+          userId: entry.userId,
+        },
+      });
       return { success: true };
     }),
 });

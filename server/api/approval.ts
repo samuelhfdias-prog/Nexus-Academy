@@ -5,6 +5,7 @@ import { requireProject, requireProjectManager } from "../_core/authz";
 import { id, trimmed } from "./_shared";
 import { getPendingProjects, updateProject } from "../db";
 import type { User } from "../../drizzle/schema";
+import { auditCtx } from "../services/auditService";
 
 // ─── Project Approval ──────────────────────────────────────────────────────────
 /** Revisão de projetos: somente admin, e nunca do próprio projeto. */
@@ -53,6 +54,11 @@ export const projectApprovalRouter = router({
         reviewedAt: new Date().toISOString(),
         rejectionReason: null,
       });
+      await auditCtx(ctx, "project.approved", {
+        targetType: "project",
+        targetId: input.projectId,
+        projectId: input.projectId,
+      });
       return { success: true, message: "Projeto aprovado com sucesso" };
     }),
 
@@ -65,6 +71,11 @@ export const projectApprovalRouter = router({
         reviewedBy: ctx.user.id,
         reviewedAt: new Date().toISOString(),
         rejectionReason: input.reason,
+      });
+      await auditCtx(ctx, "project.rejected", {
+        targetType: "project",
+        targetId: input.projectId,
+        projectId: input.projectId,
       });
       return { success: true, message: "Projeto rejeitado" };
     }),

@@ -176,6 +176,8 @@ export async function verifyReport(code: string, hashPrefix?: string) {
       ? row.payloadHash.startsWith(hashPrefix.toLowerCase())
       : null,
     hash: row.payloadHash,
-    payload: JSON.parse(row.payload) as ReportPayload,
+    // Revogado (pelo aluno ou por eliminação da conta): a página pública mostra
+    // só o status. O conteúdo (nome, curso, registros) deixa de ser exposto.
+    payload: row.revokedAt ? null : (JSON.parse(row.payload) as ReportPayload),
   };
 }

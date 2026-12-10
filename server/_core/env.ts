@@ -20,6 +20,12 @@ const envSchema = z.object({
   /** Ex.: smtps://usuario:senha@smtp.exemplo.com:465 — sem ele, e-mails não são enviados. */
   SMTP_URL: z.string().default(""),
   MAIL_FROM: z.string().default("Nexus Academic <nao-responda@localhost>"),
+  /** LGPD: identificação do controlador e do encarregado (art. 41, §1º). */
+  PRIVACY_CONTROLLER: z
+    .string()
+    .default("Faculdade de Tecnologia de Pompéia (Centro Paula Souza)"),
+  PRIVACY_DPO_NAME: z.string().optional(),
+  PRIVACY_DPO_EMAIL: z.string().email().optional(),
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .optional(),
@@ -76,6 +82,11 @@ export function loadEnv(
         : "http://localhost:3000")
     ).replace(/\/+$/, ""),
     smtpUrl: e.SMTP_URL,
+    privacy: {
+      controller: e.PRIVACY_CONTROLLER,
+      dpoName: e.PRIVACY_DPO_NAME ?? null,
+      dpoEmail: e.PRIVACY_DPO_EMAIL ?? null,
+    },
     mailFrom: e.MAIL_FROM,
     logLevel:
       e.LOG_LEVEL ??

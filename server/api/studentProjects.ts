@@ -11,6 +11,7 @@ import {
   getStudentProjectsByStudent,
   updateStudentProject,
 } from "../db";
+import { auditCtx } from "../services/auditService";
 
 // ─── Student Projects ─────────────────────────────────────────────────────────
 export const studentProjectsRouter = router({
@@ -115,6 +116,12 @@ export const studentProjectsRouter = router({
             }
           : { approved: false, rejectionReason: input.rejectionReason! }
       );
+      await auditCtx(ctx, "student_project.reviewed", {
+        targetType: "student_project",
+        targetId: input.studentProjectId,
+        projectId: linkedProjectId ?? undefined,
+        meta: { approved: input.approved },
+      });
       if (!input.approved)
         return {
           success: true,

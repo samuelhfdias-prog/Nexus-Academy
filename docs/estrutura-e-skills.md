@@ -52,8 +52,8 @@ server/
   routers.ts            agrega os routers; exporta o tipo AppRouter
 shared/                 código comum cliente/servidor (csv, report, password,
                         const, types, demo)
-drizzle/                schema.ts, relations.ts e migrações 0000–0006
-scripts/                migrate, seed, backup, build-vercel
+drizzle/                schema.ts, relations.ts e migrações 0000–0007
+scripts/                migrate, seed, backup, retention, build-vercel
 e2e/                    specs Playwright + fixtures/helpers
 deploy/oracle/          docker-compose + Caddy + setup (Oracle Always Free)
 docs/                   decisions.md, deploy.md e este arquivo
@@ -67,7 +67,8 @@ Dockerfile, render.yaml, vercel.json   alvos de deploy
 
 `system`, `auth`, `projects`, `projectApproval`, `studentProjects`, `requests`,
 `projectTasks`, `skills`, `dashboard`, `profile`, `admin`, `notifications`,
-`finance`, `timeEntries`, `reports`, `recommendations`, `indicators`.
+`finance`, `timeEntries`, `reports`, `recommendations`, `indicators`,
+`privacy`.
 
 ### 3.2 Autorização
 
@@ -91,6 +92,9 @@ Dockerfile, render.yaml, vercel.json   alvos de deploy
 | `passwordResetService`  | redefinição de senha                                   |
 | `recommendationService` | recomendação aluno↔projeto com motivos explicados     |
 | `indicatorService`      | KPIs, lacuna de competências e alertas automáticos     |
+| `auditService`          | trilha de auditoria (LGPD, art. 37)                    |
+| `privacyService`        | exportação dos dados e exclusão da conta pelo titular  |
+| `retentionService`      | retenção e descarte nos prazos de `shared/privacy.ts`  |
 
 `server/services/matching.ts` concentra a pontuação (funções puras, testadas):
 70% competências (obrigatória pesa 1, desejável 0,5; nível avançado 1,
@@ -124,15 +128,16 @@ causa deadlock (timeout de 15 s).
 
 ### 4.2 Migrações (`drizzle/`)
 
-| #    | Conteúdo                                                                                    |
-| ---- | ------------------------------------------------------------------------------------------- |
-| 0000 | esquema inicial                                                                             |
-| 0001 | versão de sessão (revogação de tokens)                                                      |
-| 0002 | integridade, notificações, redefinição de senha                                             |
-| 0003 | rate limit em banco                                                                         |
-| 0004 | financeiro, horas de dedicação, relatórios de participação                                  |
-| 0005 | 8 índices em chaves estrangeiras + gatilhos de integridade                                  |
-| 0006 | horário e link de comprovação nas horas; nº do documento e link do comprovante nas despesas |
+| #    | Conteúdo                                                                                      |
+| ---- | --------------------------------------------------------------------------------------------- |
+| 0000 | esquema inicial                                                                               |
+| 0001 | versão de sessão (revogação de tokens)                                                        |
+| 0002 | integridade, notificações, redefinição de senha                                               |
+| 0003 | rate limit em banco                                                                           |
+| 0004 | financeiro, horas de dedicação, relatórios de participação                                    |
+| 0005 | 8 índices em chaves estrangeiras + gatilhos de integridade                                    |
+| 0006 | horário e link de comprovação nas horas; nº do documento e link do comprovante nas despesas   |
+| 0007 | LGPD: tabela `audit_log` imutável, aceite da política e exclusão na conta, nascimento apagado |
 
 A 0005 foi escrita à mão (`drizzle-kit generate --custom`). Os gatilhos **não
 aparecem em `schema.ts`**. Eles garantem: datas válidas, teto de 16 h por dia,
@@ -159,6 +164,7 @@ gatilho como "Failed query" e a mensagem fica em `err.cause`.
 | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | `/`, `/projetos`, `/projetos/:id`, `/sobre`, `/competencias`, `/login`, `/registro`, `/esqueci-senha`, `/redefinir-senha` | público                                   |
 | `/verificar/:codigo`                                                                                                      | público (verificação do comprovante)      |
+| `/privacidade`                                                                                                            | público (política de privacidade)         |
 | `/dashboard`, `/perfil`, `/minhas-horas`, `/projetos/:id/horas`, `/projetos/:id/financeiro`, `/projetos/:id/editar`       | autenticado (a API restringe por projeto) |
 | `/projetos/novo`, `/aprovacoes`, `/indicadores`                                                                           | professor ou admin                        |
 | `/minhas-propostas`                                                                                                       | aluno                                     |
@@ -168,7 +174,7 @@ gatilho como "Failed query" e a mensagem fica em `err.cause`.
 
 Home, About, Projects, ProjectDetail, ProjectForm, ProjectApprovals,
 ProjectFinance, ProjectHours, MinhasHoras, MinhasPropostas, Dashboard, Profile,
-Skills, Admin, Indicadores, Login, Register, ForgotPassword, ResetPassword,
+Skills, Admin, Indicadores, Privacidade, Login, Register, ForgotPassword, ResetPassword,
 VerificarRelatorio, NotFound.
 
 ### 5.3 Acessibilidade e UI
@@ -197,13 +203,14 @@ só para o responsável do projeto ou admin.
 **Comprovante de participação.** PDF com atividades concluídas, período e horas.
 Código `NX-XXXX-XXXX-XXXX` (alfabeto de 31 caracteres, ~59 bits), snapshot em
 JSON e hash SHA-256. A página pública `/verificar/:codigo` (30 req/min por IP)
-detecta PDF alterado, registro adulterado e revogação, sem expor e-mail nem
-data de nascimento.
+detecta PDF alterado, registro adulterado e revogação, sem expor e-mail. Um
+comprovante revogado deixa de mostrar o conteúdo.
 
 ## 7. Segurança
 
 Auditoria completa, riscos residuais e checklist para dados reais:
-[`auditoria-seguranca.md`](auditoria-seguranca.md).
+[`auditoria-seguranca.md`](auditoria-seguranca.md). LGPD (trilha de
+auditoria, direitos do titular, retenção): [`lgpd.md`](lgpd.md).
 
 - Sessão por JWT em cookie `httpOnly`; `JWT_SECRET` obrigatório em produção (≥ 32 bytes);
   logout revoga todos os tokens do usuário (coluna `sessionVersion`).
@@ -224,9 +231,9 @@ Auditoria completa, riscos residuais e checklist para dados reais:
 | `pnpm check`        | `tsc` do app e dos testes              |
 | `pnpm lint`         | ESLint (0 erros, 0 avisos)             |
 | `pnpm format:check` | Prettier                               |
-| `pnpm test`         | Vitest: 459 testes em 16 arquivos      |
+| `pnpm test`         | Vitest: 476 testes em 17 arquivos      |
 | `pnpm build`        | build de produção (cliente + servidor) |
-| `pnpm test:e2e`     | Playwright contra o build (33 testes)  |
+| `pnpm test:e2e`     | Playwright contra o build (35 testes)  |
 
 Specs E2E: `acessibilidade`, `conta`, `financeiro-horas`, `participacao`,
 `proposta`. Testes de Vitest úteis: `authz-matrix`, `integridade-banco`,

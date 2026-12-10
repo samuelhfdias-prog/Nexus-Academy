@@ -29,6 +29,7 @@ test.describe("axe-core sem violações sérias/críticas", () => {
       "/login",
       "/registro",
       "/esqueci-senha",
+      "/privacidade",
       detail,
       "/nao-existe",
     ]) {
@@ -75,7 +76,12 @@ test.describe("axe-core sem violações sérias/críticas", () => {
     await login(page, ADMIN.email, ADMIN.password);
     await page.goto("/admin");
     expect(await axeViolations(page), "/admin").toEqual([]);
-    for (const tab of ["Aprovação de projetos", "Usuários", "Projetos"]) {
+    for (const tab of [
+      "Aprovação de projetos",
+      "Usuários",
+      "Projetos",
+      "Auditoria",
+    ]) {
       await page.getByRole("tab", { name: new RegExp(tab) }).click();
       expect(await axeViolations(page), `/admin › ${tab}`).toEqual([]);
     }
@@ -93,6 +99,7 @@ test.describe("celular (390 px)", () => {
       "/competencias",
       "/login",
       "/registro",
+      "/privacidade",
       detail,
     ]) {
       await page.goto(path);

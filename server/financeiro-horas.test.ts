@@ -547,7 +547,7 @@ describe("comprovante de participação", () => {
     expect(ok.intact).toBe(true);
     expect(ok.revoked).toBe(false);
     expect(ok.pdfMatches).toBe(true);
-    expect(ok.payload.totals.minutes).toBe(120);
+    expect(ok.payload!.totals.minutes).toBe(120);
 
     const bad = await pub.reports.verify({
       code: issued.code,
@@ -571,7 +571,7 @@ describe("comprovante de participação", () => {
     const again = await (
       await callerFor(null)
     ).reports.verify({ code: issued.code });
-    expect(again.payload.totals.minutes).toBe(120);
+    expect(again.payload!.totals.minutes).toBe(120);
     expect(again.intact).toBe(true);
     void s;
   });

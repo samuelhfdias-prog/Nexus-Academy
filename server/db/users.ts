@@ -1,5 +1,5 @@
 /** Acesso a dados — Usuários. */
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { type InsertUser, users } from "../../drizzle/schema";
 import { getDb } from "./client";
 export async function getUserByOpenId(openId: string) {
@@ -70,6 +70,19 @@ export async function countAdmins() {
   const [{ count }] = await db
     .select({ count: sql<number>`count(*)` })
     .from(users)
-    .where(eq(users.role, "admin"));
+    .where(and(eq(users.role, "admin"), isNull(users.deletedAt)));
   return Number(count);
+}
+
+/** Registra a ciência da Política de Privacidade (versão e momento). */
+export async function recordPrivacyAcceptance(userId: number, version: string) {
+  const db = await getDb();
+  if (!db) return;
+  await db
+    .update(users)
+    .set({
+      privacyVersion: version,
+      privacyAcceptedAt: new Date().toISOString(),
+    })
+    .where(eq(users.id, userId));
 }

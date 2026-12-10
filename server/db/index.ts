@@ -16,3 +16,4 @@ export * from "./timeEntries";
 export * from "./reports";
 export * from "./recommendations";
 export * from "./indicators";
+export * from "./audit";

@@ -176,6 +176,11 @@ export interface AuthResult {
   user?: User;
   /** Mensagem de erro genérica (nunca revela detalhes internos). */
   error?: string;
+  /**
+   * Só para a trilha de auditoria (nunca vai para o cliente): conta que sofreu
+   * a tentativa de login, quando ela existe.
+   */
+  targetUserId?: number;
 }
 
 // ─── Validação de Força de Senha ─────────────────────────────────────────────
@@ -283,8 +288,7 @@ export async function verifyPassword(
 export async function registerUser(
   email: string,
   password: string,
-  name: string,
-  birthDate?: string
+  name: string
 ): Promise<AuthResult> {
   const db = await getDb();
   if (!db) {
@@ -347,7 +351,6 @@ export async function registerUser(
       passwordHash,
       loginMethod: "local",
       role: "aluno",
-      birthDate: birthDate ?? null,
       lastSignedIn: new Date().toISOString(),
     });
   } catch (insertError) {
@@ -427,7 +430,7 @@ export async function loginUser(
   const now = new Date();
   const isLocked = user.lockedUntil instanceof Date && user.lockedUntil > now;
   if (isLocked) {
-    return { success: false, error: LOGIN_FAILED_MSG };
+    return { success: false, error: LOGIN_FAILED_MSG, targetUserId: user.id };
   }
 
   if (!isValid) {
@@ -455,7 +458,7 @@ export async function loginUser(
         { userId: user.id, lockMinutes: lockMs / 60000 },
         "[Auth] Conta bloqueada temporariamente"
       );
-    return { success: false, error: LOGIN_FAILED_MSG };
+    return { success: false, error: LOGIN_FAILED_MSG, targetUserId: user.id };
   }
 
   try {

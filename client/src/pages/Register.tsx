@@ -22,10 +22,10 @@ import {
   User,
   AlertCircle,
   ShieldCheck,
-  CalendarDays,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { checkPasswordPolicy, PASSWORD_MAX_LENGTH } from "@shared/password";
+import { PRIVACY_POLICY_VERSION } from "@shared/privacy";
 import { PasswordStrengthMeter } from "@/components/auth/PasswordStrengthMeter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { safeNextPath } from "@/const";
@@ -42,11 +42,10 @@ const registerSchema = z
       .min(1, "Email é obrigatório")
       .email("Formato de email inválido")
       .max(320, "Email muito longo"),
-    birthDate: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida")
-      .optional()
-      .or(z.literal("")),
+    // LGPD: ciência da política e declaração de idade (art. 8º e 14).
+    acceptPrivacy: z.literal(true, {
+      message: "É preciso ler e aceitar a Política de Privacidade",
+    }),
     // Política NIST (shared/password.ts): comprimento, sem regras de composição.
     password: z
       .string()
@@ -117,7 +116,8 @@ export default function Register() {
       email: data.email,
       password: data.password,
       name: data.name,
-      birthDate: data.birthDate || undefined,
+      acceptPrivacy: true,
+      privacyVersion: PRIVACY_POLICY_VERSION,
     });
   };
 
@@ -246,36 +246,6 @@ export default function Register() {
               )}
             </div>
 
-            {/* Campo Data de Nascimento */}
-            <div>
-              <label
-                htmlFor="birthDate"
-                className="block text-sm font-semibold text-foreground mb-1.5"
-              >
-                Data de nascimento{" "}
-                <span className="text-muted-foreground font-normal">
-                  (opcional)
-                </span>
-              </label>
-              <div className="relative">
-                <CalendarDays className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                <input
-                  id="birthDate"
-                  type="date"
-                  max={new Date().toISOString().split("T")[0]}
-                  min="1920-01-01"
-                  {...register("birthDate")}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-input bg-white text-sm text-foreground transition-colors outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 [color-scheme:light]"
-                />
-              </div>
-              {errors.birthDate && (
-                <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  {errors.birthDate.message}
-                </p>
-              )}
-            </div>
-
             {/* Papel: todo cadastro público é de aluno. Professores são promovidos por um administrador. */}
             <p className="text-xs text-muted-foreground bg-secondary border border-brand-500/20 rounded-xl px-3 py-2.5">
               Sua conta será criada como <strong>aluno</strong>. Professores:
@@ -400,6 +370,46 @@ export default function Register() {
                 <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" />
                   {errors.confirmPassword.message}
+                </p>
+              )}
+            </div>
+
+            {/* LGPD: aceite da política (versão registrada no servidor) */}
+            <div>
+              <div className="flex items-start gap-2.5">
+                <input
+                  id="acceptPrivacy"
+                  type="checkbox"
+                  {...register("acceptPrivacy")}
+                  aria-invalid={errors.acceptPrivacy ? true : undefined}
+                  aria-describedby={
+                    errors.acceptPrivacy ? "acceptPrivacy-erro" : undefined
+                  }
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-input accent-brand-700"
+                />
+                <label
+                  htmlFor="acceptPrivacy"
+                  className="text-xs text-foreground leading-relaxed"
+                >
+                  Li a{" "}
+                  <Link
+                    href="/privacidade"
+                    target="_blank"
+                    className="font-semibold text-brand-700 underline underline-offset-2"
+                  >
+                    Política de Privacidade
+                  </Link>{" "}
+                  e declaro ter 18 anos ou mais, ou estar autorizado(a) pelo
+                  responsável legal.
+                </label>
+              </div>
+              {errors.acceptPrivacy && (
+                <p
+                  id="acceptPrivacy-erro"
+                  className="mt-1.5 text-xs text-red-600 flex items-center gap-1"
+                >
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  {errors.acceptPrivacy.message}
                 </p>
               )}
             </div>

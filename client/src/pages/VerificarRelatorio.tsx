@@ -116,112 +116,124 @@ export default function VerificarRelatorio() {
                 </div>
               </div>
 
-              <section className="bg-white rounded-2xl border border-border p-5 shadow-sm">
-                <p className="text-lg font-bold">{data.payload.student.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {[
-                    data.payload.student.institution,
-                    data.payload.student.course,
-                    data.payload.student.semester
-                      ? `${data.payload.student.semester}º semestre`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Emitido em {new Date(data.issuedAt).toLocaleString("pt-BR")}
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-sm">
-                  {[
-                    [
-                      "Horas aprovadas",
-                      formatMinutes(data.payload.totals.minutes),
-                    ],
-                    ["Projetos", String(data.payload.totals.projects)],
-                    [
-                      "Tarefas concluídas",
-                      `${data.payload.totals.tasksCompleted}/${data.payload.totals.tasksAssigned}`,
-                    ],
-                    [
-                      "Desde",
-                      data.payload.totals.since
-                        ? formatDateBr(data.payload.totals.since)
-                        : "—",
-                    ],
-                  ].map(([l, v]) => (
-                    <div key={l} className="rounded-xl bg-muted p-3">
-                      <p className="text-xs text-muted-foreground">{l}</p>
-                      <p className="font-extrabold text-lg">{v}</p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {data.payload.projects.map(p => (
-                <section
-                  key={p.id}
-                  className="bg-white rounded-2xl border border-border p-5 shadow-sm text-sm"
-                >
-                  <h2 className="font-bold text-base">{p.title}</h2>
-                  <p className="text-muted-foreground">
-                    {p.thematicArea} · {p.role}
-                    {p.advisor ? ` · Orientação: ${p.advisor}` : ""}
-                  </p>
-                  <p className="mt-2">
-                    {formatDateBr(p.since)} a{" "}
-                    {p.until ? formatDateBr(p.until) : "atual"} (
-                    {p.daysParticipating} dias) ·{" "}
-                    <strong>{formatMinutes(p.hours.minutes)}</strong> em{" "}
-                    {p.hours.entries} registro(s) · tarefas {p.tasks.completed}/
-                    {p.tasks.assigned}
-                  </p>
-                  {p.byMonth && p.byMonth.length > 0 && (
-                    <p className="mt-1 text-muted-foreground">
-                      Por mês:{" "}
-                      {p.byMonth
-                        .map(
-                          m =>
-                            `${formatMonthBr(m.month)} ${formatMinutes(m.minutes)}`
-                        )
+              {data.payload ? (
+                <>
+                  <section className="bg-white rounded-2xl border border-border p-5 shadow-sm">
+                    <p className="text-lg font-bold">
+                      {data.payload.student.name}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {[
+                        data.payload.student.institution,
+                        data.payload.student.course,
+                        data.payload.student.semester
+                          ? `${data.payload.student.semester}º semestre`
+                          : null,
+                      ]
+                        .filter(Boolean)
                         .join(" · ")}
                     </p>
-                  )}
-                  {p.entries.length > 0 && (
-                    <details className="mt-3">
-                      <summary className="cursor-pointer font-semibold text-brand-700">
-                        Ver os {p.entries.length} registro(s) de horas
-                      </summary>
-                      <ul className="mt-2 divide-y divide-border">
-                        {p.entries.map((e, i) => (
-                          <li key={i} className="py-2">
-                            <p>
-                              <strong>{formatDateBr(e.date)}</strong>
-                              {e.start && e.end
-                                ? ` · ${e.start}–${e.end}`
-                                : ""}{" "}
-                              · {formatMinutes(e.minutes)}
-                              {e.task ? ` · ${e.task}` : ""}
-                            </p>
-                            <p className="text-muted-foreground">
-                              {e.description}
-                            </p>
-                            {e.approvedBy && (
-                              <p className="text-xs text-muted-foreground">
-                                Aprovado por {e.approvedBy}
-                                {e.approvedOn
-                                  ? ` em ${formatDateBr(e.approvedOn)}`
-                                  : ""}
-                              </p>
-                            )}
-                            <EvidenceLink url={e.evidenceUrl} />
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                </section>
-              ))}
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Emitido em{" "}
+                      {new Date(data.issuedAt).toLocaleString("pt-BR")}
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-sm">
+                      {[
+                        [
+                          "Horas aprovadas",
+                          formatMinutes(data.payload.totals.minutes),
+                        ],
+                        ["Projetos", String(data.payload.totals.projects)],
+                        [
+                          "Tarefas concluídas",
+                          `${data.payload.totals.tasksCompleted}/${data.payload.totals.tasksAssigned}`,
+                        ],
+                        [
+                          "Desde",
+                          data.payload.totals.since
+                            ? formatDateBr(data.payload.totals.since)
+                            : "—",
+                        ],
+                      ].map(([l, v]) => (
+                        <div key={l} className="rounded-xl bg-muted p-3">
+                          <p className="text-xs text-muted-foreground">{l}</p>
+                          <p className="font-extrabold text-lg">{v}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  {data.payload.projects.map(p => (
+                    <section
+                      key={p.id}
+                      className="bg-white rounded-2xl border border-border p-5 shadow-sm text-sm"
+                    >
+                      <h2 className="font-bold text-base">{p.title}</h2>
+                      <p className="text-muted-foreground">
+                        {p.thematicArea} · {p.role}
+                        {p.advisor ? ` · Orientação: ${p.advisor}` : ""}
+                      </p>
+                      <p className="mt-2">
+                        {formatDateBr(p.since)} a{" "}
+                        {p.until ? formatDateBr(p.until) : "atual"} (
+                        {p.daysParticipating} dias) ·{" "}
+                        <strong>{formatMinutes(p.hours.minutes)}</strong> em{" "}
+                        {p.hours.entries} registro(s) · tarefas{" "}
+                        {p.tasks.completed}/{p.tasks.assigned}
+                      </p>
+                      {p.byMonth && p.byMonth.length > 0 && (
+                        <p className="mt-1 text-muted-foreground">
+                          Por mês:{" "}
+                          {p.byMonth
+                            .map(
+                              m =>
+                                `${formatMonthBr(m.month)} ${formatMinutes(m.minutes)}`
+                            )
+                            .join(" · ")}
+                        </p>
+                      )}
+                      {p.entries.length > 0 && (
+                        <details className="mt-3">
+                          <summary className="cursor-pointer font-semibold text-brand-700">
+                            Ver os {p.entries.length} registro(s) de horas
+                          </summary>
+                          <ul className="mt-2 divide-y divide-border">
+                            {p.entries.map((e, i) => (
+                              <li key={i} className="py-2">
+                                <p>
+                                  <strong>{formatDateBr(e.date)}</strong>
+                                  {e.start && e.end
+                                    ? ` · ${e.start}–${e.end}`
+                                    : ""}{" "}
+                                  · {formatMinutes(e.minutes)}
+                                  {e.task ? ` · ${e.task}` : ""}
+                                </p>
+                                <p className="text-muted-foreground">
+                                  {e.description}
+                                </p>
+                                {e.approvedBy && (
+                                  <p className="text-xs text-muted-foreground">
+                                    Aprovado por {e.approvedBy}
+                                    {e.approvedOn
+                                      ? ` em ${formatDateBr(e.approvedOn)}`
+                                      : ""}
+                                  </p>
+                                )}
+                                <EvidenceLink url={e.evidenceUrl} />
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+                    </section>
+                  ))}
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  O conteúdo de comprovantes revogados não é exibido, para
+                  proteger os dados pessoais de quem o emitiu.
+                </p>
+              )}
 
               <p className="text-xs text-muted-foreground break-all">
                 SHA-256: <code>{data.hash}</code>
