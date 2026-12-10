@@ -180,6 +180,22 @@ export async function isProjectMember(projectId: number, userId: number) {
   return result.length > 0;
 }
 
+/**
+ * true se as duas pessoas trabalham juntas em algum projeto (membro ou
+ * responsável de um mesmo projeto, em qualquer combinação).
+ */
+export async function shareAnyProject(a: number, b: number) {
+  const db = await getDb();
+  if (!db) return false;
+  const projectsOf = (u: number) =>
+    sql`select ${projectMembers.projectId} as pid from ${projectMembers} where ${projectMembers.userId} = ${u}
+        union select ${projects.id} from ${projects} where ${projects.ownerId} = ${u}`;
+  const rows = await db.all<{ n: number }>(
+    sql`select count(*) as n from (${projectsOf(a)}) as x where x.pid in (${projectsOf(b)})`
+  );
+  return Number(rows[0]?.n ?? 0) > 0;
+}
+
 export async function getProjectSkills(projectId: number) {
   const db = await getDb();
   if (!db) return [];

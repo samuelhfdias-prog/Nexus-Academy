@@ -3,7 +3,13 @@ import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { toPublicUser, toSelfUser } from "../_core/userDto";
 import { id, trimmed } from "./_shared";
-import { getUserById, getUserProjects, getUserSkills, updateUser } from "../db";
+import {
+  getUserById,
+  getUserProjects,
+  getUserSkills,
+  shareAnyProject,
+  updateUser,
+} from "../db";
 
 // ─── Profile ──────────────────────────────────────────────────────────────────
 export const profileRouter = router({
@@ -18,6 +24,22 @@ export const profileRouter = router({
           code: "NOT_FOUND",
           message: "Usuário não encontrado",
         });
+      // Sem isto, qualquer conta recém-criada (o cadastro é aberto) percorria
+      // os IDs e copiava nome, curso, bio e competências de todos os alunos.
+      // Perfil de terceiro: professores/admins, perfis de docentes, ou quem
+      // trabalha junto em algum projeto.
+      if (!isSelf) {
+        const staff = (r: string) => r === "professor" || r === "admin";
+        const allowed =
+          staff(ctx.user.role) ||
+          staff(user.role) ||
+          (await shareAnyProject(ctx.user.id, userId));
+        if (!allowed)
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Usuário não encontrado",
+          });
+      }
 
       const [skills, projects] = await Promise.all([
         getUserSkills(userId),

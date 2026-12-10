@@ -61,11 +61,11 @@ export function DemoBanner() {
       <p>
         <strong>Ambiente de demonstração:</strong>{" "}
         <span className="hidden sm:inline">
-          os dados são temporários e podem ser apagados a qualquer momento. Não
-          cadastre informações reais.
+          qualquer visitante pode entrar como administrador e ver o que for
+          cadastrado, e os dados são apagados sem aviso. Não use dados reais.
         </span>
         <span className="sm:hidden">
-          dados temporários, não use dados reais.
+          dados visíveis a todos e temporários. Não use dados reais.
         </span>
       </p>
       {showCredentials && (
