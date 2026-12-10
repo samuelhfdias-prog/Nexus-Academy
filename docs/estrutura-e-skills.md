@@ -45,14 +45,14 @@ client/                 front-end (Vite)
 server/
   _core/                infraestrutura: app Express, trpc, authz, env, logger,
                         mailer, rateLimit, cookies, demoGuard, dev/start
-  api/                  um router tRPC por domínio (15 arquivos)
+  api/                  um router tRPC por domínio (17 arquivos)
   services/             regras de negócio (lançam DomainError)
   db/                   consultas Drizzle por tabela/domínio
   demo.ts               banco efêmero da demonstração (Vercel)
   routers.ts            agrega os routers; exporta o tipo AppRouter
 shared/                 código comum cliente/servidor (csv, report, password,
                         const, types, demo)
-drizzle/                schema.ts, relations.ts e migrações 0000–0005
+drizzle/                schema.ts, relations.ts e migrações 0000–0006
 scripts/                migrate, seed, backup, build-vercel
 e2e/                    specs Playwright + fixtures/helpers
 deploy/oracle/          docker-compose + Caddy + setup (Oracle Always Free)
@@ -67,7 +67,7 @@ Dockerfile, render.yaml, vercel.json   alvos de deploy
 
 `system`, `auth`, `projects`, `projectApproval`, `studentProjects`, `requests`,
 `projectTasks`, `skills`, `dashboard`, `profile`, `admin`, `notifications`,
-`finance`, `timeEntries`, `reports`.
+`finance`, `timeEntries`, `reports`, `recommendations`, `indicators`.
 
 ### 3.2 Autorização
 
@@ -89,6 +89,16 @@ Dockerfile, render.yaml, vercel.json   alvos de deploy
 | `timeEntryService`      | validação e registro de horas; notifica o responsável  |
 | `reportService`         | gera o comprovante, código, hash e verificação pública |
 | `passwordResetService`  | redefinição de senha                                   |
+| `recommendationService` | recomendação aluno↔projeto com motivos explicados     |
+| `indicatorService`      | KPIs, lacuna de competências e alertas automáticos     |
+
+`server/services/matching.ts` concentra a pontuação (funções puras, testadas):
+70% competências (obrigatória pesa 1, desejável 0,5; nível avançado 1,
+intermediário 0,85, básico 0,6), 20% termos em comum entre a descrição do
+projeto e a bio/interesses do aluno, 10% mesma área temática. Abaixo de 15
+pontos nada é sugerido. Os alertas (`deriveAlerts`) também são puros: orçamento
+acima de 100% ou de 80%, tarefas atrasadas, horas pendentes há mais de 7 dias,
+projeto ativo sem atividade há 21 dias e gasto sem comprovação.
 
 ### 3.4 Regra de ouro das transações
 
@@ -114,19 +124,23 @@ causa deadlock (timeout de 15 s).
 
 ### 4.2 Migrações (`drizzle/`)
 
-| #    | Conteúdo                                                   |
-| ---- | ---------------------------------------------------------- |
-| 0000 | esquema inicial                                            |
-| 0001 | versão de sessão (revogação de tokens)                     |
-| 0002 | integridade, notificações, redefinição de senha            |
-| 0003 | rate limit em banco                                        |
-| 0004 | financeiro, horas de dedicação, relatórios de participação |
-| 0005 | 8 índices em chaves estrangeiras + gatilhos de integridade |
+| #    | Conteúdo                                                                                    |
+| ---- | ------------------------------------------------------------------------------------------- |
+| 0000 | esquema inicial                                                                             |
+| 0001 | versão de sessão (revogação de tokens)                                                      |
+| 0002 | integridade, notificações, redefinição de senha                                             |
+| 0003 | rate limit em banco                                                                         |
+| 0004 | financeiro, horas de dedicação, relatórios de participação                                  |
+| 0005 | 8 índices em chaves estrangeiras + gatilhos de integridade                                  |
+| 0006 | horário e link de comprovação nas horas; nº do documento e link do comprovante nas despesas |
 
 A 0005 foi escrita à mão (`drizzle-kit generate --custom`). Os gatilhos **não
 aparecem em `schema.ts`**. Eles garantem: datas válidas, teto de 16 h por dia,
 conteúdo de hora aprovada imutável, ninguém aprova a própria hora, snapshot do
-relatório imutável e revogação irreversível. O Drizzle encapsula o erro de
+relatório imutável e revogação irreversível. A 0006 segue o mesmo padrão:
+horário `HH:MM` válido e sem passar da meia-noite, sem sobreposição de horários
+do mesmo aluno no mesmo dia, horário e comprovação congelados após a aprovação
+e links só `http(s)` com até 500 caracteres. O Drizzle encapsula o erro de
 gatilho como "Failed query" e a mensagem fica em `err.cause`.
 
 ### 4.3 Armazenamento por ambiente
@@ -146,7 +160,7 @@ gatilho como "Failed query" e a mensagem fica em `err.cause`.
 | `/`, `/projetos`, `/projetos/:id`, `/sobre`, `/competencias`, `/login`, `/registro`, `/esqueci-senha`, `/redefinir-senha` | público                                   |
 | `/verificar/:codigo`                                                                                                      | público (verificação do comprovante)      |
 | `/dashboard`, `/perfil`, `/minhas-horas`, `/projetos/:id/horas`, `/projetos/:id/financeiro`, `/projetos/:id/editar`       | autenticado (a API restringe por projeto) |
-| `/projetos/novo`, `/aprovacoes`                                                                                           | professor ou admin                        |
+| `/projetos/novo`, `/aprovacoes`, `/indicadores`                                                                           | professor ou admin                        |
 | `/minhas-propostas`                                                                                                       | aluno                                     |
 | `/admin`                                                                                                                  | admin                                     |
 
@@ -154,7 +168,7 @@ gatilho como "Failed query" e a mensagem fica em `err.cause`.
 
 Home, About, Projects, ProjectDetail, ProjectForm, ProjectApprovals,
 ProjectFinance, ProjectHours, MinhasHoras, MinhasPropostas, Dashboard, Profile,
-Skills, Admin, Login, Register, ForgotPassword, ResetPassword,
+Skills, Admin, Indicadores, Login, Register, ForgotPassword, ResetPassword,
 VerificarRelatorio, NotFound.
 
 ### 5.3 Acessibilidade e UI
@@ -207,9 +221,9 @@ data de nascimento.
 | `pnpm check`        | `tsc` do app e dos testes              |
 | `pnpm lint`         | ESLint (0 erros, 0 avisos)             |
 | `pnpm format:check` | Prettier                               |
-| `pnpm test`         | Vitest: 435 testes em 13 arquivos      |
+| `pnpm test`         | Vitest: 452 testes em 14 arquivos      |
 | `pnpm build`        | build de produção (cliente + servidor) |
-| `pnpm test:e2e`     | Playwright contra o build (29 testes)  |
+| `pnpm test:e2e`     | Playwright contra o build (33 testes)  |
 
 Specs E2E: `acessibilidade`, `conta`, `financeiro-horas`, `participacao`,
 `proposta`. Testes de Vitest úteis: `authz-matrix`, `integridade-banco`,

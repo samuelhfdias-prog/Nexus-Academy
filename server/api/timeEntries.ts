@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { MAX_MINUTES_PER_DAY, TIME_ENTRY_STATUS } from "../../drizzle/schema";
 import { protectedProcedure, router } from "../_core/trpc";
 import { requireProjectManager } from "../_core/authz";
-import { id, pagination, trimmed, ymd } from "./_shared";
+import { evidenceUrl, hhmm, id, pagination, trimmed, ymd } from "./_shared";
 import {
   countPendingTimeEntries,
   deleteTimeEntry,
@@ -21,6 +21,10 @@ const entryFields = {
   workDate: ymd,
   minutes: z.number().int().min(1).max(MAX_MINUTES_PER_DAY),
   description: trimmed(5, 500),
+  /** Horário de início (opcional): entra no relatório como "14:00–15:30". */
+  startTime: hhmm.nullish(),
+  /** Link que comprova a atividade (commit, documento, foto, vídeo). */
+  evidenceUrl,
 };
 
 async function requireEntry(entryId: number) {

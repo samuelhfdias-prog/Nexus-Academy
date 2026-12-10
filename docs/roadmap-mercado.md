@@ -71,6 +71,31 @@ projeto, admin, ou a pessoa a quem a tarefa foi atribuída). Coberto por E2E
 (criação de tarefa, movimentação pelo seletor, axe no quadro) e pelos 435
 testes unitários e 30 E2E totais, todos verdes.
 
+### Segunda rodada: comprovação, relatórios, recomendação e indicadores
+
+- **Comprovação de realização.** Cada registro de horas aceita horário de
+  início (opcional) e um link de comprovação (foto, commit, ata, documento).
+  Cada despesa aceita nº da nota fiscal/recibo e link do comprovante. Links só
+  `http(s)`; o banco recusa horário inválido, sobreposição no mesmo dia e
+  alteração de horário/comprovação depois da aprovação (migração 0006).
+- **Relatório de Participação e Comprovações (aluno).** PDF com resumo por
+  projeto e por mês, tabela Data · Horário · Duração · Atividade · Aprovação ·
+  Comprovação (link clicável), anexo numerado com os links completos e QR de
+  verificação pública. A página `/verificar/:codigo` mostra os mesmos registros.
+- **Relatório financeiro completo (responsável do projeto).** PDF com
+  identificação, KPIs, barra de execução, totais por categoria e por mês
+  (acumulado), despesas detalhadas com documento e comprovante, conformidade
+  documental (lista das despesas sem comprovação), horas por participante e
+  campos de assinatura. O CSV ganhou as colunas de documento e comprovante.
+- **Recomendação explicada aluno↔projeto** no dashboard do aluno e na página do
+  projeto (para o responsável), sempre mostrando por que cada sugestão apareceu.
+- **Indicadores e alertas** (`/indicadores`, professor e admin): KPIs, horas
+  por mês e por área, lacuna de competências (demanda × oferta), tabela por
+  projeto, alertas automáticos e exportação CSV.
+- **Home** sem promessas que o sistema não cumpria ("tempo real", "produção
+  científica", "conquistas"); **seed de demonstração** com 5 projetos em
+  estados diferentes para que todos os alertas e gráficos tenham dados.
+
 ## 4. Roadmap priorizado (não implementado)
 
 Dividido por quanto cada item depende de decisão ou acesso que só você pode

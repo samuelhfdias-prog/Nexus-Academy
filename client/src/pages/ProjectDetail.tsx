@@ -22,6 +22,7 @@ import {
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { loginUrlWithNext } from "@/const";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { RecommendedStudents } from "@/components/recommendations/RecommendedStudents";
 import { PageWave } from "@/components/layout/PageWave";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { trpc } from "@/lib/trpc";
@@ -818,6 +819,11 @@ export default function ProjectDetail() {
                   )}
                 </div>
               )}
+              {canManage &&
+                project.approvalStatus === "aprovado" &&
+                project.status === "ativo" && (
+                  <RecommendedStudents projectId={project.id} />
+                )}
             </div>
 
             {/* Sidebar */}

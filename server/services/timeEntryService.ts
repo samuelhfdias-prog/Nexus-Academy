@@ -22,6 +22,7 @@ import {
 } from "../db/notifications";
 import {
   getMemberSince,
+  findOverlappingEntry,
   getTimeEntryById,
   insertTimeEntry,
   minutesLoggedOnDay,
@@ -30,6 +31,7 @@ import {
 } from "../db/timeEntries";
 import { getProjectById } from "../db/projects";
 import { addDaysYmd, todayYmd } from "../api/_shared";
+import { endTime, hhmmToMinutes } from "../../shared/report";
 import { badRequest, forbidden, notFound } from "./errors";
 
 export type TimeEntryInput = {
@@ -38,6 +40,8 @@ export type TimeEntryInput = {
   workDate: string;
   minutes: number;
   description: string;
+  startTime?: string | null;
+  evidenceUrl?: string | null;
 };
 
 const fmt = (min: number) =>
@@ -91,6 +95,25 @@ async function validate(
     throw badRequest(
       `Limite de ${MAX_MINUTES_PER_DAY / 60}h por dia excedido (você já registrou ${fmt(already)} nesta data).`
     );
+
+  if (input.startTime) {
+    if (hhmmToMinutes(input.startTime) + input.minutes > 24 * 60)
+      throw badRequest(
+        "A atividade não pode passar da meia-noite: divida em dois registros."
+      );
+    const clash = await findOverlappingEntry(
+      user.id,
+      input.workDate,
+      input.startTime,
+      input.minutes,
+      excludeEntryId,
+      tx
+    );
+    if (clash)
+      throw badRequest(
+        `Horário em conflito com outro registro seu (${clash.startTime}–${endTime(clash.startTime, clash.minutes)} nesta data).`
+      );
+  }
 }
 
 export async function logTime(user: User, input: TimeEntryInput) {
@@ -108,6 +131,8 @@ export async function logTime(user: User, input: TimeEntryInput) {
         workDate: input.workDate,
         minutes: input.minutes,
         description: input.description,
+        startTime: input.startTime ?? null,
+        evidenceUrl: input.evidenceUrl ?? null,
         status: "pendente",
       },
       tx
@@ -175,6 +200,8 @@ export async function editTime(
         workDate: input.workDate,
         minutes: input.minutes,
         description: input.description,
+        startTime: input.startTime ?? null,
+        evidenceUrl: input.evidenceUrl ?? null,
         status: "pendente",
         reviewedBy: null,
         reviewedAt: null,

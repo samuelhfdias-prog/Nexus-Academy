@@ -80,3 +80,36 @@ export const addDaysYmd = (v: string, days: number) =>
   new Date(Date.parse(`${v}T00:00:00Z`) + days * 86_400_000)
     .toISOString()
     .slice(0, 10);
+
+/** Horário HH:MM (00:00–23:59). */
+export const hhmm = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, { message: "Horário inválido (HH:MM)." });
+
+/**
+ * Link de comprovação: só http(s) (bloqueia javascript:, data:, file:), sem
+ * credenciais embutidas e com até 500 caracteres. Vazio vira null.
+ */
+export const evidenceUrl = z
+  .string()
+  .trim()
+  .max(500, { message: "Link muito longo (máx. 500 caracteres)." })
+  .transform(v => (v === "" ? null : v))
+  .refine(
+    v => {
+      if (v === null) return true;
+      try {
+        const u = new URL(v);
+        return (
+          (u.protocol === "https:" || u.protocol === "http:") &&
+          !u.username &&
+          !u.password &&
+          u.hostname.includes(".")
+        );
+      } catch {
+        return false;
+      }
+    },
+    { message: "Informe um link completo começando com https://" }
+  )
+  .nullish();

@@ -43,6 +43,13 @@
       "when": 1796796167991,
       "tag": "0005_integridade_gatilhos_indices",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796875521095,
+      "tag": "0006_horario_comprovacoes",
+      "breakpoints": true
     }
   ]
 }

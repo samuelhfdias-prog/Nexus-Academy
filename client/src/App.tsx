@@ -33,6 +33,7 @@ const MinhasHoras = lazy(() => import("./pages/MinhasHoras"));
 const ProjectFinance = lazy(() => import("./pages/ProjectFinance"));
 const ProjectHours = lazy(() => import("./pages/ProjectHours"));
 const VerificarRelatorio = lazy(() => import("./pages/VerificarRelatorio"));
+const Indicadores = lazy(() => import("./pages/Indicadores"));
 
 function Router() {
   return (
@@ -107,6 +108,13 @@ function Router() {
       <Route path="/aprovacoes">
         <ProtectedRoute allowedRoles={["professor", "admin"]}>
           <ProjectApprovals />
+        </ProtectedRoute>
+      </Route>
+
+      {/* Protected: professor or admin – indicadores e alertas */}
+      <Route path="/indicadores">
+        <ProtectedRoute allowedRoles={["professor", "admin"]}>
+          <Indicadores />
         </ProtectedRoute>
       </Route>
 

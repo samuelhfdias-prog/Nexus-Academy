@@ -13,13 +13,16 @@ import {
   GraduationCap,
   FolderKanban,
   Clock,
+  Activity,
 } from "lucide-react";
+import { formatMinutes } from "../../../shared/report";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { PageWave } from "@/components/layout/PageWave";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { RecommendedProjects } from "@/components/recommendations/RecommendedProjects";
 import {
   BarChart,
   Bar,
@@ -118,6 +121,11 @@ export default function Dashboard() {
         (user?.role === "professor" || user?.role === "admin"),
     }
   );
+
+  const { data: indicators } = trpc.indicators.overview.useQuery(undefined, {
+    enabled:
+      isAuthenticated && (user?.role === "professor" || user?.role === "admin"),
+  });
 
   if (loading) {
     return (
@@ -270,6 +278,31 @@ export default function Dashboard() {
                 </div>
               </Link>
             </div>
+          )}
+
+          {isAluno && <RecommendedProjects />}
+
+          {isProfessorOrAdmin && (
+            <Link href="/indicadores">
+              <div className="bg-white border border-border rounded-2xl p-5 flex items-center gap-4 cursor-pointer hover:border-brand-500/40 transition-all">
+                <div className="w-12 h-12 rounded-xl bg-secondary flex items-center justify-center shrink-0">
+                  <Activity className="w-6 h-6 text-brand-700" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-bold text-foreground">
+                    Indicadores e alertas
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {indicators
+                      ? indicators.alerts.length > 0
+                        ? `${indicators.alerts.length} alerta(s) · ${formatMinutes(indicators.kpis.approvedMinutes)} aprovadas · execução ${indicators.kpis.executionPct ?? "—"}%`
+                        : "Nenhum alerta. Horas, orçamento, tarefas e competências em um só painel."
+                      : "Horas, orçamento, tarefas e lacuna de competências"}
+                  </p>
+                </div>
+                <ArrowRight className="w-4 h-4 text-muted-foreground" />
+              </div>
+            </Link>
           )}
 
           {isProfessorOrAdmin &&

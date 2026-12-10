@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Settings,
   Clock,
+  Activity,
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -248,6 +249,16 @@ export function Navbar({ transparent = false }: NavbarProps) {
                           <Clock className="w-4 h-4" /> Minhas Horas
                         </Link>
                       </DropdownMenuItem>
+                      {(user.role === "professor" || user.role === "admin") && (
+                        <DropdownMenuItem asChild>
+                          <Link
+                            href="/indicadores"
+                            className="flex items-center gap-2 cursor-pointer"
+                          >
+                            <Activity className="w-4 h-4" /> Indicadores
+                          </Link>
+                        </DropdownMenuItem>
+                      )}
                       {user.role === "admin" && (
                         <DropdownMenuItem asChild>
                           <Link
@@ -388,6 +399,14 @@ export function Navbar({ transparent = false }: NavbarProps) {
                   >
                     <User className="w-4 h-4" /> Meu Perfil
                   </Link>
+                  {(user?.role === "professor" || user?.role === "admin") && (
+                    <Link
+                      href="/indicadores"
+                      className="px-4 py-3 rounded-lg text-sm font-semibold text-foreground hover:bg-muted flex items-center gap-2"
+                    >
+                      <Activity className="w-4 h-4" /> Indicadores
+                    </Link>
+                  )}
                   {user?.role === "admin" && (
                     <Link
                       href="/admin"

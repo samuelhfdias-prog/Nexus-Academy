@@ -100,7 +100,7 @@ function HeroSection() {
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Indicadores em tempo real
+                  Indicadores e alertas
                 </p>
               </div>
               <div className="absolute bottom-8 left-0 bg-white rounded-2xl p-3 shadow-xl w-40 fade-up stagger-4">
@@ -222,7 +222,7 @@ function FeatureCards() {
       icon: BarChart3,
       title: "Acompanhe Indicadores",
       description:
-        "Visualize métricas de engajamento, distribuição por área e evolução dos projetos em tempo real.",
+        "Horas aprovadas, orçamento, tarefas e alertas dos projetos, recalculados a cada acesso.",
       color: "bg-blue-50",
       iconBg: "bg-blue-500",
       href: "/dashboard",
@@ -280,25 +280,25 @@ function FeaturesSection() {
       icon: Zap,
       title: "Sistema de Competências",
       description:
-        "Alunos registram habilidades; projetos publicam demandas. A plataforma conecta perfis às oportunidades certas.",
+        "Alunos registram habilidades; projetos publicam demandas. A recomendação mostra por que cada projeto combina com cada aluno.",
     },
     {
       icon: BarChart3,
       title: "Dashboard Analítico",
       description:
-        "Indicadores institucionais em tempo real: projetos ativos, membros engajados e distribuição por área temática.",
+        "Horas por mês e por área, execução orçamentária, tarefas atrasadas, lacuna de competências e alertas automáticos.",
     },
     {
       icon: Globe,
       title: "Visibilidade Institucional",
       description:
-        "Toda a produção científica do campus centralizada e visível, promovendo transparência e ciência aberta.",
+        "Projetos aprovados ficam públicos no catálogo do campus, com área, equipe e competências procuradas.",
     },
     {
       icon: Award,
-      title: "Perfil Acadêmico",
+      title: "Comprovação Verificável",
       description:
-        "Histórico completo de participações, competências e conquistas acadêmicas em um perfil profissional único.",
+        "Horas aprovadas, horários e links de comprovação viram um relatório em PDF com QR Code verificável por qualquer pessoa.",
     },
   ];
 
