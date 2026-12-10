@@ -16,6 +16,8 @@ import {
   MessageSquare,
   CheckSquare,
   Plus,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { loginUrlWithNext } from "@/const";
@@ -60,6 +62,175 @@ const TASK_STATUS_LABEL: Record<string, string> = {
   concluido: "CONCLUÍDO",
 };
 
+type TaskStatus = "pendente" | "em_andamento" | "concluido";
+
+const TASK_COLUMNS: { status: TaskStatus; label: string }[] = [
+  { status: "pendente", label: "Pendente" },
+  { status: "em_andamento", label: "Em andamento" },
+  { status: "concluido", label: "Concluído" },
+];
+
+type TaskBoardItem = {
+  task: {
+    id: number;
+    title: string;
+    description: string | null;
+    status: TaskStatus;
+  };
+  assignee: { id: number; name: string | null } | null;
+};
+
+/**
+ * Quadro kanban das tarefas (alternativa à lista). Arrastar-e-soltar é só
+ * reforço visual: o <select> ao lado de cada cartão move a tarefa com
+ * teclado/leitor de tela, sem depender do drag nativo do navegador.
+ */
+function TaskBoard({
+  tasks,
+  currentUserId,
+  canManage,
+  onMove,
+  onDelete,
+}: {
+  tasks: TaskBoardItem[];
+  currentUserId?: number;
+  canManage: boolean;
+  onMove: (id: number, status: TaskStatus) => void;
+  onDelete: (id: number) => void;
+}) {
+  const [dragOverCol, setDragOverCol] = useState<TaskStatus | null>(null);
+  const canMove = (assignee: TaskBoardItem["assignee"]) =>
+    canManage || assignee?.id === currentUserId;
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {TASK_COLUMNS.map(col => {
+        const items = tasks.filter(t => t.task.status === col.status);
+        return (
+          <div
+            key={col.status}
+            onDragOver={e => {
+              e.preventDefault();
+              setDragOverCol(col.status);
+            }}
+            onDragLeave={() =>
+              setDragOverCol(c => (c === col.status ? null : c))
+            }
+            onDrop={e => {
+              e.preventDefault();
+              setDragOverCol(null);
+              const id = Number(e.dataTransfer.getData("text/task-id"));
+              if (id) onMove(id, col.status);
+            }}
+            className={`rounded-xl border p-3 min-h-[140px] transition-colors ${
+              dragOverCol === col.status
+                ? "border-brand-500 bg-secondary"
+                : "border-border bg-muted/40"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                {col.label}
+              </h3>
+              <Badge variant="outline" className="text-xs">
+                {items.length}
+              </Badge>
+            </div>
+            <div className="space-y-2">
+              {items.length === 0 && (
+                <p className="text-xs text-muted-foreground italic py-3 text-center">
+                  Solte uma tarefa aqui
+                </p>
+              )}
+              {items.map(({ task, assignee }) => {
+                const movable = canMove(assignee);
+                return (
+                  <div
+                    key={task.id}
+                    draggable={movable}
+                    onDragStart={e => {
+                      e.dataTransfer.setData("text/task-id", String(task.id));
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
+                    className={`bg-white rounded-lg border border-border p-3 text-sm shadow-sm ${
+                      movable ? "cursor-grab active:cursor-grabbing" : ""
+                    }`}
+                  >
+                    <p className="font-semibold text-foreground truncate mb-1">
+                      {task.title}
+                    </p>
+                    {task.description && (
+                      <p className="text-xs text-muted-foreground line-clamp-2 mb-2">
+                        {task.description}
+                      </p>
+                    )}
+                    <div className="flex items-center justify-between gap-2">
+                      {assignee ? (
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground min-w-0">
+                          <Avatar className="w-5 h-5 shrink-0">
+                            <AvatarFallback className="bg-border text-muted-foreground text-[10px]">
+                              {assignee.name
+                                ?.split(" ")
+                                .map(n => n[0])
+                                .slice(0, 2)
+                                .join("")
+                                .toUpperCase() ?? "?"}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="truncate">{assignee.name}</span>
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          Sem responsável
+                        </span>
+                      )}
+                      {movable && (
+                        <div className="flex items-center gap-1 shrink-0">
+                          <label
+                            className="sr-only"
+                            htmlFor={`mover-tarefa-${task.id}`}
+                          >
+                            Mover tarefa {task.title}
+                          </label>
+                          <select
+                            id={`mover-tarefa-${task.id}`}
+                            value={task.status}
+                            onChange={e =>
+                              onMove(task.id, e.target.value as TaskStatus)
+                            }
+                            className="text-xs rounded-md border border-input bg-white px-1.5 py-1"
+                          >
+                            {TASK_COLUMNS.map(c => (
+                              <option key={c.status} value={c.status}>
+                                {c.label}
+                              </option>
+                            ))}
+                          </select>
+                          {canManage && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => onDelete(task.id)}
+                              className="h-7 w-7 p-0 text-muted-foreground hover:text-red-600 hover:bg-red-50"
+                              aria-label={`Excluir tarefa ${task.title}`}
+                            >
+                              <Trash2 className="w-3 h-3" aria-hidden="true" />
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ProjectDetail() {
   const params = useParams<{ id: string }>();
   const projectId = parseInt(params.id ?? "0");
@@ -79,6 +250,7 @@ export default function ProjectDetail() {
   const [taskDescription, setTaskDescription] = useState("");
   const [taskAssignee, setTaskAssignee] = useState<number | "">("");
   const [taskDueDate, setTaskDueDate] = useState("");
+  const [taskView, setTaskView] = useState<"lista" | "quadro">("lista");
 
   const { data, isLoading, refetch } = trpc.projects.byId.useQuery({
     id: projectId,
@@ -200,6 +372,7 @@ export default function ProjectDetail() {
 
   const updateTaskStatusMutation = trpc.projectTasks.updateStatus.useMutation({
     onSuccess: () => refetchTasks(),
+    onError: err => toast.error(err.message),
   });
 
   const deleteTaskMutation = trpc.projectTasks.delete.useMutation({
@@ -479,22 +652,64 @@ export default function ProjectDetail() {
                       <CheckSquare className="w-5 h-5 text-brand-700" />
                       Tarefas do Projeto
                     </h2>
-                    {canManage && (
-                      <Button
-                        size="sm"
-                        onClick={() => setShowTaskDialog(true)}
-                        className="bg-brand-700 hover:bg-brand-800 text-white rounded-lg shadow-sm text-xs h-8"
+                    <div className="flex items-center gap-2">
+                      <div
+                        role="group"
+                        aria-label="Alternar visualização das tarefas"
+                        className="flex rounded-lg border border-border p-0.5 bg-muted/50"
                       >
-                        <Plus className="w-4 h-4 mr-1" />
-                        Nova Tarefa
-                      </Button>
-                    )}
+                        <button
+                          type="button"
+                          onClick={() => setTaskView("lista")}
+                          aria-pressed={taskView === "lista"}
+                          className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition-colors ${
+                            taskView === "lista"
+                              ? "bg-white text-brand-700 shadow-sm"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          <List className="w-3.5 h-3.5" /> Lista
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTaskView("quadro")}
+                          aria-pressed={taskView === "quadro"}
+                          className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition-colors ${
+                            taskView === "quadro"
+                              ? "bg-white text-brand-700 shadow-sm"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          <LayoutGrid className="w-3.5 h-3.5" /> Quadro
+                        </button>
+                      </div>
+                      {canManage && (
+                        <Button
+                          size="sm"
+                          onClick={() => setShowTaskDialog(true)}
+                          className="bg-brand-700 hover:bg-brand-800 text-white rounded-lg shadow-sm text-xs h-8"
+                        >
+                          <Plus className="w-4 h-4 mr-1" />
+                          Nova Tarefa
+                        </Button>
+                      )}
+                    </div>
                   </div>
 
                   {!tasksData || tasksData.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       Nenhuma tarefa encontrada.
                     </p>
+                  ) : taskView === "quadro" ? (
+                    <TaskBoard
+                      tasks={tasksData}
+                      currentUserId={user?.id}
+                      canManage={canManage}
+                      onMove={(id, status) =>
+                        updateTaskStatusMutation.mutate({ id, status })
+                      }
+                      onDelete={id => deleteTaskMutation.mutate({ id })}
+                    />
                   ) : (
                     <div className="space-y-3">
                       {tasksData.map(({ task, assignee }) => (

@@ -209,6 +209,36 @@ test.describe.serial("financeiro, horas e comprovante", () => {
     await expect(alunoPage.getByText(/Acesso restrito/)).toBeVisible();
   });
 
+  test("quadro kanban: professora cria tarefa e move pelo seletor acessível", async () => {
+    await profPage.goto(projectPath);
+    await profPage.getByRole("button", { name: "Nova Tarefa" }).click();
+    await profPage.getByLabel("Título da Tarefa").fill("Calibrar sensores");
+    await profPage.getByRole("button", { name: "Criar Tarefa" }).click();
+    await expect(
+      profPage.getByText("Tarefa criada com sucesso!")
+    ).toBeVisible();
+
+    await profPage.getByRole("button", { name: "Quadro" }).click();
+    const card = profPage.getByText("Calibrar sensores").locator("..");
+    await expect(card.getByLabel(/Mover tarefa Calibrar sensores/)).toHaveValue(
+      "pendente"
+    );
+
+    // Move sem arrastar: o <select> é a via acessível por teclado/leitor de tela.
+    await card
+      .getByLabel(/Mover tarefa Calibrar sensores/)
+      .selectOption("em_andamento");
+    await expect(profPage.getByText("EM ANDAMENTO").first()).toBeVisible();
+
+    await profPage.getByRole("button", { name: "Lista" }).click();
+    await expect(
+      profPage
+        .getByText("Calibrar sensores")
+        .locator("..")
+        .getByText("EM ANDAMENTO")
+    ).toBeVisible();
+  });
+
   test("acessibilidade (axe) das telas novas", async ({ browser }) => {
     for (const path of ["/minhas-horas", "/dashboard", projectPath]) {
       await alunoPage.goto(path);
@@ -223,6 +253,11 @@ test.describe.serial("financeiro, horas e comprovante", () => {
       await profPage.goto(path);
       expect(await axeViolations(profPage), path).toEqual([]);
     }
+    await profPage.goto(projectPath);
+    await profPage.getByRole("button", { name: "Quadro" }).click();
+    expect(await axeViolations(profPage), `${projectPath} (quadro)`).toEqual(
+      []
+    );
     const visitor = await newPage(browser);
     await visitor.goto(`/verificar/${code}`);
     expect(await axeViolations(visitor), "/verificar").toEqual([]);
